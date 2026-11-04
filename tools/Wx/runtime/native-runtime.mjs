@@ -12,6 +12,7 @@ export async function createNativeRuntime({ binding, onEvent = () => {}, allowVa
   });
   const pending = new Map();
   let nextId = 0, stopped = false, blocked = false, targetTerminated = false, retirement;
+  let imageQueue = Promise.resolve();
   const emit = event => { try { onEvent(event); } catch { /* Diagnostics cannot interrupt native work. */ } };
   // Never forward arbitrary dependency output: it could contain identifiers.
   child.stdout.on('data', () => {});
@@ -78,7 +79,13 @@ export async function createNativeRuntime({ binding, onEvent = () => {}, allowVa
     receivedStickers: input => call('receivedStickers', input),
     contactProfile: input => call('contactProfile', input),
     moments: input => call('moments', input),
-    momentsImage: input => call('momentsImage', input),
+    momentsImage(input) {
+      // Start the timeout when this native image read begins, not while it waits behind another image.
+      const result = imageQueue.then(() => call('momentsImage', input));
+      imageQueue = result.catch(() => {});
+      return result;
+    },
+    momentsImageDownload: input => call('momentsImageDownload', input),
     addSticker: input => call('addSticker', input),
     prepareReceivedSticker: input => call('prepareReceivedSticker', input),
     likeMoment: input => call('likeMoment', input),

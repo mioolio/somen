@@ -13,6 +13,7 @@
       "received-stickers.js",
       "moments.js",
       "moments-resource.js",
+      "moments-download.js",
       "sticker-resource.js",
       "sticker-add.js"
     ],
@@ -32,6 +33,7 @@
     "contactProfile": true,
     "momentsRead": true,
     "momentsImage": true,
+    "momentsDownload": true,
     "emojiAdd": true,
     "momentsLike": true,
     "momentsComment": true,
@@ -45,6 +47,7 @@
     "receivedStickers": true,
     "momentsRead": true,
     "momentsImage": true,
+    "momentsDownload": true,
     "momentsLike": true,
     "momentsComment": true,
     "text": true,
@@ -60,6 +63,7 @@
     "contactProfile": true,
     "momentsRead": true,
     "momentsImage": true,
+    "momentsDownload": true,
     "emojiAdd": true,
     "momentsLike": true,
     "momentsComment": true,
@@ -67,5 +71,5 @@
     "image": true,
     "sticker": true
   },
-  "notes": "Exact-DLL native profile, received stickers, media preparation, favorite-add completion, selected-contact Moments reads/likes/comments verified on 2026-11-05. Contact add date matched the client UI; Moments like and exact comment were read back. Collection verified 10 local posts; network page status 0/-2 is retained without claiming a network refresh. Native owners remain resident until client exit. See feature-specific validation documents."
+  "notes": "Exact-DLL native profile, received stickers, media preparation, favorite-add completion, selected-contact Moments reads/likes/comments and native image acquisition verified on 2026-11-05. Contact add date matched the client UI; Moments like and exact comment were read back. All 56 preview/content endpoints for 28 images in 10 local posts decoded successfully. Network album status 0/-2 is retained without claiming a complete remote history. Native owners remain resident until client exit. See feature-specific validation documents."
 }

@@ -84,6 +84,7 @@ export function createWorkspaceService({ scan = async () => normalizeSnapshot(aw
         receivedStickers: Boolean(runtime && runtimeCapabilities.receivedStickers && !blocked && state.canSend),
         momentsRead: Boolean(runtime && runtimeCapabilities.momentsRead && !blocked && state.canSend),
         momentsImage: Boolean(runtime && runtimeCapabilities.momentsImage && !blocked && state.canSend),
+        momentsDownload: Boolean(runtime && runtimeCapabilities.momentsDownload && !blocked && state.canSend),
         momentsLike: Boolean(runtime && runtimeCapabilities.momentsLike && !blocked && state.canSend),
         momentsComment: Boolean(runtime && runtimeCapabilities.momentsComment && !blocked && state.canSend) },
     };

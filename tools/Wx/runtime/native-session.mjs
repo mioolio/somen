@@ -6,7 +6,7 @@ import { waitForNativeIdle } from './native-idle.mjs';
 import { retainNativeOwner } from './resident-owner.mjs';
 import { createTargetLifetime } from './target-lifetime.mjs';
 import { readStickerPreview } from './sticker-preview.mjs';
-import { readMomentsImage } from './moments-image.mjs';
+import { readMomentsImage, createMomentsPreview } from './moments-image.mjs';
 
 const residentOwners = new Set();
 
@@ -36,7 +36,8 @@ export async function openNativeSession({ binding: requested, onEvent = () => {}
   const sendingCapabilities = () => ({ text: Boolean(recipient) && allowed('text'), image: Boolean(recipient) && allowed('image'),
     sticker: Boolean(recipient) && allowed('sticker'), emojiSearch: false, emojiAdd: allowed('emojiAdd'),
     contactProfile: allowed('contactProfile'), receivedStickers: allowed('receivedStickers'), momentsRead: allowed('momentsRead'),
-    momentsLike: allowed('momentsLike'), momentsComment: allowed('momentsComment'), momentsImage: allowed('momentsImage') });
+    momentsLike: allowed('momentsLike'), momentsComment: allowed('momentsComment'), momentsImage: allowed('momentsImage'),
+    momentsDownload: allowed('momentsDownload') });
   session.detached.connect((reason, crash) => {
     targetLifetime.observeDetached(String(reason));
     detached = true; blocked = true;
@@ -134,6 +135,15 @@ export async function openNativeSession({ binding: requested, onEvent = () => {}
       throw error;
     }
   }
+  const cachedMomentImage = async input => readMomentsImage(await read.exports.momentsImageSource(input));
+  async function originalMomentImage(input) {
+    const original = { ...input, kind: 'content' };
+    try { return await cachedMomentImage(original); }
+    catch (error) { if (error.code !== 'MOMENTS_IMAGE_NOT_CACHED' || !allowed('momentsDownload')) throw error; }
+    const result = await read.exports.momentsImageDownload(original);
+    if (!result.downloaded) throw Object.assign(new Error('朋友圈图片暂不可用。'), { code: 'MOMENTS_MEDIA_UNAVAILABLE' });
+    return cachedMomentImage(original);
+  }
   return {
     async contacts() {
       await requireLive();
@@ -171,11 +181,20 @@ export async function openNativeSession({ binding: requested, onEvent = () => {}
       if (!contactsSnapshot?.some(row => row.id === contactId)) throw Object.assign(new Error('请先读取并选择好友。'), { code: 'CONTACT_REQUIRED' });
       return read.exports.contactProfile({ contactId });
     },
+    async momentsImageDownload(input) {
+      if (!allowValidation || !allowed('momentsDownload')) throw Object.assign(new Error('原生图片获取仅供当前版本验证。'), { code: 'VALIDATION_REQUIRED' });
+      if (detached || blocked || quiesced) throw Object.assign(new Error('原生运行已停止。'), { code: 'NATIVE_RUNTIME_BLOCKED' });
+      return read.exports.momentsImageDownload(input);
+    },
     async momentsImage(input) {
       if (!allowed('momentsImage')) throw Object.assign(new Error('当前版本朋友圈图片读取尚未验证。'), { code: 'NATIVE_READ_UNVERIFIED' });
       if (detached || blocked || quiesced) throw Object.assign(new Error('原生运行已停止。'), { code: 'NATIVE_RUNTIME_BLOCKED' });
-      const source = await read.exports.momentsImageSource(input);
-      return readMomentsImage(source);
+      if (input.kind === 'preview') {
+        try { return await cachedMomentImage(input); }
+        catch (error) { if (error.code !== 'MOMENTS_IMAGE_NOT_CACHED') throw error; }
+        return createMomentsPreview(await originalMomentImage(input));
+      }
+      return originalMomentImage(input);
     },
     async moments({ contactId, cursor = null }) {
       await requireLive();
