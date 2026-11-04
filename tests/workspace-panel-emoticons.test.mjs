@@ -91,6 +91,19 @@ test('switching binding aborts and discards an older catalog response', async t 
   assert.deepEqual(state.groups.value, [{ id: 'emoji', label: '表情' }]);
 });
 
+test('catalog waits for the selected account before its first request', async t => {
+  const previousFetch = globalThis.fetch, calls = [];
+  globalThis.fetch = async url => { calls.push(url); return Response.json({ items: [emoji], supported: true }); };
+  const binding = ref('');
+  const { stop } = mountCatalog(binding);
+  t.after(() => { stop(); globalThis.fetch = previousFetch; });
+  await flush();
+  assert.equal(calls.length, 0);
+  binding.value = 'fixture-one';
+  await nextTick(); await flush();
+  assert.deepEqual(calls, ['/api/wechat/emoticons?query=']);
+});
+
 test('emoji objects and legacy IDs keep the emoji endpoint, while stickers use their own capability and endpoint', async t => {
   const previousFetch = globalThis.fetch;
   const calls = [];

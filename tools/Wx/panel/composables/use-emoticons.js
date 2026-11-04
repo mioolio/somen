@@ -18,8 +18,9 @@ export function useEmoticons(bindingKey) {
   async function load() {
     clearTimeout(timer);
     controller?.abort();
-    controller = new AbortController();
     const current = ++version;
+    if (!bindingKey.value) { loading.value = false; return; }
+    controller = new AbortController();
     loading.value = true;
     error.value = '';
     try {
@@ -42,7 +43,7 @@ export function useEmoticons(bindingKey) {
   watch(query, () => { clearTimeout(timer); timer = setTimeout(load, 300); }, { flush: 'sync' });
   watch(bindingKey, () => {
     items.value = []; groups.value = []; groupId.value = ''; query.value = '';
-    supported.value = false; message.value = ''; void load();
+    supported.value = false; message.value = ''; error.value = ''; void load();
   });
   onMounted(load);
   onBeforeUnmount(() => { disposed = true; version++; controller?.abort(); clearTimeout(timer); });

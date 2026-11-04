@@ -9,23 +9,23 @@ import './contacts.css';
 const { contacts, contactId, loading, error: listError, load } = useContacts();
 const profile = ref(null), busy = ref(false), error = ref('');
 let revision = 0;
-async function readProfile() {
+async function readProfile({ refresh = false } = {}) {
   const current = ++revision; profile.value = null; error.value = ''; busy.value = false;
   if (!contactId.value) return;
   busy.value = true;
   try {
-    const result = await workspaceRequest(`/contacts/profile?contactId=${encodeURIComponent(contactId.value)}`, { timeout: 25000 });
+    const result = await workspaceRequest(`/contacts/profile?contactId=${encodeURIComponent(contactId.value)}${refresh ? '&refresh=1' : ''}`, { timeout: 25000 });
     if (current === revision) profile.value = result;
   } catch (cause) { if (current === revision) error.value = cause.message; }
   finally { if (current === revision) busy.value = false; }
 }
-watch(contactId, readProfile);
+watch(contactId, () => readProfile());
 </script>
 
 <template>
   <div class="wx-contact-page">
-    <header><h1>好友资料</h1><button class="button button-secondary" :disabled="loading || busy" @click="load"><RefreshCw :size="16" />刷新好友</button></header>
-    <div class="wx-contact-toolbar"><ContactPicker v-model="contactId" :contacts="contacts" :disabled="loading || busy" /><button class="button button-secondary" :disabled="!contactId || busy" @click="readProfile">读取资料</button></div>
+    <header><h1>好友资料</h1><button class="button button-secondary" :disabled="loading || busy" @click="load({ refresh: true })"><RefreshCw :size="16" />刷新好友</button></header>
+    <div class="wx-contact-toolbar"><ContactPicker v-model="contactId" :contacts="contacts" :disabled="loading || busy" /><button class="button button-secondary" :disabled="!contactId || busy" @click="readProfile({ refresh: true })">读取资料</button></div>
     <p v-if="error || listError" role="alert" class="wx-contact-error">{{ error || listError }}</p>
     <section v-if="profile" class="surface wx-contact-profile">
       <img v-if="profile.avatar?.smallUrl || profile.avatar?.bigUrl" class="wx-contact-avatar" :src="profile.avatar.smallUrl || profile.avatar.bigUrl" alt="头像" />

@@ -13,7 +13,8 @@ import { createWorkspacePauses } from './workspace-pauses.mjs';
 
 /**
  * Boundary: selected account + one-contact authorization + native action lifecycle.
- * All operations are serialized. Monitoring remains independent and revokes sends
+ * Native operations are serialized; saved display data reads independently.
+ * Monitoring remains independent and revokes sends
  * after identity loss. A durable request reservation precedes each native send.
  */
 export function createWorkspaceService({ scan = async () => normalizeSnapshot(await scanWindowsProcesses()),
@@ -127,6 +128,11 @@ export function createWorkspaceService({ scan = async () => normalizeSnapshot(aw
   }
   return {
     getState,
+    // Saved data needs only its selected account scope, not a native attach or OS scan.
+    readSnapshot(operation) {
+      if (!binding) throw noSend('请先选择工作微信。');
+      return operation({ binding: { ...binding }, contacts: [...contacts], target, runtime });
+    },
     readNative: operation => exclusive(async () => {
       const current = await ensureRuntime();
       const result = await operation({ runtime: current, binding: { ...binding }, contacts: [...contacts], target });
