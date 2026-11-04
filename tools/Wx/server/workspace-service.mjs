@@ -30,7 +30,8 @@ export function createWorkspaceService({ scan = async () => normalizeSnapshot(aw
   const retiredRuntimes = createRuntimeRetirement({ onEvent: (event, scope) => {
     void monitor.recordEvent(event.type, event, scope).catch(() => {});
   } });
-  const emoticons = createEmoticonService({ getBinding: () => binding, sendToken: input => send('text', input) });
+  const emoticons = createEmoticonService({ getBinding: () => binding, sendToken: input => send('text', input),
+    readStickers: async () => (await ensureRuntime()).stickers() });
   const exclusive = operation => { const result = queue.then(operation); queue = result.catch(() => {}); return result; };
   const noSend = (message, code = 'WORKSPACE_NOT_READY') => Object.assign(new Error(message), { code, statusCode: 409, outcome: 'not-sent' });
   function requireActive(state = monitor.getState()) {
@@ -53,7 +54,7 @@ export function createWorkspaceService({ scan = async () => normalizeSnapshot(aw
       const created = await runtimeFactory({ binding, allowValidation: process.env.SOMEN_WECHAT_VALIDATION === binding.version, onEvent(event) {
         void monitor.recordEvent(event.type, { ...event, ...(typeof event.code === 'number' ? { exitCode: event.code } : {}) }, eventScope).catch(() => {});
         if (revision === runtimeRevision && ['native.worker-error', 'native.worker-exit', 'native.operation-timeout', 'native.detached',
-          'native.agent-error', 'native.initialization-retained', 'native.initialization-failed',
+          'native.agent-error', 'native.sticker-error', 'native.initialization-retained', 'native.initialization-failed',
           'native.worker-unhandled-error', 'native.worker-unhandled-rejection'].includes(event.type)) blocked = true;
       } });
       runtimeScopes.set(created, eventScope);
@@ -73,6 +74,7 @@ export function createWorkspaceService({ scan = async () => normalizeSnapshot(aw
       diagnostics: { logStatus: state.logStatus, retainedRuntimeCount: retiredRuntimes.count }, lastReceipt,
       capabilities: { text: Boolean(target && runtime && runtimeCapabilities.text === true && !blocked && state.canSend), image: Boolean(target && runtime && runtimeCapabilities.image === true && !blocked && state.canSend),
         emoticon: Boolean(target && runtime && runtimeCapabilities.text === true && !blocked && state.canSend && emoticons.available(binding?.version)),
+        sticker: Boolean(target && runtime && runtimeCapabilities.sticker === true && !blocked && state.canSend),
         emojiSearch: emoticons.available(binding?.version), emojiAdd: false },
     };
   }
@@ -85,12 +87,13 @@ export function createWorkspaceService({ scan = async () => normalizeSnapshot(aw
     if (runtimeCapabilities[kind] !== true) throw noSend('当前版本尚未验证此发送能力。', 'CAPABILITY_UNAVAILABLE');
     if (kind === 'text' && (typeof input.content !== 'string' || !input.content.trim() || input.content.includes('\0')
       || !input.content.isWellFormed() || Buffer.byteLength(input.content, 'utf8') > 1024)) throw noSend('文字须为 1–1024 UTF-8 字节。', 'INVALID_TEXT');
+    if (kind === 'sticker' && (typeof input.emoticonId !== 'string' || !input.emoticonId)) throw noSend('请选择表情包。', 'INVALID_STICKER');
     let image, reserved;
     try {
       image = kind === 'image' ? await stageImageUpload(input, join(directory, 'media')) : null;
       reserved = await journal.reserve({ requestId: input.requestId, kind,
         scope: { pid: binding.pid, startedAt: binding.startedAt, accountId: binding.accountId, target: target.id },
-        payload: kind === 'text' ? input.content : image.digest });
+        payload: kind === 'text' ? input.content : kind === 'sticker' ? input.emoticonId : image.digest });
     } catch (error) { error.outcome = 'not-sent'; throw error; }
     if (!reserved.fresh) return { ...reserved.record, status: reserved.record.status, requestId: input.requestId };
     await monitor.recordEvent('send.started', { operation: kind });
@@ -98,7 +101,8 @@ export function createWorkspaceService({ scan = async () => normalizeSnapshot(aw
     try {
       await active();
       nativeAttempted = true;
-      const receipt = kind === 'text' ? await runtime.sendText(input) : await runtime.sendImage({ requestId: input.requestId, path: image.path });
+      const receipt = kind === 'text' ? await runtime.sendText(input) : kind === 'sticker' ? await runtime.sendSticker(input)
+        : await runtime.sendImage({ requestId: input.requestId, path: image.path });
       const status = receipt.deliveryConfirmed === true ? 'sent' : ['accepted', 'submitted'].includes(receipt.status) ? 'submitted'
         : receipt.status === 'failed' && receipt.nativeEntryCalled === false ? 'failed' : 'unknown';
       lastReceipt = { requestId: input.requestId, status, localId: receipt.localId, deliveryConfirmed: receipt.deliveryConfirmed === true };
@@ -167,7 +171,8 @@ export function createWorkspaceService({ scan = async () => normalizeSnapshot(aw
     }),
     sendText: input => exclusive(() => send('text', input)),
     sendImage: input => exclusive(() => send('image', input)),
-    listEmoticons: query => emoticons.list(query),
+    sendSticker: input => exclusive(() => send('sticker', input)),
+    listEmoticons: query => exclusive(() => emoticons.list(query)),
     sendEmoticon: input => exclusive(() => emoticons.send(input)),
     restore: () => exclusive(async () => {
       const state = await monitor.restore();

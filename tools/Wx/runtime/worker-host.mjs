@@ -7,7 +7,7 @@ export function runWorkerHost({ sessionFactory }) {
   let runtime;
   let sequence = Promise.resolve();
   let unsafeFailure = false, initializing = false, retainingFailedInitialization = false;
-  const methods = new Set(['contacts', 'bindTarget', 'sendText', 'sendImage', 'status', 'dispose']);
+  const methods = new Set(['contacts', 'stickers', 'bindTarget', 'sendText', 'sendImage', 'sendSticker', 'status', 'dispose']);
   // Deliberately referenced. Never unref this handle while native ownership exists.
   const lifetime = setInterval(() => {}, 30_000);
   const emit = message => {

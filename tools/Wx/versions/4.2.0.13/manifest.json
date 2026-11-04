@@ -5,33 +5,40 @@
   "dllSha256": "afe3d02c58bada3c35009c0cd58ee1f57b2a00fe53237d0dce649107fddb9a20",
   "agents": {
     "contacts": [
-      "contacts.js"
+      "contacts.js",
+      "sticker-ui.js",
+      "sticker-catalog.js"
     ],
     "send": [
       "send-context.js",
       "send-request.js",
       "send-text.js",
       "send-image.js",
+      "sticker-ui.js",
+      "send-sticker.js",
       "send-exports.js"
     ]
   },
   "nativeValidation": {
     "contacts": true,
     "text": true,
-    "image": true
+    "image": true,
+    "sticker": true
   },
   "capabilities": {
     "contacts": true,
     "text": true,
     "image": true,
-    "sticker": false,
+    "sticker": true,
     "emojiSearch": false,
-    "emojiAdd": false
+    "emojiAdd": false,
+    "stickerCatalog": true
   },
   "staticAbiVerified": {
     "contacts": true,
     "text": true,
-    "image": true
+    "image": true,
+    "sticker": true
   },
-  "notes": "Account identity, loaded contacts, native text and PNG submission verified on 2026-11-04. Native receipts were submitted; server delivery is not independently confirmed. Native owners remain resident until client exit."
+  "notes": "Account identity, loaded contacts, text and PNG verified on 2026-11-04. Favorite, dice and rock-paper-scissors type-47 client echoes verified on 2026-11-05; corrected MessageManager acceptance matched for rock-paper-scissors. Server delivery is not independently confirmed. Native owners remain resident until client exit."
 }

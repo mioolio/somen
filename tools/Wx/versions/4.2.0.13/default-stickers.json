@@ -1,0 +1,77 @@
+{
+  "boundary": "Data-only metadata independently verified in this exact installed DLL; only two public preview images are referenced, with no copied images or callable sending ABI.",
+  "schemaVersion": 1,
+  "version": "4.2.0.13",
+  "dllSha256": "afe3d02c58bada3c35009c0cd58ee1f57b2a00fe53237d0dce649107fddb9a20",
+  "reader": "qt-rcc-v3-selected-assets-v1",
+  "rcc": {
+    "version": 3,
+    "treeRva": "0x8ff75d0",
+    "nodeCount": 2548,
+    "nameRva": "0x8fda370",
+    "nameBytes": 119390,
+    "dataRva": "0x87ffdc0",
+    "dataBytes": 8234401,
+    "expectedFileCount": 2486
+  },
+  "defaults": [
+    {
+      "id": "dice",
+      "label": "骰子",
+      "kind": "game-sticker",
+      "nativeKey": "dice_emoticon_md5",
+      "md5": "08f223fa83f1ca34e143d1e580252c7c",
+      "previewResource": "gui/imgs/emoji/dice.png"
+    },
+    {
+      "id": "rock-paper-scissors",
+      "label": "剪刀石头布",
+      "kind": "game-sticker",
+      "nativeKey": "jsb_emoticon_md5",
+      "md5": "9bd1281af3a31710a45b84d736363691",
+      "previewResource": "gui/imgs/emoji/JSB.png"
+    }
+  ],
+  "assets": [
+    {
+      "resource": "gui/imgs/emoji/JSB.png",
+      "nodeIndex": 2106,
+      "flags": 0,
+      "nameOffset": 105438,
+      "dataOffset": 7669829,
+      "bytes": 16416,
+      "mime": "image/png",
+      "sha256": "1ecf8cf22dfca7e54f4059cab4245c6e9d7fe4bfe7dd9062a76b017eac9c4620",
+      "width": 128,
+      "height": 128
+    },
+    {
+      "resource": "gui/imgs/emoji/dice.png",
+      "nodeIndex": 2107,
+      "flags": 0,
+      "nameOffset": 105228,
+      "dataOffset": 6694403,
+      "bytes": 13157,
+      "mime": "image/png",
+      "sha256": "232fbb8e14ba41773577d16e64b0804aadf440fa0dafa9b47b248298d4156663",
+      "width": 128,
+      "height": 128
+    }
+  ],
+  "evidence": {
+    "rccInitialization": {
+      "functionRva": "0x11f0",
+      "registerCallRva": "0x1223",
+      "argumentSetupRva": "0x120e",
+      "argumentSetupBytes": "48 8d 15 bb 63 ff 08 4c 8d 05 54 91 fd 08 4c 8d 0d 9d eb 7f 08"
+    },
+    "keyToMd5": {
+      "rva": "0xf1ded0",
+      "prefix": "41 56 56 57 53 48 83 ec 28 48 89 ce 48 8b 7a 10 48 83 7a 18 10 72 03 48",
+      "diceValueRva": "0x927bc38",
+      "jsbValueRva": "0x927bc60"
+    }
+  },
+  "nativeSendValidated": true,
+  "notes": "The RCC initializer independently supplies all three array addresses. PNG bytes are read only for the two previews. Key-to-MD5 branches at 0xf1df11 and 0xf1e024 return the JSB and dice constants respectively. Native validation is recorded separately in sticker-validation.md; preview availability alone does not grant sending capability."
+}

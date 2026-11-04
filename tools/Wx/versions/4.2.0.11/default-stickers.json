@@ -1,0 +1,260 @@
+{
+  "boundary": "Data-only metadata for installed default game-sticker resources and native key/MD5 conversion. Contains no copied images, user data or callable sending ABI.",
+  "schemaVersion": 1,
+  "version": "4.2.0.11",
+  "dllSha256": "745cdf2955fa5128cdb00c056c97571156a5f107406a9bb15ac0754f3246b201",
+  "reader": "qt-rcc-v3-selected-assets-v1",
+  "rcc": {
+    "version": 3,
+    "treeRva": "0x8ff45d0",
+    "nodeCount": 2548,
+    "nameRva": "0x8fd7370",
+    "nameBytes": 119390,
+    "dataRva": "0x87fcdc0",
+    "dataBytes": 8234401,
+    "expectedFileCount": 2486
+  },
+  "defaults": [
+    {
+      "id": "dice",
+      "label": "骰子",
+      "kind": "game-sticker",
+      "nativeKey": "dice_emoticon_md5",
+      "md5": "08f223fa83f1ca34e143d1e580252c7c",
+      "previewResource": "gui/imgs/emoji/dice.png",
+      "resultResources": [
+        "gui/imgs/emoji/dice_1.png",
+        "gui/imgs/emoji/dice_2.png",
+        "gui/imgs/emoji/dice_3.png",
+        "gui/imgs/emoji/dice_4.png",
+        "gui/imgs/emoji/dice_5.png",
+        "gui/imgs/emoji/dice_6.png"
+      ],
+      "animationResources": [
+        "gui/imgs/emoji/dice_Action_0.png",
+        "gui/imgs/emoji/dice_Action_1.png",
+        "gui/imgs/emoji/dice_Action_2.png",
+        "gui/imgs/emoji/dice_Action_3.png"
+      ]
+    },
+    {
+      "id": "rock-paper-scissors",
+      "label": "剪刀石头布",
+      "kind": "game-sticker",
+      "nativeKey": "jsb_emoticon_md5",
+      "md5": "9bd1281af3a31710a45b84d736363691",
+      "previewResource": "gui/imgs/emoji/JSB.png",
+      "resultResources": [
+        "gui/imgs/emoji/JSB_J.png",
+        "gui/imgs/emoji/JSB_S.png",
+        "gui/imgs/emoji/JSB_B.png"
+      ]
+    }
+  ],
+  "assets": [
+    {
+      "resource": "gui/imgs/emoji/dice_Action_2.png",
+      "nodeIndex": 2093,
+      "flags": 0,
+      "nameOffset": 105616,
+      "dataOffset": 7730424,
+      "bytes": 3744,
+      "mime": "image/png",
+      "sha256": "701f2e17d54ceb08ed43cb37f778e0a6efe2d262934426cce68e24c7351dc426",
+      "width": 100,
+      "height": 100
+    },
+    {
+      "resource": "gui/imgs/emoji/dice_Action_3.png",
+      "nodeIndex": 2094,
+      "flags": 0,
+      "nameOffset": 105550,
+      "dataOffset": 7714404,
+      "bytes": 3638,
+      "mime": "image/png",
+      "sha256": "be41cb36e6d58c375a8cde58025d859d8dbb68f637872b8f90078001c41ffc19",
+      "width": 100,
+      "height": 100
+    },
+    {
+      "resource": "gui/imgs/emoji/dice_Action_0.png",
+      "nodeIndex": 2095,
+      "flags": 0,
+      "nameOffset": 105458,
+      "dataOffset": 7686249,
+      "bytes": 3068,
+      "mime": "image/png",
+      "sha256": "ad31208ca9f55502d01ef159d66bbbef8075fc7280627c67b69f81f8e1e2efda",
+      "width": 100,
+      "height": 100
+    },
+    {
+      "resource": "gui/imgs/emoji/dice_Action_1.png",
+      "nodeIndex": 2096,
+      "flags": 0,
+      "nameOffset": 105298,
+      "dataOffset": 6731078,
+      "bytes": 2935,
+      "mime": "image/png",
+      "sha256": "fb97721772276e1c04fa5866328af993599cd47155a0acf6e3aaa30ee4c6cef9",
+      "width": 100,
+      "height": 100
+    },
+    {
+      "resource": "gui/imgs/emoji/JSB_B.png",
+      "nodeIndex": 2097,
+      "flags": 0,
+      "nameOffset": 105250,
+      "dataOffset": 6707564,
+      "bytes": 13315,
+      "mime": "image/png",
+      "sha256": "1d9cf1f68506600090b2ca4defcd2707274f0aae14a22d07bc62a5e83853b528",
+      "width": 88,
+      "height": 88
+    },
+    {
+      "resource": "gui/imgs/emoji/JSB_J.png",
+      "nodeIndex": 2098,
+      "flags": 0,
+      "nameOffset": 105364,
+      "dataOffset": 6746283,
+      "bytes": 15018,
+      "mime": "image/png",
+      "sha256": "80efc224cd6f0b6804e5c01267b4c0f390100c17518bb6cfc8c367958100bfdd",
+      "width": 88,
+      "height": 88
+    },
+    {
+      "resource": "gui/imgs/emoji/JSB_S.png",
+      "nodeIndex": 2099,
+      "flags": 0,
+      "nameOffset": 105274,
+      "dataOffset": 6720883,
+      "bytes": 10191,
+      "mime": "image/png",
+      "sha256": "779367d33da56e50d512371e08fc1cc1190b467ba0b8accfe459969f964cfb86",
+      "width": 88,
+      "height": 88
+    },
+    {
+      "resource": "gui/imgs/emoji/dice_6.png",
+      "nodeIndex": 2100,
+      "flags": 0,
+      "nameOffset": 105388,
+      "dataOffset": 6761305,
+      "bytes": 12985,
+      "mime": "image/png",
+      "sha256": "7970bd531cbc25a377ba745116927f7a1b41c16e1db80e3f9b4e68002a3b0c44",
+      "width": 100,
+      "height": 100
+    },
+    {
+      "resource": "gui/imgs/emoji/dice_2.png",
+      "nodeIndex": 2101,
+      "flags": 0,
+      "nameOffset": 105338,
+      "dataOffset": 6734017,
+      "bytes": 12262,
+      "mime": "image/png",
+      "sha256": "327cbea7a73ffeba60838e2c17b547b390be6c3801580cfcce4ee1c8ee221bce",
+      "width": 100,
+      "height": 100
+    },
+    {
+      "resource": "gui/imgs/emoji/dice_4.png",
+      "nodeIndex": 2102,
+      "flags": 0,
+      "nameOffset": 105590,
+      "dataOffset": 7718046,
+      "bytes": 12374,
+      "mime": "image/png",
+      "sha256": "aa7327b51c33884b7e4bb2b786b5f33360bad8443cfacf48eebbd6660213abf7",
+      "width": 100,
+      "height": 100
+    },
+    {
+      "resource": "gui/imgs/emoji/dice_3.png",
+      "nodeIndex": 2103,
+      "flags": 0,
+      "nameOffset": 105656,
+      "dataOffset": 7734172,
+      "bytes": 12620,
+      "mime": "image/png",
+      "sha256": "864f41ef47b7f79383de3574860bb30a76c4bd00172db001c2efb587eb715a79",
+      "width": 100,
+      "height": 100
+    },
+    {
+      "resource": "gui/imgs/emoji/dice_5.png",
+      "nodeIndex": 2104,
+      "flags": 0,
+      "nameOffset": 105524,
+      "dataOffset": 7701238,
+      "bytes": 13162,
+      "mime": "image/png",
+      "sha256": "0e4b27e429313f5b0e432249327a22d694cb02e8e7dd1a9fe7ec8e1d1af410a5",
+      "width": 100,
+      "height": 100
+    },
+    {
+      "resource": "gui/imgs/emoji/dice_1.png",
+      "nodeIndex": 2105,
+      "flags": 0,
+      "nameOffset": 105498,
+      "dataOffset": 7689321,
+      "bytes": 11913,
+      "mime": "image/png",
+      "sha256": "c438ffd9f1981a2b3dbc05e8eb806b1eb012e376858b048de90b9d252f59217e",
+      "width": 100,
+      "height": 100
+    },
+    {
+      "resource": "gui/imgs/emoji/JSB.png",
+      "nodeIndex": 2106,
+      "flags": 0,
+      "nameOffset": 105438,
+      "dataOffset": 7669829,
+      "bytes": 16416,
+      "mime": "image/png",
+      "sha256": "1ecf8cf22dfca7e54f4059cab4245c6e9d7fe4bfe7dd9062a76b017eac9c4620",
+      "width": 128,
+      "height": 128
+    },
+    {
+      "resource": "gui/imgs/emoji/dice.png",
+      "nodeIndex": 2107,
+      "flags": 0,
+      "nameOffset": 105228,
+      "dataOffset": 6694403,
+      "bytes": 13157,
+      "mime": "image/png",
+      "sha256": "232fbb8e14ba41773577d16e64b0804aadf440fa0dafa9b47b248298d4156663",
+      "width": 128,
+      "height": 128
+    }
+  ],
+  "evidence": {
+    "keyToMd5": {
+      "rva": "0xf135a0",
+      "prefix": "41 56 56 57 53 48 83 ec 28 48 89 ce 48 8b 7a 10 48 83 7a 18 10 72 03 48",
+      "diceValueRva": "0x92763c8",
+      "jsbValueRva": "0x92763f0"
+    },
+    "md5ToKey": {
+      "rva": "0xf133f0",
+      "prefix": "41 56 56 57 53 48 83 ec 28 48 89 ce 48 8b 7a 10 48 83 7a 18 10 72 03 48"
+    },
+    "keyToResource": {
+      "rva": "0xf129e0",
+      "prefix": "55 41 57 41 56 41 55 41 54 56 57 53 48 81 ec 08 03 00 00 48 8d ac 24 80"
+    },
+    "rccInitialization": {
+      "functionRva": "0x11f0",
+      "registerCallRva": "0x1223",
+      "argumentSetupRva": "0x120e",
+      "argumentSetupBytes": "48 8d 15 bb 33 ff 08 4c 8d 05 54 61 fd 08 4c 8d 0d 9d bb 7f 08"
+    }
+  },
+  "nativeSendValidated": false,
+  "notes": "Static preview assets do not prove a sendable native model or random-result semantics. Game stickers are separate from built-in text-token emoji. Read selected nodes with declared array bounds and verify PNG hash; do not decode all 2486 GUI files to render two previews."
+}

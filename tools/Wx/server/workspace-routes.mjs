@@ -9,4 +9,5 @@ export function registerWorkspaceRoutes(router, workspace) {
   router.post('/send/image', async ({ readJson }) => workspace.sendImage(await readJson({ maxBytes: 18 * 1024 * 1024 })));
   router.get('/emoticons', ({ url }) => workspace.listEmoticons(url.searchParams.get('query') || ''));
   router.post('/send/emoticon', async ({ readJson }) => workspace.sendEmoticon(await readJson()));
+  router.post('/send/sticker', async ({ readJson }) => workspace.sendSticker(await readJson()));
 }

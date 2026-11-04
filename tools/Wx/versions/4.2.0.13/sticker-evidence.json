@@ -1,0 +1,163 @@
+{
+  "boundary": "Exact-version static ABI and hashes. Runtime identities, contact IDs, keys and pointers are excluded.",
+  "version": "4.2.0.13",
+  "dllSha256": "afe3d02c58bada3c35009c0cd58ee1f57b2a00fe53237d0dce649107fddb9a20",
+  "functions": {
+    "chatInputSlot": {
+      "rva": "0x1c58030",
+      "size": 811,
+      "sha256": "d7c190df3117dd8fbb3119b3bd3248456ced9314a6ff6bb5cecc92938d196206",
+      "prefix": "55 41 57 41 56 41 55 41 54 56 57 53 48 83 ec 68 48 8d 6c 24 60 48 c7 45",
+      "meaning": "Qt signal dispatcher builds EmoticonWrap from native model and forwards to full chat input send"
+    },
+    "chatInputFullSend": {
+      "rva": "0x1c46630",
+      "size": 4087,
+      "sha256": "abc0f2389520615d7c72b4be8b0b04f7bf6a6d6f1fc95a52f68fcb50f4249434",
+      "prefix": "55 41 57 41 56 56 57 53 48 81 ec a8 03 00 00 48 8d ac 24 80 00 00 00 0f",
+      "meaning": "void(thisChatInputView, shared_ptr<EmoticonWrap> by value, const std::string& recipient); consumes payload copy"
+    },
+    "uiMessagePreparation": {
+      "rva": "0x3ec9aa0",
+      "size": 1538,
+      "sha256": "e866e64a91b6a23902726618284421177e30536e0689ac5f3504bd22917ca301",
+      "prefix": "55 41 57 41 56 56 57 53 48 81 ec c8 01 00 00 48 8d ac 24 80 00 00 00 0f",
+      "meaning": "out(thisService, outStage[0x58], recipientString&, vector<MessagePair>&); returns out, does not itself run stage"
+    },
+    "messageSharedFactory": {
+      "rva": "0x1c47ac0",
+      "size": 181,
+      "sha256": "fb01c4879c2b38b07ce182bcdf23459061642256d673c41d87292e480898f5c2",
+      "prefix": "55 56 57 48 83 ec 30 48 8d 6c 24 30 48 c7 45 f8 fe ff ff ff 48 89 ce b9",
+      "meaning": "out(outMessagePair); allocates and constructs Message/control; returns out"
+    },
+    "invokeMethodImpl": {
+      "rva": "0x2b6740",
+      "size": 564,
+      "sha256": "686276d9e7d4c527fa01f436d06c453a4ad535afd5d93d4c40cde299ff58ea0e",
+      "prefix": "55 41 56 56 57 53 48 83 ec 70 48 8d 6c 24 70 48 c7 45 f8 fe ff ff ff 48"
+    },
+    "messageManagerBatchAcceptance": {
+      "rva": "0x17edf80",
+      "length": 2782,
+      "sha256": "37862ad0c9960381e93a88d332309a07a2edf5f237d2de2f930b05d2910e926d",
+      "prefix": "55 41 57 41 56 41 55 41 54 56 57 53 48 81 ec a8 01 00 00 48 8d ac 24 80"
+    },
+    "batchStage": {
+      "rva": "0x19f3850",
+      "length": 663,
+      "sha256": "e80443b319dc78a780b8886f6f56c118c317b9f1b9197d39814eba78523bccf4",
+      "prefix": "55 41 57 41 56 41 54 56 57 53 48 83 ec 50 48 8d 6c 24 50 48 c7 45 f8 fe"
+    },
+    "stageInvoke": {
+      "rva": "0x1a20280",
+      "length": 777,
+      "sha256": "52a65b67e8e6359e3d47b3ab0baef0648e2c4ed54ff13c31f639177be46778a6",
+      "prefix": "55 41 56 56 57 53 48 81 ec e0 01 00 00 48 8d ac 24 80 00 00 00 48 c7 85"
+    },
+    "nativeJobInvoke": {
+      "rva": "0x1a20a40",
+      "length": 475,
+      "sha256": "d89e9048f7ddd0725fe82894be88761c539054879887876d486c639c0d8693bf",
+      "prefix": "55 56 57 48 81 ec d0 00 00 00 48 8d ac 24 80 00 00 00 48 c7 45 48 fe ff"
+    },
+    "messageConstructor": {
+      "rva": "0x790eb0",
+      "length": 797,
+      "sha256": "b55ee5c7e6290c6659f11c4e0b9ec122fe0c2c67a666f8a1242cd4eb5d1be335",
+      "prefix": "55 41 56 56 57 53 48 81 ec 80 00 00 00 48 8d ac 24 80 00 00 00 0f 29 75"
+    },
+    "recipientQueueAdvance": {
+      "rva": "0x17dfe60",
+      "length": 6027,
+      "sha256": "3dceaf52f953c5b65e5882fabc202e90759c04cdb414feea9d319595be844085",
+      "prefix": "55 41 57 41 56 41 55 41 54 56 57 53 48 81 ec 78 04 00 00 48 8d ac 24 80"
+    },
+    "perMessageSubmit": {
+      "rva": "0x17db2d0",
+      "length": 517,
+      "sha256": "1d5ef9e541bf221bf488215ff00ad512602e1ca11c8efd9c3d0971580194eaff",
+      "prefix": "55 41 57 41 56 56 57 53 48 83 ec 78 48 8d 6c 24 70 48 c7 45 00 fe ff ff"
+    }
+  },
+  "payloadLayout": {
+    "wrapper": "EmoticonWrap",
+    "groupQString": 0,
+    "md5QString": 8,
+    "modelPair": 16,
+    "modelControl": 24,
+    "groupGlobals": {
+      "favorite": "0xbd10e58",
+      "store": "0xbd10e68",
+      "search": "0xbd10e70"
+    }
+  },
+  "gui": {
+    "invokeAbi": "bool invoke(QObject *context, QSlotObjectBase *slot, int connectionType, void *returnStorage)",
+    "queuedArguments": {
+      "connectionType": 2,
+      "returnStorage": null
+    },
+    "slotLayout": {
+      "sizeMinimum": 16,
+      "refCountInt32": 0,
+      "paddingZero": 4,
+      "operationPointer": 8
+    },
+    "operationAbi": "void operation(int32 op, void *slot, QObject *receiver, void **argv, bool *compareResult)",
+    "ownership": [
+      "Initialize slot refcount to 1 before calling.",
+      "Queued event constructor increments slot refcount and saves it at event+0x30.",
+      "invokeMethodImpl decrements its reference before returning; final reference invokes op0.",
+      "QMetaCallEvent placeMetaCall uses op1; destructor decrements slot reference and invokes op0 when last.",
+      "Context destruction can destroy a queued event without op1.",
+      "The operation callback and slot storage must remain rooted; do not unload or detach the resident owner."
+    ]
+  },
+  "path": [
+    "ChatInputView send 0x1c46630",
+    "UI service stage 0x3ec9aa0",
+    "no Message+0x108 == 1: 0x3ec9ee2 -> 0x3ec9fb0 -> stage 0x19f3850",
+    "stage invoke 0x1a20280",
+    "native queue 0x3141a0",
+    "native job invoke 0x1a20a40",
+    "current account 0x47220 -> registry 0x384e40 -> MessageManager 0x71eb70",
+    "MessageManager acceptance 0x17edf80",
+    "per-message 0x17db2d0 -> register 0x17df220 -> advance 0x17dfe60"
+  ],
+  "observe": {
+    "entry": "0x17edf80",
+    "abi": "pointer(thisMessageManager, outResult, const vector<shared_ptr<Message>>& messages, bool R9b)",
+    "thisRegister": "RCX",
+    "outRegister": "RDX",
+    "vectorRegister": "R8",
+    "normalReturn": "RAX == outResult",
+    "acceptedByteOffset": 0,
+    "successWrite": "0x17ee91c",
+    "initialRejectedByteWrite": "0x17edff6",
+    "messageFlagDefault": "0x790f71: Message+0x108 = 0",
+    "realAdvance": "0x17ee267 -> 0x17db2d0; 0x17db404 registers via 0x17df220 and 0x17db411 advances via 0x17dfe60. Aggregate failure count zero sets out[0]=1."
+  },
+  "match": [
+    "Exactly one shared message in the vector.",
+    "Message+0x118 equals 47.",
+    "Message+0xb0 std::string exactly equals the explicitly authorized recipient.",
+    "Message+0x758 equals the model object from the current request retained native EmoticonWrap+0x10.",
+    "Current exact bound account and process lifetime remain valid."
+  ],
+  "receipt": "Only a matched normal return with outResult byte 0 equal to 1 supports submitted. It does not establish remote/server delivery. Unmatched, missing return or non-1 results must not be retried as a confirmed failure.",
+  "cache": {
+    "rootHolderRva": "0xbd10b10",
+    "rootVtableRva": "0x94ca098",
+    "componentVtableRva": "0x9194df8",
+    "uiServiceVtableRva": "0x9194d18",
+    "dataStoreVtableRva": "0x94f0bb8",
+    "mainWindowVtableRva": "0x919b988",
+    "chatPageVtableRva": "0x946a688",
+    "inputViewVtableRva": "0x9463b88",
+    "dataStoreMapOffset": "0x18",
+    "pageInputViewOffset": "0x288",
+    "qobjectChildrenOffset": "0x18"
+  },
+  "validation": "sticker-validation.md"
+}

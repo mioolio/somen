@@ -24,7 +24,10 @@ export async function createNativeRuntime({ binding, onEvent = () => {}, allowVa
     const request = pending.get(message.id);
     if (!request) return;
     clearTimeout(request.timer); pending.delete(message.id);
-    if (message.error) request.reject(Object.assign(new Error(message.error.message), { code: message.error.code }));
+    if (message.error) {
+      emit({ type: 'native.operation-failed', operation: request.operation, code: message.error.code });
+      request.reject(Object.assign(new Error(message.error.message), { code: message.error.code }));
+    }
     else request.resolve(message.result);
   });
   function failPending(error) {
@@ -51,7 +54,7 @@ export async function createNativeRuntime({ binding, onEvent = () => {}, allowVa
         emit({ type: 'native.operation-timeout', operation: method });
         reject(Object.assign(new Error('微信操作超时，结果未确认，请勿重复发送。'), { code: 'NATIVE_OPERATION_UNKNOWN' }));
       }, timeoutMs);
-      pending.set(id, { resolve, reject, timer });
+      pending.set(id, { resolve, reject, timer, operation: method });
       child.send({ id, method, params }, error => {
         if (!error) return;
         clearTimeout(timer); pending.delete(id);
@@ -69,9 +72,11 @@ export async function createNativeRuntime({ binding, onEvent = () => {}, allowVa
   }
   return {
     contacts: () => call('contacts'),
+    stickers: () => call('stickers'),
     bindTarget: target => call('bindTarget', target),
     sendText: input => call('sendText', input),
     sendImage: input => call('sendImage', input),
+    sendSticker: input => call('sendSticker', input),
     status: async () => ({ ...await call('status'), transportBlocked: blocked }),
     dispose() {
       // The caller's lease ends synchronously, independent of the worker's code

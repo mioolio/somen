@@ -21,7 +21,7 @@ export function useWorkspaceSend({ workspace, canSend, bindingKey, refresh }) {
   });
   async function send(path, payload) {
     if (!enabled.value) return false;
-    const capability = ({ '/send/text': 'text', '/send/image': 'image', '/send/emoticon': 'emoticon' })[path];
+    const capability = ({ '/send/text': 'text', '/send/image': 'image', '/send/emoticon': 'emoticon', '/send/sticker': 'sticker' })[path];
     if (workspace.value.capabilities?.[capability] !== true) return false;
     const requestId = crypto.randomUUID();
     const account = bindingKey.value;
@@ -52,7 +52,11 @@ export function useWorkspaceSend({ workspace, canSend, bindingKey, refresh }) {
     sending, receipt, error, uncertain, enabled,
     sendText: content => send('/send/text', { content }),
     sendImage: image => send('/send/image', image),
-    sendEmoticon: emoticonId => send('/send/emoticon', { emoticonId }),
+    sendEmoticon: selection => {
+      const { emoticonId, kind } = typeof selection === 'string' ? { emoticonId: selection } : selection || {};
+      if (typeof emoticonId !== 'string' || !emoticonId.trim() || (kind !== undefined && !['emoji', 'sticker'].includes(kind))) return Promise.resolve(false);
+      return send(kind === 'sticker' ? '/send/sticker' : '/send/emoticon', { emoticonId });
+    },
     clearUncertain: () => { uncertain.value = false; },
   };
 }

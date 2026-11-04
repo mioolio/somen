@@ -24,7 +24,7 @@ const refreshAll = () => refresh({ clearErrors: true });
     <div v-if="loading && !workspace.binding" class="wx-work-initial-loading" role="status" aria-label="加载中"><RefreshCw :size="21" class="spinning" /></div>
     <div v-if="workspace.binding" class="wx-work-grid">
       <div class="wx-work-left"><WorkspaceContacts :contacts="workspace.contacts || []" :target="workspace.target" :busy="busy || sending" :active="connected && workspace.status === 'active'" @load="loadContacts" @select="selectTarget" /><WorkspaceEvents :events="workspace.recentEvents || []" :checked-at="workspace.lastCheckedAt || ''" :log-status="workspace.diagnostics?.logStatus" /></div>
-      <div class="wx-work-right"><WorkspaceComposer :enabled="enabled" :busy="sending || busy" :capabilities="workspace.capabilities" :target="workspace.target" :binding-key="bindingKey" :receipt="receipt" :uncertain="uncertain" :error="sendError" @text="sendText" @image="sendImage" @checked="clearUncertain" /><WorkspaceEmoticons :enabled="enabled" :busy="sending || busy" :capability="workspace.capabilities.emoticon === true" :binding-key="bindingKey" @send="sendEmoticon" /></div>
+      <div class="wx-work-right"><WorkspaceComposer :enabled="enabled" :busy="sending || busy" :capabilities="workspace.capabilities" :target="workspace.target" :binding-key="bindingKey" :receipt="receipt" :uncertain="uncertain" :error="sendError" @text="sendText" @image="sendImage" @checked="clearUncertain" /><WorkspaceEmoticons :enabled="enabled" :busy="sending || busy" :capabilities="workspace.capabilities" :binding-key="bindingKey" @send="sendEmoticon" /></div>
     </div>
   </div>
 </template>

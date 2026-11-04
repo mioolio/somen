@@ -28,6 +28,9 @@ const labels = {
   'send.failed': '发送失败',
   'native.ready': '原生模块就绪',
   'native.operation-start': '原生操作开始',
+  'native.operation-failed': '原生操作失败',
+  'native.sticker-phase': '表情包发送记录',
+  'native.sticker-error': '表情包发送异常',
   'native.contacts-read': '原生联系人读取',
   'native.target-bound': '联系人已绑定',
   'native.send-start': '原生发送开始',
@@ -48,10 +51,13 @@ const labels = {
   'child.error': '子进程异常',
   'sticker-observer.script-error': '表情观察脚本异常',
 };
-const operations = { text: '文字', image: '图片', sticker: '表情包', sendText: '发送文字', sendImage: '发送图片', sendSticker: '发送表情包', contacts: '读取联系人', bindTarget: '绑定联系人' };
-const statuses = { accepted: '已接受', submitted: '已提交', sent: '已发送', unknown: '结果未知', failed: '失败', started: '已开始', completed: '已完成' };
+const operations = { text: '文字', image: '图片', sticker: '表情包', sendText: '发送文字', sendImage: '发送图片', sendSticker: '发送表情包', contacts: '读取联系人', stickers: '读取表情包', bindTarget: '绑定联系人', 'bind-target': '绑定联系人', init: '初始化', initialize: '初始化', dispose: '结束会话' };
+const statuses = { accepted: '已接受', submitted: '已提交', sent: '已发送', unknown: '结果未知', failed: '失败', started: '已开始', completed: '已完成',
+  'operation-start': '操作开始', 'operation-failed': '操作失败', 'send-start': '开始发送', 'send-result': '发送结果', 'target-bound': '联系人已绑定', ready: '已就绪', 'contacts-read': '联系人已读取' };
+const phases = { 'gui-queued': '等待界面线程', 'ui-submit': '提交表情包', 'ui-returned': '原生调用返回', 'batch-entry': '进入消息提交', 'batch-observe': '检查提交结果', 'batch-accepted': '客户端已接受', 'batch-unconfirmed': '提交结果未确认', 'send-sticker': '发送表情包' };
 const operation = value => operations[value] || value;
 const status = value => statuses[value] || value;
+const phase = value => phases[value] || value;
 async function refresh() {
   loading.value = true;
   error.value = '';
@@ -83,6 +89,7 @@ onMounted(refresh);
               <div v-if="event.agent"><dt>原生脚本</dt><dd><code>{{ event.agent }}<template v-if="event.lineNumber">:{{ event.lineNumber }}<template v-if="event.columnNumber">:{{ event.columnNumber }}</template></template></code></dd></div>
               <div v-if="event.operation || event.kind"><dt>操作</dt><dd>{{ operation(event.operation || event.kind) }}</dd></div>
               <div v-if="event.status"><dt>结果</dt><dd>{{ status(event.status) }}</dd></div>
+              <div v-if="event.phase"><dt>阶段</dt><dd>{{ phase(event.phase) }}</dd></div>
               <div v-if="event.reason"><dt>原因</dt><dd><code>{{ event.reason }}</code></dd></div>
               <div v-if="event.crashed"><dt>进程</dt><dd>意外退出</dd></div>
               <div v-if="event.frames?.length" class="wx-diagnostics-wide"><dt>代码位置</dt><dd><code>{{ event.frames.join(' · ') }}</code></dd></div>

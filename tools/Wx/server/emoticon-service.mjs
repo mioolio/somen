@@ -1,26 +1,54 @@
 import { readBuiltinCatalog } from '../emoticons/builtin-catalog.mjs';
+import { readDefaultStickerCatalog } from '../stickers/default-catalog.mjs';
+import { searchCatalog } from '../emoticons/search-catalog.mjs';
 
-/** Boundary: installed built-in emoji catalog and exact token selection; never pretends to implement type-47 stickers. */
-export function createEmoticonService({ getBinding, sendToken }) {
+/** Boundary: aggregate real installed catalogs and resolve exact text tokens; preview availability never grants type-47 sending. */
+export function createEmoticonService({ getBinding, sendToken,
+  readEmoji = readBuiltinCatalog, readDefaults = readDefaultStickerCatalog, readStickers = async () => ({ items: [] }) }) {
   let availableVersion = null;
   return {
     available: version => version != null && availableVersion === version,
     async list(query = '') {
       const binding = getBinding();
       if (!binding?.version || !binding.executablePath) return { items: [], supported: false, message: '先选择工作微信。' };
-      try {
-        const catalog = await readBuiltinCatalog({ binding, query });
-        availableVersion = binding.version;
-        return { ...catalog, supported: true, kinds: ['emoji'], stickerSupported: false };
-      } catch (error) {
-        availableVersion = null;
-        if (error.code === 'BUILTIN_EMOJI_UNSUPPORTED') return { items: [], supported: false, message: '当前版本尚未适配表情目录。' };
-        throw error;
+      const [emoji, defaults, stickers] = await Promise.allSettled([readEmoji({ binding, query: '' }), readDefaults(binding), readStickers()]);
+      availableVersion = emoji.status === 'fulfilled' ? binding.version : null;
+      const items = [], groups = [];
+      const nativeItems = stickers.status === 'fulfilled' ? stickers.value.items.map(({ id, title, kind, groupId, defaultId }) =>
+        ({ id, title, kind, groupId, ...(defaultId ? { defaultId } : {}), sendable: true })) : [];
+      if (emoji.status === 'fulfilled') {
+        items.push(...emoji.value.items.map(item => ({ ...item, groupId: 'builtin-emoji' })));
+        groups.push({ id: 'builtin-emoji', label: '表情' });
       }
+      const favorites = nativeItems.filter(item => item.groupId === 'favorites');
+      if (favorites.length) { items.push(...favorites); groups.push({ id: 'favorites', label: '收藏' }); }
+      const nativeDefaults = nativeItems.filter(item => item.groupId === 'default-games');
+      const mergedDefaults = new Set();
+      if (defaults.status === 'fulfilled') {
+        // A genuine preview is clickable only when the same default has a current opaque native item.
+        items.push(...defaults.value.items.map(({ native, ...item }) => {
+          const defaultId = item.defaultId || item.id.replace(/^default-sticker:/, '');
+          const current = nativeDefaults.find(entry => entry.defaultId === defaultId);
+          if (current) mergedDefaults.add(current.id);
+          return { ...item, ...(current || {}), sendable: Boolean(current) };
+        }));
+        groups.push(...defaults.value.groups);
+      }
+      items.push(...nativeDefaults.filter(item => !mergedDefaults.has(item.id)));
+      if (nativeDefaults.length && !groups.some(group => group.id === 'default-games')) groups.push({ id: 'default-games', label: '默认' });
+      if (!groups.length) {
+        const errors = [emoji, defaults, stickers].map(result => result.reason);
+        const failure = errors.find(error => !['BUILTIN_EMOJI_UNSUPPORTED', 'DEFAULT_STICKERS_UNSUPPORTED'].includes(error?.code));
+        if (failure) throw failure;
+        return { items: [], groups: [], supported: false, message: '当前版本尚未适配表情目录。' };
+      }
+      return { items: searchCatalog(items, query), groups, total: items.length, supported: true,
+        source: 'local-wechat-catalogs', kinds: [...new Set(items.map(item => item.kind))], stickerSupported: nativeItems.length > 0,
+        ...(stickers.status === 'rejected' ? { message: '表情包读取失败，请刷新。' } : {}) };
     },
     async send(input) {
       const binding = getBinding();
-      const catalog = await readBuiltinCatalog({ binding, query: '' });
+      const catalog = await readEmoji({ binding, query: '' });
       const item = catalog.items.find(entry => entry.id === input?.emoticonId && entry.kind === 'emoji');
       if (!item) throw Object.assign(new Error('表情不存在或尚未适配。'), { code: 'EMOTICON_NOT_FOUND', statusCode: 400, outcome: 'not-sent' });
       return sendToken({ requestId: input.requestId, content: item.token });
