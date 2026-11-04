@@ -5,19 +5,16 @@
 import { createApp } from 'vue';
 import { createRouter, createWebHistory } from 'vue-router';
 import App from './shell/App.vue';
-import EmptyHost from './shell/EmptyHost.vue';
 import { host, loadingHost, discoverPlatforms } from './shell/platform-registry.js';
 import { platformModules } from './shell/navigation.js';
 import './styles/tokens.css';
 import './styles/base.css';
 
-const modules = import.meta.glob('../../platforms/*/panel/register.js');
+const modules = import.meta.glob('../../tools/*/panel/register.js');
+const pages = import.meta.glob('./pages/*/route.js', { eager: true });
 const router = createRouter({
   history: createWebHistory(),
-  routes: [
-    { path: '/', name: 'host', component: EmptyHost },
-    { path: '/:pathMatch(.*)*', name: 'missing', component: EmptyHost },
-  ],
+  routes: Object.values(pages).map(page => page.default),
 });
 let removeRoutes = [];
 let pending;

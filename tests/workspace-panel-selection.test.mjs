@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { selectWorkInstance, isCurrentWorkInstance } from '../platforms/wechat/panel/api/platform-selection.js';
+import { selectWorkInstance, isCurrentWorkInstance } from '../tools/Wx/panel/api/platform-selection.js';
 
 /** Boundary: synthetic HTTP selection tests separate chosen identity from native readiness; no actual service or Weixin access. */
 const instance = { pid: 32100, startedAt: '2026-10-30T01:00:00.1234567Z', role: 'main', status: 'identified', account: { id: 'wxid_fixture_self', verified: true } };

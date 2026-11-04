@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { createServer } from 'node:http';
 import { Readable } from 'node:stream';
-import { createRouter } from '../kernel/http/router.mjs';
+import { createRouter } from '../tools/core/kernel/http/router.mjs';
 
 /** Boundary: real HTTP body limits and transport errors must return controlled responses without touching Weixin. */
 async function serverFor(t) {

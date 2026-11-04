@@ -1,8 +1,8 @@
 import { createServer } from 'node:http';
 import { fileURLToPath } from 'node:url';
 import { createServer as createVite } from 'vite';
-import { createHost } from '../kernel/host.mjs';
-import { allowLocalRequest } from '../kernel/http/local-access.mjs';
+import { createHost } from './kernel/host.mjs';
+import { allowLocalRequest } from './kernel/http/local-access.mjs';
 import viteConfig from './vite.config.mjs';
 
 /** Boundary: Windows-only development lifecycle. npm run dev needs no prior build. */
@@ -12,7 +12,7 @@ if (process.platform !== 'win32') {
 }
 const port = Number(process.env.SOMEN_PORT || 5173);
 if (!Number.isInteger(port) || port < 1024 || port > 65535) throw new Error('SOMEN_PORT 需要为 1024–65535');
-const host = await createHost({ platformsDirectory: fileURLToPath(new URL('../platforms/', import.meta.url)) });
+const host = await createHost({ bridgesDirectory: fileURLToPath(new URL('../', import.meta.url)) });
 const server = createServer();
 const vite = await createVite({ ...viteConfig, server: { ...viteConfig.server, hmr: { server } } });
 server.on('request', (request, response) => {

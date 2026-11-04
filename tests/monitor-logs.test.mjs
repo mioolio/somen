@@ -3,8 +3,8 @@ import assert from 'node:assert/strict';
 import { mkdtemp, readFile, readdir, rm, writeFile } from 'node:fs/promises';
 import { join, resolve } from 'node:path';
 import { tmpdir } from 'node:os';
-import { createEventLog } from '../platforms/wechat/monitor/event-log.mjs';
-import { createWorkspaceStore } from '../platforms/wechat/monitor/workspace-store.mjs';
+import { createEventLog } from '../tools/Wx/monitor/event-log.mjs';
+import { createWorkspaceStore } from '../tools/Wx/monitor/workspace-store.mjs';
 
 /** Boundary: diagnostic privacy, bounded retention, local selection persistence and graceful disk failures. */
 async function temporary(t) {

@@ -2,16 +2,16 @@
 /** 边界：组合微信识别专属视图；扫描逻辑、格式化与单项展示由独立模块负责。 */
 import { RefreshCw, Clock3, Activity } from 'lucide-vue-next';
 import { useRouter } from 'vue-router';
-import { useInstances } from '../composables/use-instances.js';
-import { usePlatformSelection } from '../composables/use-platform-selection.js';
-import { formatTime, formatDuration } from '../utils/format.js';
-import ScanStats from '../components/ScanStats.vue';
-import ScanToolbar from '../components/ScanToolbar.vue';
-import ScanNotice from '../components/ScanNotice.vue';
-import InstanceRow from '../components/InstanceRow.vue';
-import InstancesEmpty from '../components/InstancesEmpty.vue';
-import '../styles/page.css';
-import '../styles/instances.css';
+import { useInstances } from '../../composables/use-instances.js';
+import { usePlatformSelection } from '../../composables/use-platform-selection.js';
+import { formatTime, formatDuration } from '../../utils/format.js';
+import ScanStats from '../../components/ScanStats.vue';
+import ScanToolbar from '../../components/ScanToolbar.vue';
+import ScanNotice from '../../components/ScanNotice.vue';
+import InstanceRow from '../../components/InstanceRow.vue';
+import InstancesEmpty from '../../components/InstancesEmpty.vue';
+import '../../styles/page.css';
+import '../../styles/instances.css';
 
 const { snapshot, loading, error, query, autoRefresh, filteredInstances, scan } = useInstances();
 const router = useRouter();

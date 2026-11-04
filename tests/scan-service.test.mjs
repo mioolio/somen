@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { createScanService } from '../platforms/wechat/server/scan-service.mjs';
+import { createScanService } from '../tools/Wx/server/scan-service.mjs';
 
 /** Boundary: scan concurrency, expiry, cancellation, and failures; never touches real processes. */
 test('parallel refreshes share one probe and cached data expires', async () => {

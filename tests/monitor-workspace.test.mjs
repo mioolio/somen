@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { EventEmitter } from 'node:events';
-import { createWorkspaceMonitor } from '../platforms/wechat/monitor/workspace-monitor.mjs';
+import { createWorkspaceMonitor } from '../tools/Wx/monitor/workspace-monitor.mjs';
 
 /** Boundary: workspace identity, failure latching, restoration and child lifecycle without real OS or account access. */
 const identity = { pid: 123, startedAt: '2026-10-30T08:00:00.1234567Z', accountId: 'wxid_synthetic_owner' };

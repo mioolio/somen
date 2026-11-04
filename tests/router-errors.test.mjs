@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { createServer } from 'node:http';
-import { createRouter } from '../kernel/http/router.mjs';
+import { createRouter } from '../tools/core/kernel/http/router.mjs';
 
 /** Boundary: real HTTP responses remain valid for malformed plugin output and arbitrary thrown values. */
 test('invalid payloads and thrown null produce valid 503 responses', async t => {

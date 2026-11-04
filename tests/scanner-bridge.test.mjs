@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { EventEmitter } from 'node:events';
-import { createScannerBridge } from '../platforms/wechat/server/scanner-bridge.mjs';
+import { createScannerBridge } from '../tools/Wx/server/scanner-bridge.mjs';
 
 /** Boundary: synthetic private scanner streams; no Windows APIs or native owners participate in these transport tests. */
 function fixture(reply) {

@@ -1,15 +1,15 @@
 <script setup>
 /** 边界：当前实例的工作页面；只组合状态、联系人、发送、表情与日志，不选择或切换实例。 */
 import { ArrowLeft, RefreshCw } from 'lucide-vue-next';
-import { useWorkspace } from '../composables/use-workspace.js';
-import { useWorkspaceSend } from '../composables/use-workspace-send.js';
-import WorkspaceStatus from '../components/WorkspaceStatus.vue';
-import WorkspaceContacts from '../components/WorkspaceContacts.vue';
-import WorkspaceComposer from '../components/WorkspaceComposer.vue';
-import WorkspaceEmoticons from '../components/WorkspaceEmoticons.vue';
-import WorkspaceEvents from '../components/WorkspaceEvents.vue';
-import '../styles/workspace.css';
-import '../styles/workspace-messages.css';
+import { useWorkspace } from '../../composables/use-workspace.js';
+import { useWorkspaceSend } from '../../composables/use-workspace-send.js';
+import WorkspaceStatus from '../../components/WorkspaceStatus.vue';
+import WorkspaceContacts from '../../components/WorkspaceContacts.vue';
+import WorkspaceComposer from '../../components/WorkspaceComposer.vue';
+import WorkspaceEmoticons from '../../components/WorkspaceEmoticons.vue';
+import WorkspaceEvents from '../../components/WorkspaceEvents.vue';
+import '../../styles/workspace.css';
+import '../../styles/workspace-messages.css';
 
 const { workspace, loading, busy, error, connected, canSend, bindingKey, refresh, loadContacts, selectTarget } = useWorkspace();
 const { sending, receipt, error: sendError, uncertain, enabled, sendText, sendImage, sendEmoticon, clearUncertain } = useWorkspaceSend({ workspace, canSend, bindingKey, refresh });

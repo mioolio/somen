@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { deflateSync } from 'node:zlib';
-import { readQtResources } from '../platforms/wechat/emoticons/qt-resources.mjs';
+import { readQtResources } from '../tools/Wx/emoticons/qt-resources.mjs';
 
 /** Boundary: reject malformed Qt tree/path/payload layouts and decompression bounds using synthetic resources. */
 function fixture({ name = 'test.xml', expectedBytes = 2 } = {}) {

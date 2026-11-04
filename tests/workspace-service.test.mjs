@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { mkdtemp, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
-import { createWorkspaceService } from '../platforms/wechat/server/workspace-service.mjs';
+import { createWorkspaceService } from '../tools/Wx/server/workspace-service.mjs';
 
 /** Boundary: workspace authorization and lifecycle tests use only synthetic scans and native doubles, never Weixin. */
 const identity = { pid: 32100, startedAt: '2026-10-30T01:00:00.1234567Z' };

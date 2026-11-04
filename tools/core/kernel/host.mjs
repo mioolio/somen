@@ -2,9 +2,9 @@ import { createRouter } from './http/router.mjs';
 import { discoverPlugins } from './plugins/discover.mjs';
 
 /** Boundary: compose generic discovery + API dispatch, with no knowledge of platforms. */
-export async function createHost({ platformsDirectory }) {
+export async function createHost({ bridgesDirectory }) {
   const router = createRouter();
-  const plugins = await discoverPlugins({ directory: platformsDirectory, router });
+  const plugins = await discoverPlugins({ directory: bridgesDirectory, router });
   const hostRoutes = router.namespace('/api');
   hostRoutes.get('/platforms', () => ({ platforms: plugins.platforms, os: 'windows' }));
   return {

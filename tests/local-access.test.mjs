@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { allowLocalRequest } from '../kernel/http/local-access.mjs';
+import { allowLocalRequest } from '../tools/core/kernel/http/local-access.mjs';
 
 /** Boundary: local account API access must reject foreign Host/Origin and cross-site reads. */
 test('same-origin loopback access works and foreign origins are rejected', () => {

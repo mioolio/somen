@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { mkdtemp, readFile, rm, unlink, mkdir } from 'node:fs/promises';
 import { dirname, join, resolve } from 'node:path';
 import { tmpdir } from 'node:os';
-import { createSendJournal } from '../platforms/wechat/server/send-journal.mjs';
+import { createSendJournal } from '../tools/Wx/server/send-journal.mjs';
 
 /** Boundary: durable deduplication and disk-failure tests use a disposable ledger with synthetic identities only. */
 const scope = { pid: 32100, startedAt: '2026-10-30T01:00:00Z', accountId: 'fixture_self', target: 'fixture_target' };

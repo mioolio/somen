@@ -7,11 +7,11 @@
   "license": "Apache-2.0",
   "engines": { "node": ">=24.0.0" },
   "os": ["win32"],
-  "workspaces": ["platforms/*/runtime"],
+  "workspaces": ["tools/*/runtime"],
   "scripts": {
-    "dev": "node tools/dev.mjs",
+    "dev": "node tools/core/dev.mjs",
     "test": "node --test",
-    "check": "node tools/check-boundaries.mjs"
+    "check": "node tools/core/check-boundaries.mjs"
   },
   "dependencies": {
     "vue": "3.5.44",

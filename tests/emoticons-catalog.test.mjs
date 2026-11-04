@@ -1,9 +1,9 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { buildCatalogItems } from '../platforms/wechat/emoticons/catalog-items.mjs';
-import { searchCatalog } from '../platforms/wechat/emoticons/search-catalog.mjs';
-import { loadEmojiProfile } from '../platforms/wechat/emoticons/profile.mjs';
-import { locateInstalledDll } from '../platforms/wechat/emoticons/installed-dll.mjs';
+import { buildCatalogItems } from '../tools/Wx/emoticons/catalog-items.mjs';
+import { searchCatalog } from '../tools/Wx/emoticons/search-catalog.mjs';
+import { loadEmojiProfile } from '../tools/Wx/emoticons/profile.mjs';
+import { locateInstalledDll } from '../tools/Wx/emoticons/installed-dll.mjs';
 
 /** Boundary: prove exact token/name/image mapping and local search without requiring installed or private assets. */
 function fixture() {

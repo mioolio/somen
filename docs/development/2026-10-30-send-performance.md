@@ -43,7 +43,7 @@ PNG 为程序生成的纯色像素。编码大小分别为 6275 与 88107 字节
 
 ## 验证
 
-`node --test platforms/wechat/runtime/tests/business-idle.test.mjs platforms/wechat/runtime/tests/image-send-operation.test.mjs platforms/wechat/runtime/tests/version-contract.test.mjs`：11 项通过。测试覆盖两个版本的完成/销毁/未知状态、保留对象不被提前删除、活跃操作阻断、轮询失败、图片单次空闲等待、资源归属异常与不重试。
+`node --test tools/Wx/runtime/tests/business-idle.test.mjs tools/Wx/runtime/tests/image-send-operation.test.mjs tools/Wx/runtime/tests/version-contract.test.mjs`：11 项通过。测试覆盖两个版本的完成/销毁/未知状态、保留对象不被提前删除、活跃操作阻断、轮询失败、图片单次空闲等待、资源归属异常与不重试。
 
 根代理实现发送前一次最终新鲜扫描与持久只读扫描器后，同轮只读样本为：冷启动 1744.19 ms，随后热调用 293.89、250.21、252.12 ms。热调用中位数 252.12 ms；本轮相对于旧的两次扫描预算 2693 ms 降低约 91%，只适用于扫描开销比较。冷启动仍需初始化，不能描述为所有发送均有相同比例提升。
 

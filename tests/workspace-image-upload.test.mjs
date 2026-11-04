@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { mkdtemp, readFile, readdir, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
-import { stageImageUpload } from '../platforms/wechat/server/image-upload.mjs';
+import { stageImageUpload } from '../tools/Wx/server/image-upload.mjs';
 
 /** Boundary: image upload checks use generated or public-domain single-pixel bytes, never user media or native sending. */
 const pixel = 'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAAC0lEQVR4nGNgAAIAAAUAAXpeqz8AAAAASUVORK5CYII=';

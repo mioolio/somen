@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { normalizeSnapshot } from '../platforms/wechat/server/normalize-snapshot.mjs';
+import { normalizeSnapshot } from '../tools/Wx/server/normalize-snapshot.mjs';
 
 /** Boundary: protect user-visible counts and account evidence against multi-process and stale-data mistakes. */
 const main = (pid, extra = {}) => ({ pid, parentPid: 1, role: 'main', processName: 'Weixin', accounts: [], ...extra });

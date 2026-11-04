@@ -34,15 +34,13 @@ export async function discoverPlatforms(modules) {
       .filter((item) => !available.has(item.status))
       .map((item) => ({ id: item.id, message: item.error || '平台暂时不可用' }));
     for (const item of payload.platforms.filter((entry) => available.has(entry.status))) {
-      const entry = Object.entries(modules).find(([path]) =>
-        path === `../../platforms/${item.id}/panel/register.js`,
-      );
-      if (!entry) {
+      const load = modules[`../../tools/${item.bridge}/panel/register.js`];
+      if (!load) {
         failures.push({ id: item.id, message: '未发现平台面板入口' });
         continue;
       }
       try {
-        const { default: registration } = await importRegistration(entry[1]);
+        const { default: registration } = await importRegistration(load);
         validatePanelRegistration(registration, item);
         platforms.push(markRaw(registration));
       } catch {

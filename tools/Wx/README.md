@@ -1,4 +1,4 @@
-# 微信平台插件
+# 微信桥接器
 
 **仅支持 WINDOWS**，提供本机微信识别、工作账号与受限发送。
 
@@ -31,8 +31,8 @@ server/normalize-snapshot.mjs  实例归组与账号证据判定
 server/probe.mjs               Windows 子进程桥接、超时、取消
 native/                       进程、只读账号和目录线索适配
 panel/register.js             本插件前端注册
-panel/routes.js               本插件独立路由
-panel/pages/                  微信页面组合
+panel/pages/<page>/route.js    每个页面独立路由注册
+panel/pages/<page>/*.vue       对应页面组合
 panel/components/             单一职责界面组件
 panel/api/                    请求协议
 panel/composables/             页面状态与轮询
@@ -44,7 +44,9 @@ panel/utils/                  只读格式化
 
 ## API
 
-工作页 `/wechat/workspace` 支持选择工作实例、读取当前缓存联系人，以及向用户授权的唯一普通联系人发送文字/图片。原生接受不等于服务端确认，界面区分已提交与结果未知，不自动重发。`4.2.0.11` 内置表情目录按客户端真实资源解析，共 109 项，支持中文、英文和 token 本地搜索；不将普通 GIF 图片冒充 type 47 表情包。
+平台选择器 `/wechat` 负责选择工作实例。工作页 `/wechat/workspace` 读取当前缓存联系人，并向用户授权的唯一普通联系人发送文字/图片。两个页面在各自目录的 `route.js` 注册，前端入口自动发现并汇总。桥接器目录名为 `Wx`，稳定 API 标识仍为 `wechat`。
+
+原生接受不等于服务端确认，界面区分已提交与结果未知，不自动重发。`4.2.0.11` 内置表情目录按客户端真实资源解析，共 109 项，支持中文、英文和 token 本地搜索；不将普通 GIF 图片冒充 type 47 表情包。
 
 版本文件在 `versions/<version>/`，每个版本独立目录并记录验证范围。`monitor/`、`runtime/`、`emoticons/` 分别管理跟踪、原生生命周期和内置表情资源。系统崩溃事件、宿主异常与工作进程退出会写入 `.local/wechat/monitor*.jsonl`；工作账号绑定 PID、创建时间及已确认身份，不自动换号。
 

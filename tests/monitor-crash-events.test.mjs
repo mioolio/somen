@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { correlateCrashRecords } from '../platforms/wechat/monitor/crash-records.mjs';
-import { readWindowsCrashEvents } from '../platforms/wechat/monitor/crash-events.mjs';
+import { correlateCrashRecords } from '../tools/Wx/monitor/crash-records.mjs';
+import { readWindowsCrashEvents } from '../tools/Wx/monitor/crash-events.mjs';
 
 /** Boundary: crash attribution must distinguish two clients and remove raw event fields before diagnostics leave the reader. */
 const binding = { pid: 123, processName: 'Weixin.exe', startedAt: '2026-10-30T08:00:00.1234567Z', until: '2026-10-30T09:00:00.000Z' };
