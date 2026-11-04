@@ -11,14 +11,15 @@ const event = overrides => ({ eventId: 1000, application: 'Weixin.exe', pid: '0x
   message: 'private details', path: 'C:\\private\\Weixin.exe', ...overrides });
 test('only the selected process lifetime and its correlated WER report are attributed', () => {
   const records = correlateCrashRecords([
-    event(), event({ pid: '456' }), event({ processStartedAt: '2026-10-30T08:00:00.1234568Z' }),
+    event({ faultOffset: '0x1234' }), event({ pid: '456' }), event({ processStartedAt: '2026-10-30T08:00:00.1234568Z' }),
     event({ application: 'WeChat.exe' }), event({ time: '2026-10-30T07:59:59.000Z' }),
     event({ eventId: 1001, pid: '', processStartedAt: null }),
     event({ eventId: 1001, pid: '', processStartedAt: null, reportId: 'aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa' }),
   ], binding);
   assert.deepEqual(records.map(record => record.eventId), [1000, 1001]);
-  assert.deepEqual(Object.keys(records[0]).sort(), ['code', 'eventId', 'faultModule', 'time']);
+  assert.deepEqual(Object.keys(records[0]).sort(), ['code', 'eventId', 'faultModule', 'faultOffset', 'time']);
   assert.equal(records[0].code, '0xc0000005');
+  assert.equal(records[0].faultOffset, '0x1234');
 });
 test('a same-application WER record without PID or linked report does not prove this client crashed', () => {
   assert.deepEqual(correlateCrashRecords([event({ eventId: 1001, pid: '', processStartedAt: null })], binding), []);

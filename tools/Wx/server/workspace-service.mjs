@@ -118,6 +118,7 @@ export function createWorkspaceService({ scan = async () => normalizeSnapshot(aw
   }
   return {
     getState,
+    getDiagnostics: () => monitor.getDiagnostics(),
     select: input => exclusive(async () => {
       if (disposed) throw noSend('工作会话已停止。', 'WORKSPACE_DISPOSED');
       if (!input || !Number.isSafeInteger(input.pid) || typeof input.startedAt !== 'string') throw noSend('请选择有效微信实例。');

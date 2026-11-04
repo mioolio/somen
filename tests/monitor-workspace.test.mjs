@@ -90,6 +90,7 @@ test('normal child completion is logged; unexpected native exit revokes the sele
   assert.equal(records.some(item => item.type === 'child.exit' && item.details.exitCode === 1), true);
   host.emit('uncaughtExceptionMonitor', new TypeError('payload'), 'uncaughtException');
   assert.equal(records.some(item => item.type === 'host.uncaught'), true);
+  assert.equal(records.find(item => item.type === 'host.uncaught').details.startedAt, identity.startedAt);
   release();
   assert.equal(child.listenerCount('error'), 0);
 });
@@ -113,11 +114,13 @@ test('an old native child cannot revoke a newly selected workspace', async t => 
   assert.equal(monitor.getState().status, 'active');
 });
 test('interrupted work keeps collecting a later crash and deduplicates repeated system records', async t => {
-  let next = snapshot();
-  const crash = { eventId: 1000, code: '0xc0000005', time: '2026-10-30T08:10:26.000Z', faultModule: 'ntdll.dll' };
+  let next = snapshot({ version: '4.2.0.13' });
+  const crash = { eventId: 1000, code: '0xc0000005', time: '2026-10-30T08:10:26.000Z', faultModule: 'ntdll.dll', faultOffset: '0x1234' };
   const { monitor, records } = fixture(async () => next, { readCrashEvents: async () => [crash] });
   t.after(() => monitor.dispose());
   await monitor.select(identity);
+  await monitor.recordEvent('send.started', { operation: 'image' });
+  await monitor.recordEvent('native.agent-error', { agent: 'send', lineNumber: 312, columnNumber: 7 });
   const child = Object.assign(new EventEmitter(), { pid: 999 });
   monitor.trackChild(child);
   child.emit('exit', 1, null);
@@ -127,6 +130,13 @@ test('interrupted work keeps collecting a later crash and deduplicates repeated 
   await monitor.checkNow();
   assert.equal(monitor.getState().reason.code, 'WORKSPACE_PROCESS_MISSING');
   assert.equal(records.filter(item => item.type === 'workspace.crash.event').length, 1);
+  const recorded = records.find(item => item.type === 'workspace.crash.event').details;
+  assert.equal(recorded.pid, identity.pid);
+  assert.equal(recorded.startedAt, identity.startedAt);
+  assert.equal(recorded.version, '4.2.0.13');
+  assert.equal(recorded.faultOffset, '0x1234');
+  assert.equal(recorded.lastOperation, 'image');
+  assert.equal(recorded.lastOperationStatus, 'started');
   assert.equal(monitor.getState().canSend, false);
 });
 test('retired runtime events retain their original session and failed logs cannot interrupt a new binding', async t => {

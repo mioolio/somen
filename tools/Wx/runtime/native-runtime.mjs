@@ -44,6 +44,7 @@ export async function createNativeRuntime({ binding, onEvent = () => {}, allowVa
   function call(method, params = {}) {
     if (stopped || !child.connected || (blocked && !['status', 'dispose'].includes(method))) return Promise.reject(Object.assign(new Error('微信原生运行不可用。'), { code: 'NATIVE_RUNTIME_BLOCKED' }));
     const id = ++nextId;
+    if (method !== 'status') emit({ type: 'native.operation-start', operation: method });
     return new Promise((resolve, reject) => {
       const timer = setTimeout(() => {
         pending.delete(id); blocked = true;

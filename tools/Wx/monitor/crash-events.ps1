@@ -26,10 +26,11 @@ $safe = @(foreach ($event in $events) {
     if ($app -cne $ApplicationName) { continue }
     $module = [string]$fields.ModuleName
     $code = [string]$fields.ExceptionCode
+    $offset = [string]$fields.FaultingOffset
     if ($event.Id -eq 1001) {
         $module = [string]$fields.P4
-        if ($fields.EventName -eq 'APPCRASH') { $code = [string]$fields.P7 }
-        elseif ($fields.EventName -eq 'BEX64' -or $fields.EventName -eq 'BEX') { $code = [string]$fields.P8 }
+        if ($fields.EventName -eq 'APPCRASH') { $code = [string]$fields.P7; $offset = [string]$fields.P8 }
+        elseif ($fields.EventName -eq 'BEX64' -or $fields.EventName -eq 'BEX') { $code = [string]$fields.P8; $offset = [string]$fields.P7 }
     }
     $creation = $null
     if ([string]$fields.ProcessCreationTime -match '^0x([0-9a-fA-F]{1,16})$') {
@@ -40,7 +41,7 @@ $safe = @(foreach ($event in $events) {
     [PSCustomObject]@{
         eventId=[int]$event.Id; time=$event.TimeCreated.ToUniversalTime().ToString('o')
         application=$app; pid=[string]$fields.ProcessId; processStartedAt=$creation
-        reportId=$reportId; code=$code; faultModule=[IO.Path]::GetFileName($module); faultOffset=[string]$fields.FaultingOffset
+        reportId=$reportId; code=$code; faultModule=[IO.Path]::GetFileName($module); faultOffset=$offset
     }
 })
 ConvertTo-Json -InputObject $safe -Depth 3 -Compress

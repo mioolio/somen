@@ -1,0 +1,97 @@
+<script setup>
+/** 边界：只读展示已保存的微信检测记录；不扫描进程、不附加微信或执行发送。 */
+import { computed, onMounted, ref } from 'vue';
+import { RefreshCw } from 'lucide-vue-next';
+import { workspaceRequest } from '../../api/workspace.js';
+import { formatTime } from '../../utils/format.js';
+import './diagnostics.css';
+
+const diagnostics = ref({ events: [], logStatus: null });
+const loading = ref(false);
+const error = ref('');
+const events = computed(() => [...diagnostics.value.events].reverse());
+const labels = {
+  'workspace.selected': '选择工作微信',
+  'workspace.heartbeat': '状态检查',
+  'workspace.interrupted': '工作中断',
+  'workspace.stopped': '停止工作',
+  'workspace.disposed': '工作会话结束',
+  'workspace.restore.failed': '恢复工作失败',
+  'workspace.scan.failed': '检测失败',
+  'workspace.select.failed': '选择失败',
+  'workspace.select.rejected': '选择未完成',
+  'workspace.crash.event': '微信崩溃',
+  'workspace.crash.query.failed': '崩溃记录读取失败',
+  'contacts.loaded': '联系人已读取',
+  'send.started': '开始发送',
+  'send.completed': '发送结果',
+  'send.failed': '发送失败',
+  'native.ready': '原生模块就绪',
+  'native.operation-start': '原生操作开始',
+  'native.contacts-read': '原生联系人读取',
+  'native.target-bound': '联系人已绑定',
+  'native.send-start': '原生发送开始',
+  'native.send-result': '原生发送结果',
+  'native.detached': '原生连接断开',
+  'native.agent-error': '原生脚本异常',
+  'native.worker-error': '原生进程异常',
+  'native.worker-exit': '原生进程退出',
+  'native.operation-timeout': '原生操作超时',
+  'native.initialization-failed': '原生初始化失败',
+  'native.initialization-retained': '原生初始化中断',
+  'native.worker-unhandled-error': '原生进程未处理异常',
+  'native.worker-unhandled-rejection': '原生进程未处理错误',
+  'host.exit': '服务退出',
+  'host.uncaught': '服务异常',
+  'host.warning': '服务警告',
+  'child.exit': '子进程退出',
+  'child.error': '子进程异常',
+  'sticker-observer.script-error': '表情观察脚本异常',
+};
+const operations = { text: '文字', image: '图片', sticker: '表情包', sendText: '发送文字', sendImage: '发送图片', sendSticker: '发送表情包', contacts: '读取联系人', bindTarget: '绑定联系人' };
+const statuses = { accepted: '已接受', submitted: '已提交', sent: '已发送', unknown: '结果未知', failed: '失败', started: '已开始', completed: '已完成' };
+const operation = value => operations[value] || value;
+const status = value => statuses[value] || value;
+async function refresh() {
+  loading.value = true;
+  error.value = '';
+  try { diagnostics.value = await workspaceRequest('/diagnostics', { timeout: 10000 }); }
+  catch (cause) { error.value = cause.message; }
+  finally { loading.value = false; }
+}
+onMounted(refresh);
+</script>
+
+<template>
+  <div class="wx-diagnostics">
+    <header class="wx-diagnostics-heading"><h1>检测日志</h1><button class="button button-secondary" :disabled="loading" @click="refresh"><RefreshCw :size="16" :class="{ spinning: loading }" />刷新</button></header>
+    <p v-if="error" class="wx-diagnostics-error" role="alert">{{ error }}</p>
+    <section class="wx-diagnostics-records surface" :aria-busy="loading">
+      <div v-if="diagnostics.logStatus" class="wx-diagnostics-status" :class="{ unavailable: !diagnostics.logStatus.available }">{{ diagnostics.logStatus.available ? '日志正常' : '日志不可写' }}</div>
+      <ol v-if="events.length" class="wx-diagnostics-list">
+        <li v-for="(event, index) in events" :key="`${event.at}-${index}`">
+          <time>{{ formatTime(event.time || event.at, true) }}</time>
+          <div class="wx-diagnostics-event">
+            <strong>{{ labels[event.type] || event.type }}</strong>
+            <dl>
+              <div v-if="event.pid"><dt>PID</dt><dd>{{ event.pid }}</dd></div>
+              <div v-if="event.version"><dt>版本</dt><dd>{{ event.version }}</dd></div>
+              <div v-if="event.faultModule"><dt>模块</dt><dd><code>{{ event.faultModule }}</code></dd></div>
+              <div v-if="event.code || event.errorCode"><dt>{{ event.type === 'workspace.crash.event' || event.errorCode ? '异常码' : '代码' }}</dt><dd><code>{{ event.code || event.errorCode }}</code></dd></div>
+              <div v-if="event.faultOffset"><dt>偏移</dt><dd><code>{{ event.faultOffset }}</code></dd></div>
+              <div v-if="event.exitCode != null"><dt>退出码</dt><dd><code>{{ event.exitCode }}</code></dd></div>
+              <div v-if="event.agent"><dt>原生脚本</dt><dd><code>{{ event.agent }}<template v-if="event.lineNumber">:{{ event.lineNumber }}<template v-if="event.columnNumber">:{{ event.columnNumber }}</template></template></code></dd></div>
+              <div v-if="event.operation || event.kind"><dt>操作</dt><dd>{{ operation(event.operation || event.kind) }}</dd></div>
+              <div v-if="event.status"><dt>结果</dt><dd>{{ status(event.status) }}</dd></div>
+              <div v-if="event.reason"><dt>原因</dt><dd><code>{{ event.reason }}</code></dd></div>
+              <div v-if="event.crashed"><dt>进程</dt><dd>意外退出</dd></div>
+              <div v-if="event.frames?.length" class="wx-diagnostics-wide"><dt>代码位置</dt><dd><code>{{ event.frames.join(' · ') }}</code></dd></div>
+              <div v-if="event.lastOperation" class="wx-diagnostics-wide"><dt>退出前操作</dt><dd>{{ operation(event.lastOperation) }}<span v-if="event.lastOperationStatus"> · {{ status(event.lastOperationStatus) }}</span><time v-if="event.lastOperationAt"> · {{ formatTime(event.lastOperationAt, true) }}</time></dd></div>
+            </dl>
+          </div>
+        </li>
+      </ol>
+      <p v-else class="wx-diagnostics-empty">{{ loading ? '加载中' : '暂无日志' }}</p>
+    </section>
+  </div>
+</template>

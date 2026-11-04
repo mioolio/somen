@@ -11,6 +11,7 @@ export default {
   navigation: [
     { id: 'selector', label: '平台选择器', path: '/wechat' },
     { id: 'workspace', label: '工作', path: '/wechat/workspace' },
+    { id: 'diagnostics', label: '检测日志', path: '/wechat/diagnostics' },
   ],
   routes: Object.values(pages).map(page => page.default),
 };

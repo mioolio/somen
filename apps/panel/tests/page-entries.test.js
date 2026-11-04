@@ -9,7 +9,7 @@ test('the migrated registration discovers both pages and lazy-loads their compon
   const vite = await createServer({ ...viteConfig, server: { ...viteConfig.server, hmr: false } });
   t.after(() => vite.close());
   const { default: registration } = await vite.ssrLoadModule(fileURLToPath(new URL('../../../tools/Wx/panel/register.js', import.meta.url)));
-  assert.equal(registration.routes.length, 2);
+  assert.equal(registration.routes.length, 3);
   for (const route of registration.routes) {
     const component = await route.component();
     assert.equal(typeof component.default.setup, 'function');

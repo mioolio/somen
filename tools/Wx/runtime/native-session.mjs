@@ -1,6 +1,6 @@
 import { randomUUID } from 'node:crypto';
 import { requireBinding } from './binding-proof.mjs';
-import { agentSource, versionDefinition } from './agent-sources.mjs';
+import { agentBundle, versionDefinition } from './agent-sources.mjs';
 import { createImageSender } from './image-send-operation.mjs';
 import { waitForNativeIdle } from './native-idle.mjs';
 import { retainNativeOwner } from './resident-owner.mjs';
@@ -38,12 +38,15 @@ export async function openNativeSession({ binding: requested, onEvent = () => {}
   async function load(kind) {
     if (scripts.has(kind)) return scripts.get(kind);
     if (detached) throw new Error('工作微信已断开。');
-    const script = await session.createScript(await agentSource(kind, binding.version), { name: `somen-${kind}` });
+    const bundle = await agentBundle(kind, binding.version);
+    const script = await session.createScript(bundle.source, { name: `somen-${kind}` });
     owner.scripts.add(script);
     script.message.connect(message => {
       if (message.type === 'error') {
         blocked = true;
-        onEvent({ type: 'native.agent-error', agent: kind, lineNumber: message.lineNumber, columnNumber: message.columnNumber });
+        const location = bundle.locations.find(file => message.lineNumber >= file.firstLine && message.lineNumber <= file.lastLine);
+        onEvent({ type: 'native.agent-error', agent: location?.file || kind, version: binding.version,
+          lineNumber: location ? message.lineNumber - location.firstLine + 1 : message.lineNumber, columnNumber: message.columnNumber });
       }
     });
     scripts.set(kind, script);

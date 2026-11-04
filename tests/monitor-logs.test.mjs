@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { mkdtemp, readFile, readdir, rm, writeFile } from 'node:fs/promises';
+import { appendFile, mkdtemp, readFile, readdir, rm, writeFile } from 'node:fs/promises';
 import { join, resolve } from 'node:path';
 import { tmpdir } from 'node:os';
 import { createEventLog } from '../tools/Wx/monitor/event-log.mjs';
@@ -49,4 +49,28 @@ test('workspace persistence saves only an explicit selection and preserves stopp
   await store.write(identity, false);
   assert.equal((await store.read()).enabled, false);
   assert.equal((await readdir(directory)).length, 1);
+});
+
+test('diagnostics preserve agent locations and crash context across log rotation and host restart', async t => {
+  const directory = await temporary(t);
+  const logger = createEventLog({ directory, maxBytes: 512, maxFiles: 3 });
+  const context = { pid: 123, version: '4.2.0.13', startedAt: '2026-10-30T08:00:00.1234567Z',
+    sessionRef: 'a'.repeat(24), lastOperation: 'image', lastOperationAt: '2026-10-30T08:01:00.000Z', lastOperationStatus: 'started' };
+  await logger.record('native.agent-error', { ...context, agent: 'send', lineNumber: 312, columnNumber: 7,
+    accountId: 'wxid_private_fixture', content: 'private body', requestId: 'private-request' });
+  await logger.record('native.detached', { ...context, reason: 'process-terminated', crashed: true });
+  await logger.record('workspace.crash.event', { ...context, code: '0xc0000005', faultModule: 'Weixin.dll', faultOffset: '0x1234' });
+  await logger.dispose();
+  await appendFile(join(directory, 'monitor.jsonl'), '{"type":');
+  const restored = createEventLog({ directory, maxBytes: 512, maxFiles: 3 });
+  const events = await restored.readRecent();
+  assert.equal(events.length, 3);
+  assert.deepEqual([events[0].agent, events[0].lineNumber, events[0].columnNumber], ['send', 312, 7]);
+  assert.equal(events[0].startedAt, context.startedAt);
+  assert.equal(events[1].reason, 'process-terminated');
+  assert.equal(events[1].crashed, true);
+  assert.equal(events[2].faultOffset, '0x1234');
+  assert.equal(events[2].lastOperation, 'image');
+  assert.equal(JSON.stringify(events).includes('private'), false);
+  await restored.dispose();
 });

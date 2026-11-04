@@ -25,12 +25,13 @@ export function createWorkspaceMonitor({
   if (typeof scan !== 'function') throw new TypeError('A fresh workspace scan function is required.');
   let state = { status: 'idle', selected: null, canSend: false, selectedAt: null, lastCheckedAt: null, reason: null };
   let reference = null, timer, inFlight, inFlightGeneration, selectionInFlight, disposed = false, generation = 0, lastHeartbeat = 0;
-  let processName = 'Weixin.exe';
+  let processName = 'Weixin.exe', processVersion = null, lastOperation = null;
   const seenCrashEvents = new Set();
   const childDisposers = new Set();
   const getState = () => structuredClone({ ...state, logStatus: logger.getStatus() });
   // A runtime captures this once at creation; identity hashes alone cannot distinguish reselections.
-  const captureEventScope = () => Object.freeze({ sessionRef: reference, generation });
+  const captureEventScope = () => Object.freeze({ sessionRef: reference, generation,
+    pid: state.selected?.pid, startedAt: state.selected?.startedAt, version: processVersion });
   const emit = () => { try { onState(getState()); } catch { /* UI observers never own monitoring. */ } };
   const stopTimer = () => { clearTimeout(timer); timer = undefined; };
   const event = async (type, details = {}, scope) => {
@@ -40,8 +41,15 @@ export function createWorkspaceMonitor({
       throw Object.assign(new Error('运行事件归属无效。'), { code: 'WORKSPACE_EVENT_SCOPE_INVALID' });
     }
     // Copy before awaiting so even a mutable caller object cannot change event ownership mid-write.
-    const { generation: eventGeneration, sessionRef: eventReference } = source;
-    const logged = await logger.record(type, { ...details, sessionRef: eventReference });
+    const { generation: eventGeneration, sessionRef: eventReference, pid, startedAt, version } = source;
+    const current = generation === eventGeneration && reference === eventReference;
+    if (current && ['send.started', 'send.completed', 'send.failed', 'native.send-start', 'native.send-result', 'native.operation-start',
+      'contacts.loaded', 'native.contacts-read', 'native.target-bound', 'native.ready'].includes(type)) {
+      lastOperation = { lastOperation: details.operation || details.kind || (type.includes('contacts') ? 'contacts' : type === 'native.ready' ? 'initialize' : 'bind-target'),
+        lastOperationAt: new Date(now()).toISOString(), lastOperationStatus: details.status || details.code || type.split('.').at(-1) };
+    }
+    const context = current && (type.startsWith('native.') || type === 'workspace.interrupted') ? lastOperation : null;
+    const logged = await logger.record(type, { pid, startedAt, version, ...context, ...details, sessionRef: eventReference });
     if (!logged && generation === eventGeneration && reference === eventReference && state.status === 'active') {
       interrupt({ code: 'WORKSPACE_LOG_UNAVAILABLE', message: '运行日志暂不可写，已暂停工作微信。' });
     }
@@ -53,10 +61,11 @@ export function createWorkspaceMonitor({
       if (disposed || currentGeneration !== generation) return;
       state.crashEvents = records;
       for (const record of records) {
-        const signature = `${record.eventId}:${record.time}:${record.code}:${record.faultModule}`;
+        const signature = `${record.eventId}:${record.time}:${record.code}:${record.faultModule}:${record.faultOffset}`;
         if (seenCrashEvents.has(signature)) continue;
         seenCrashEvents.add(signature);
-        await logger.record('workspace.crash.event', { ...record, sessionRef });
+        await logger.record('workspace.crash.event', { ...record, pid: selected.pid, startedAt: selected.startedAt,
+          version: processVersion, ...lastOperation, sessionRef });
       }
     } catch (error) {
       if (!disposed && currentGeneration === generation) await logger.record('workspace.crash.query.failed', { error, sessionRef });
@@ -119,6 +128,8 @@ export function createWorkspaceMonitor({
     stopTimer();
     state = { ...state, status: 'idle', selected, canSend: false, reason: null };
     reference = sessionReference(selected);
+    processVersion = null;
+    lastOperation = null;
     seenCrashEvents.clear();
     let snapshot;
     try { snapshot = await scan(); }
@@ -139,6 +150,7 @@ export function createWorkspaceMonitor({
       throw Object.assign(new Error(reason.message), { code: reason.code });
     }
     processName = snapshot.instances.find(row => row.pid === selected.pid)?.processName || 'Weixin.exe';
+    processVersion = snapshot.instances.find(row => row.pid === selected.pid)?.version || null;
     try {
       await store.write(selected, true);
       const logged = await event('workspace.selected', { pid: selected.pid });
@@ -177,9 +189,13 @@ export function createWorkspaceMonitor({
     }
     emit(); return getState();
   }
-  const releaseHost = observeHost({ processRef, logger, reference: () => reference });
+  const releaseHost = observeHost({ processRef, logger, reference: () => reference,
+    context: () => ({ ...captureEventScope(), ...lastOperation }) });
   return {
     select, restore, checkNow, getState, captureEventScope,
+    async getDiagnostics() {
+      return { logStatus: logger.getStatus(), events: await logger.readRecent(), crashEvents: structuredClone(state.crashEvents || []) };
+    },
     recordEvent: event,
     trackChild(child, operation = 'native') {
       if (disposed) throw Object.assign(new Error('微信跟踪已停止。'), { code: 'MONITOR_DISPOSED' });

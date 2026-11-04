@@ -1,4 +1,4 @@
-import { appendFile, mkdir, rename, stat, unlink } from 'node:fs/promises';
+import { appendFile, mkdir, readFile, rename, stat, unlink } from 'node:fs/promises';
 import { appendFileSync, mkdirSync, renameSync, statSync, unlinkSync } from 'node:fs';
 import { join } from 'node:path';
 import { diagnosticRecord } from './log-fields.mjs';
@@ -56,8 +56,25 @@ export function createEventLog({ directory, maxBytes = 1024 * 1024, maxFiles = 5
       return true;
     } catch (error) { status = { available: false, code: error.code || 'LOG_WRITE_FAILED' }; return false; }
   }
+  async function readRecent(limit = 200) {
+    await queue;
+    const records = [];
+    for (let index = files - 1; index >= 0; index--) {
+      let contents;
+      try { contents = await readFile(path(index), 'utf8'); }
+      catch (error) {
+        if (error.code === 'ENOENT') continue;
+        throw Object.assign(new Error('诊断记录暂不可读取。'), { code: 'DIAGNOSTICS_READ_FAILED' });
+      }
+      for (const line of contents.split('\n')) {
+        if (!line.trim()) continue;
+        try { records.push(JSON.parse(line)); } catch { /* An interrupted final write is not a complete record. */ }
+      }
+    }
+    return records.sort((a, b) => Date.parse(a.at) - Date.parse(b.at)).slice(-limit);
+  }
   return {
-    record, recordSync,
+    record, recordSync, readRecent,
     getStatus: () => ({ ...status }),
     flush: () => queue,
     async dispose() { closed = true; await queue; },

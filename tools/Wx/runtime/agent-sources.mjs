@@ -13,15 +13,25 @@ export async function versionDefinition(version) {
     || !/^[a-f0-9]{64}$/.test(manifest.dllSha256 || '') || !manifest.agents) throw new Error('微信版本适配配置无效。');
   return manifest;
 }
-export async function agentSource(kind, version) {
+export async function agentBundle(kind, version) {
   const manifest = await versionDefinition(version);
   const files = typeof kind === 'string' && /^[a-z][a-z0-9-]*$/.test(kind) && Object.hasOwn(manifest.agents, kind) ? manifest.agents[kind] : null;
   if (!Array.isArray(files) || !files.length || files.length > 32) throw new Error('当前版本缺少原生适配器。');
   const directory = resolve(versionsRoot, version, 'agents');
-  return (await Promise.all(files.map(file => {
+  const fragments = await Promise.all(files.map(file => {
     if (typeof file !== 'string' || !/^[a-zA-Z0-9._-]+\.js$/.test(file)) throw new Error('版本脚本路径无效。');
     const path = resolve(directory, file);
     if (!path.startsWith(`${directory}${sep}`)) throw new Error('版本脚本路径越界。');
     return readFile(path, 'utf8');
-  }))).join('\n');
+  }));
+  let line = 1;
+  const locations = files.map((file, index) => {
+    const count = fragments[index].split('\n').length;
+    const location = { file, firstLine: line, lastLine: line + count - 1 };
+    line += count;
+    return location;
+  });
+  return { source: fragments.join('\n'), locations };
 }
+
+export async function agentSource(kind, version) { return (await agentBundle(kind, version)).source; }
