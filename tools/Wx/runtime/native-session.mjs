@@ -6,6 +6,7 @@ import { waitForNativeIdle } from './native-idle.mjs';
 import { retainNativeOwner } from './resident-owner.mjs';
 import { createTargetLifetime } from './target-lifetime.mjs';
 import { readStickerPreview } from './sticker-preview.mjs';
+import { readMomentsImage } from './moments-image.mjs';
 
 const residentOwners = new Set();
 
@@ -35,7 +36,7 @@ export async function openNativeSession({ binding: requested, onEvent = () => {}
   const sendingCapabilities = () => ({ text: Boolean(recipient) && allowed('text'), image: Boolean(recipient) && allowed('image'),
     sticker: Boolean(recipient) && allowed('sticker'), emojiSearch: false, emojiAdd: allowed('emojiAdd'),
     contactProfile: allowed('contactProfile'), receivedStickers: allowed('receivedStickers'), momentsRead: allowed('momentsRead'),
-    momentsLike: allowed('momentsLike'), momentsComment: allowed('momentsComment') });
+    momentsLike: allowed('momentsLike'), momentsComment: allowed('momentsComment'), momentsImage: allowed('momentsImage') });
   session.detached.connect((reason, crash) => {
     targetLifetime.observeDetached(String(reason));
     detached = true; blocked = true;
@@ -169,6 +170,12 @@ export async function openNativeSession({ binding: requested, onEvent = () => {}
       if (!allowed('contactProfile')) throw Object.assign(new Error('当前版本好友资料读取尚未验证。'), { code: 'NATIVE_READ_UNVERIFIED' });
       if (!contactsSnapshot?.some(row => row.id === contactId)) throw Object.assign(new Error('请先读取并选择好友。'), { code: 'CONTACT_REQUIRED' });
       return read.exports.contactProfile({ contactId });
+    },
+    async momentsImage(input) {
+      if (!allowed('momentsImage')) throw Object.assign(new Error('当前版本朋友圈图片读取尚未验证。'), { code: 'NATIVE_READ_UNVERIFIED' });
+      if (detached || blocked || quiesced) throw Object.assign(new Error('原生运行已停止。'), { code: 'NATIVE_RUNTIME_BLOCKED' });
+      const source = await read.exports.momentsImageSource(input);
+      return readMomentsImage(source);
     },
     async moments({ contactId, cursor = null }) {
       await requireLive();

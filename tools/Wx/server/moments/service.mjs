@@ -1,5 +1,15 @@
+import { createMomentsMedia } from './media.mjs';
+
 /** Boundary: selected-contact Moments collection and explicit interactions; snapshots are private and account-scoped. */
-export function createMomentsService({ workspace, store }) {
+export function createMomentsService({ workspace, store, media = createMomentsMedia() }) {
+  const publicSnapshot = ({ _resource, ...snapshot }) => ({ ...snapshot, items: snapshot.items.map(post => ({ ...post,
+    media: (post.media || []).map(({ _resource, ...item }, index) => {
+      if (!_resource?.mediaId) return item;
+      const query = new URLSearchParams({ contactId: snapshot.contactId, postId: post.postId, index: String(index) });
+      // The same-origin endpoint serves only magic-verified raster images; nativeType is preserved.
+      return { ...item, kind: 'image', previewUrl: `/api/wechat/moments/media?${query}&size=preview`,
+        contentUrl: `/api/wechat/moments/media?${query}&size=content` };
+    }) })) });
   const requireContact = (contacts, contactId) => {
     if (!contacts.some(row => row.id === contactId)) throw Object.assign(new Error('请选择已读取的好友。'), { code: 'CONTACT_REQUIRED', statusCode: 400 });
   };
@@ -18,9 +28,9 @@ export function createMomentsService({ workspace, store }) {
   }
   return {
     read(contactId) {
-      return workspace.readNative(async ({ binding, contacts }) => {
+      return workspace.readSnapshot(async ({ binding, contacts }) => {
         requireContact(contacts, contactId);
-        return await store.read(binding, 'moments', contactId) || { contactId, items: [] };
+        return publicSnapshot(await store.read(binding, 'moments', contactId) || { contactId, items: [] });
       });
     },
     collect({ contactId, cursor = null }) {
@@ -30,7 +40,15 @@ export function createMomentsService({ workspace, store }) {
         const previous = cursor ? await store.read(binding, 'moments', contactId) : null;
         const posts = new Map((previous?.items || []).map(row => [row.postId, row]));
         for (const post of result.items) posts.set(post.postId, post);
-        return store.write(binding, 'moments', contactId, { ...result, items: [...posts.values()], collectedAt: new Date().toISOString() });
+        return publicSnapshot(await store.write(binding, 'moments', contactId, { ...result, items: [...posts.values()], collectedAt: new Date().toISOString() }));
+      });
+    },
+    media({ contactId, postId, index, size }) {
+      return workspace.readSnapshot(async ({ binding, contacts, runtime }) => {
+        requireContact(contacts, contactId);
+        const post = await storedPost(binding, contactId, postId), resource = post.media?.[index]?._resource;
+        return media.read(binding, resource, { runtime, contactId, postId, mediaIndex: index,
+          kind: size === 'preview' ? 'preview' : 'content' });
       });
     },
     like: input => interact('momentsLike', input),

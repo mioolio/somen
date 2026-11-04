@@ -34,7 +34,8 @@ function momentsMedia(item) {
  return momentsVector(content.add(0x118),'moment-media').map(pointer=>{
   const media=readable(pointer,0x180,'moment-media-item'),url=media.add(0xa8).readPointer();
   return {nativeType:media.add(0x28).readU32(),title:text(media.add(0x30),16384,'moment-media-title'),
-   url:url.isNull()?'':text(url,16384,'moment-media-url'),width:media.add(0x178).readU32(),height:media.add(0x17c).readU32()};
+   url:url.isNull()?'':text(url,16384,'moment-media-url'),width:media.add(0x178).readU32(),height:media.add(0x17c).readU32(),
+   _resource:{mediaId:text(media.add(8),256,'moment-media-id')}};
  });
 }
 

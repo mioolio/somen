@@ -78,6 +78,7 @@ export async function createNativeRuntime({ binding, onEvent = () => {}, allowVa
     receivedStickers: input => call('receivedStickers', input),
     contactProfile: input => call('contactProfile', input),
     moments: input => call('moments', input),
+    momentsImage: input => call('momentsImage', input),
     addSticker: input => call('addSticker', input),
     prepareReceivedSticker: input => call('prepareReceivedSticker', input),
     likeMoment: input => call('likeMoment', input),

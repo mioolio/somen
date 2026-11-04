@@ -119,7 +119,7 @@
     },
     "previewTriggeredAddCalls": 0,
     "previewTriggeredMessageSends": 0,
-    "browserVisualVerified": false
+    "browserVisualVerified": true
   },
   "localCacheDecode": {
     "provenReadChain": "0x47ddd80 reads existing file bytes, obtains current-account local credential with0xf17f80 and passes it through0x47de930 -> worker0x47ebbb0 ->0x47e0600 ->0x1000110/0xfff400. This is distinct from model CDN key decoding and never requests a download.",

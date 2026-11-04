@@ -1,0 +1,71 @@
+{
+  "boundary": "Exact-version, ordinary SNS media cache path and account-local V2 image credentials. Private worker only; no download, mkdir, interaction, or public credential serialization.",
+  "version": "4.2.0.13",
+  "dllSha256": "afe3d02c58bada3c35009c0cd58ee1f57b2a00fe53237d0dce649107fddb9a20",
+  "path": {
+    "entryRva": "0x444b940",
+    "abi": "wstring32* (out, shared<SnsMediaItem> by value, uint32 imageType, bool createDirectories)",
+    "previewType": 6,
+    "contentType": 2,
+    "createDirectories": 0,
+    "outputLayout": "32-byte MSVC std::wstring: length+0x10, capacity+0x18, inline capacity<8. UI converts through 0x9fa80 and destroys through 0x7a60; not a Qt QString.",
+    "ordinaryExtensionFlagOffset": "0x3b0",
+    "ordinaryExtensionFlagValue": 0,
+    "specialBranch": "flag=1 calls 0x444d7b0 without forwarding createDirectories; excluded from this adapter",
+    "cacheIdentity": "MD5(decimal(parentPostId) + '_' + mediaId + '_' + decimal(imageType))",
+    "digestRvas": ["0x5b6b60", "0x76b68a0", "0x5b6a80"],
+    "directoryRva": "0x444b280",
+    "createdAtOffset": "0x26c",
+    "ownership": "Caller increments a copied owner once. Entry consumes original argument owner at 0x444c2f9..0x444c323. Original vector and post owners remain alive. Output wstring is destroyed through 0x7a60."
+  },
+  "uiReadChain": {
+    "listRvas": ["0x4143300", "0x41433e0", "0x41146a0", "0x89bb50", "0xad03e0"],
+    "pathCallSite": "0x4143609",
+    "readCallSite": "0x414363a",
+    "memoryCacheKeyRva": "0x44457c0",
+    "memoryCacheKey": "path + '_' + decimal(parentPostId); distinct from the on-disk file name"
+  },
+  "model": {
+    "objectSize": "0x3b8",
+    "sharedAllocationSize": "0x3c8",
+    "allocationSites": ["0x4471475", "0x4471497", "0x447149b"],
+    "xmlParserRva": "0x4458440",
+    "mediaIdOffset": "0x8",
+    "parentPostIdOffset": "0x0",
+    "parentPostIdAssignmentSites": ["0x4478544", "0x447854a", "0x447d6e0", "0x447d6e6"],
+    "createdAtAssignmentSites": ["0x447854d", "0x4478556", "0x447d6e9", "0x447d6f2"],
+    "source": "Fresh explicit post lookup through 0x310e5a0; post+0x300 content, content+0x118 shared media vector. Author, post id, media index and media id are checked before lookup."
+  },
+  "v2": {
+    "magicHex": "070856320807",
+    "imageKeyEntryRva": "0x388ad0",
+    "imageKeyCallerRva": "0xac8ba0",
+    "imageKeyOwnerOffset": "0x2b8",
+    "accountOwnerProof": "0xac8cb3 calls 0x47220; 0xac8cb8 passes pair.first to 0x388ad0. 0xac89c1/0xac89c6 similarly pass pair.first to 0x3888e0. 0x47220 reads manager global 0xbd0fdf0 and invokes VT+0x60 (0x469a0), returning manager+0x68/+0x70; same owner as the identity profile.",
+    "imageKey": "Native getter returns the decoded account-local string. Only its first 16 bytes cross private worker IPC; no literal key is stored in source or evidence.",
+    "xorEntryRva": "0x3888e0",
+    "xorOwnerGetterRva": "0x388020",
+    "xorOwnerFieldOffset": "0x40",
+    "xorDerivation": "Return first nonzero uint8(ownerField >> shift) for shift 0,1,2,3, else 0.",
+    "algorithm": "AES-128-ECB with PKCS7 for the prefix, unchanged middle, account-derived single-byte XOR for the tail."
+  },
+  "validation": {
+    "currentAccountRpmOnly": true,
+    "existingV2FilesDecoded": 31,
+    "jpegFiles": 31,
+    "snapshotOriginalNonemptyMd5": 27,
+    "snapshotThumbnailNonemptyMd5": 0,
+    "plaintextMd5Matches": 0,
+    "rawUrlMd5FilenameMatches": 0,
+    "nativeFormulaFilenameMatches": 14,
+    "nativeFormulaPreviewMatches": 7,
+    "nativeFormulaContentMatches": 7,
+    "manualPictureAssociation": false,
+    "agentSyntaxChecked": true,
+    "nativeRpcVerified": true,
+    "httpVerified": true,
+    "httpImageResponses": 14,
+    "completeRasterDecodeVerified": true,
+    "interactionsDuringImageValidation": 0
+  }
+}

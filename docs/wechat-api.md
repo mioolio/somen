@@ -12,6 +12,7 @@
 | POST | `/emoticons/add` | `{requestId,contactId,sourceId}`，sourceId 来自收到表情列表 |
 | POST | `/send/sticker` | `{requestId,emoticonId}`，只发送给工作页绑定的联系人 |
 | GET | `/moments` | 查询参数 `contactId`，读取已保存快照 |
+| GET | `/moments/media` | 查询参数 `contactId/postId/index/size`；size 为 `preview` 或 `content`，使用快照中的同源链接 |
 | POST | `/moments/collect` | `{contactId,cursor:null}`；下一页使用上次的 `nextCursor` |
 | POST | `/moments/like` | `{requestId,contactId,postId}`，postId 来自采集结果 |
 | POST | `/moments/comment` | `{requestId,contactId,postId,content}`，普通文字评论 |
@@ -21,7 +22,9 @@
 
 资料字段为 `username`（内部用户名）、`alias`（微信号）、`nickname`、`remark`、`country/province/city`、`avatar:{bigUrl,smallUrl,md5}`、`addedAt`（ISO）与 `addedDate`（上海日期）。客户端未提供的可选字段不编造；`collectedAt` 是本次采集时间。
 
-朋友圈返回 `items`、`nextCursor`、`hasMore` 和原生状态。动态包含 `postId/author/authorName/createdAt/text`、媒体 URL/原生类型/尺寸、赞与评论及 `interactionSupported`。ID 保持十进制字符串，日期统一 ISO。普通动态支持点赞和文字评论；扩展动态使用微信另一条原生路线，当前以 `interactionSupported:false` 标明。媒体枚举未猜成图片/视频，页面提供真实资源链接。
+朋友圈返回 `items`、`nextCursor`、`hasMore` 和原生状态。动态包含 `postId/author/authorName/createdAt/text`、媒体 URL/原生类型/尺寸、赞与评论及 `interactionSupported`。媒体的 `previewUrl/contentUrl` 为同源图片入口，页面显示缩略图并支持点击大图；`kind:image` 表示该网页出口只提供验证过的图片，`nativeType` 保留原值。ID 保持十进制字符串，日期统一 ISO。普通动态支持点赞和文字评论；扩展动态使用微信另一条原生路线，当前以 `interactionSupported:false` 标明。
+
+媒体在图片请求时才读取，JSON 不等待解码。当前已验证 7 张本地缓存图片的 14 个缩略/大图端点，图片结果缓存在 `.local/`；未缓存资源获取仍在适配。原生路径与解码凭据只进入私有 worker，不返回 HTTP、不保存密钥。请求失败时显示简短提示。
 
 采集读取指定作者的客户端本地页并调用原生网络页；保留 `localItemCount/nativeItemCount/nativeStatus`。当前实测本地 10 条、网络 0 条、状态 0/-2，不宣称已抓取客户端不可见的完整历史。资料、快照、媒体与账本只保存在 `.local/`，默认日志不含账号、联系人 ID 或正文。
 
