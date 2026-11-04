@@ -4,7 +4,7 @@ import vm from 'node:vm';
 import { agentSource, versionDefinition } from '../agent-sources.mjs';
 
 /** Boundary: independent version scripts load without executing native code; unknown/path-traversal versions stay closed. */
-for (const version of ['4.2.0.7', '4.2.0.11']) {
+for (const version of ['4.2.0.7', '4.2.0.11', '4.2.0.13']) {
   test(`${version} agent definitions are separate, hash-pinned and inert on load`, async () => {
     const manifest = await versionDefinition(version);
     for (const kind of ['contacts', 'send']) {

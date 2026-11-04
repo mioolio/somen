@@ -1,0 +1,367 @@
+{
+  "schemaVersion": 1,
+  "version": "4.2.0.13",
+  "dllSha256": "afe3d02c58bada3c35009c0cd58ee1f57b2a00fe53237d0dce649107fddb9a20",
+  "scope": "Offline binary ABI verification. Live results are recorded separately in native-validation.md.",
+  "normalization": "Preserve registers, memory offsets, immediates and internal branch offsets; normalize RIP data displacements and external direct-call destinations only.",
+  "functions": [
+    {
+      "previousRva": "0x2010",
+      "rva": "0x2010",
+      "bytes": 77,
+      "instructionCount": 22,
+      "sha256": "6650325bbf5cccd550ce35b99d58d055bd783a910d88d387e7c7fb69566f0717",
+      "first32": "48 83 ec 28 48 8b 41 18 48 83 f8 10 72 34 48 8b 09 48 8d 50 01 48 81 fa 00 10 00 00 72 1b 4c 8b",
+      "comparison": "Full 4.2.0.7 static disassembly, with the prior 4.2.0.11 evidence as an intermediate record.",
+      "normalizedEqual": true
+    },
+    {
+      "previousRva": "0x2060",
+      "rva": "0x2060",
+      "bytes": 55,
+      "instructionCount": 20,
+      "sha256": "5b1ccbab14f3bb18d917403b882d0a2f41a0fd5ac59a2923884bc2ac24438db4",
+      "first32": "56 48 83 ec 20 48 8b 71 08 48 85 f6 74 23 f0 ff 4e 08 75 1d 48 8b 06 48 89 f1 ff 10 f0 ff 4e 0c",
+      "comparison": "Full 4.2.0.7 static disassembly, with the prior 4.2.0.11 evidence as an intermediate record.",
+      "normalizedEqual": true
+    },
+    {
+      "previousRva": "0x7a60",
+      "rva": "0x7a60",
+      "bytes": 84,
+      "instructionCount": 23,
+      "sha256": "fbe978624e1d76f14364e28c3648a9b6631a301ce447bf24e714c5bd54785173",
+      "first32": "48 83 ec 28 48 8b 41 18 48 83 f8 08 72 3b 48 8b 09 48 8d 14 45 02 00 00 00 48 81 fa 00 10 00 00",
+      "comparison": "Full current-image body reviewed directly; no complete prior binary available."
+    },
+    {
+      "previousRva": "0x45d10",
+      "rva": "0x45d10",
+      "bytes": 8,
+      "instructionCount": 2,
+      "sha256": "a5f5e5ff844931e09b6a999e38502bff71e71566cefbb6c2c1e63243df70dc18",
+      "first32": "48 8b 05 d9 a0 cc 0b c3",
+      "comparison": "Full current-image body reviewed directly; no complete prior binary available."
+    },
+    {
+      "previousRva": "0x47220",
+      "rva": "0x47220",
+      "bytes": 92,
+      "instructionCount": 25,
+      "sha256": "076db5b7478291eaba37beea410be1700d58335d11858652d1bb9b861148b381",
+      "first32": "56 48 83 ec 40 48 89 ce 48 8b 05 d1 8d 44 0b 48 31 e0 48 89 44 24 38 48 8b 0d b2 8b cc 0b 48 8b",
+      "comparison": "Full 4.2.0.7 static disassembly, with the prior 4.2.0.11 evidence as an intermediate record.",
+      "normalizedEqual": true
+    },
+    {
+      "previousRva": "0x47310",
+      "rva": "0x47310",
+      "bytes": 41,
+      "instructionCount": 10,
+      "sha256": "9b5c07285bcf9310496e5bed8d760ea2ef26d66ce717bdcab374d0835beaabde",
+      "first32": "48 89 d0 48 8b 91 18 03 00 00 48 85 d2 74 1a f0 ff 42 08 48 8b 91 18 03 00 00 48 8b 89 10 03 00",
+      "comparison": "Full 4.2.0.7 static disassembly, with the prior 4.2.0.11 evidence as an intermediate record.",
+      "normalizedEqual": true
+    },
+    {
+      "previousRva": "0x88ad0",
+      "rva": "0x88ad0",
+      "bytes": 190,
+      "instructionCount": 58,
+      "sha256": "8b08a3f83b1fae5ffc3440ce084612e6244641878edb398d8b14a991a18306bb",
+      "first32": "41 57 41 56 56 57 53 48 83 ec 20 48 89 d7 48 89 ce 0f 57 c0 0f 11 41 10 0f 11 01 48 89 d1 e8 dd",
+      "comparison": "Full 4.2.0.7 static disassembly, with the prior 4.2.0.11 evidence as an intermediate record.",
+      "normalizedEqual": true
+    },
+    {
+      "previousRva": "0x10dcd0",
+      "rva": "0x10dcd0",
+      "bytes": 41,
+      "instructionCount": 14,
+      "sha256": "afbbff6614d0c757911ec66545185d860dfb8fb08a5efc7ffdcec76b661b8343",
+      "first32": "55 48 83 ec 30 48 8d 6c 24 30 48 c7 45 f8 fe ff ff ff 48 8b 09 48 85 c9 74 09 f0 ff 09 75 04 ff",
+      "comparison": "Full 4.2.0.7 static disassembly, with the prior 4.2.0.11 evidence as an intermediate record.",
+      "normalizedEqual": true
+    },
+    {
+      "previousRva": "0x311990",
+      "rva": "0x3141a0",
+      "bytes": 521,
+      "instructionCount": 121,
+      "sha256": "c641279d8b32bd7a59f764237004c54e9e05fc8405e65daa9a0cde3c237fba56",
+      "first32": "55 41 57 41 56 56 57 53 48 81 ec c8 01 00 00 48 8d ac 24 80 00 00 00 48 c7 85 40 01 00 00 fe ff",
+      "comparison": "Full 4.2.0.7 static disassembly, with the prior 4.2.0.11 evidence as an intermediate record.",
+      "normalizedEqual": true
+    },
+    {
+      "previousRva": "0x384730",
+      "rva": "0x384e40",
+      "bytes": 32,
+      "instructionCount": 10,
+      "sha256": "b9a2280c2c92b01d11fd78ef04d41b8b53fa4b6727e86c4db08acd3e5c6b20ed",
+      "first32": "48 89 d0 48 8b 51 30 48 85 d2 74 14 f0 ff 42 08 48 8b 51 30 48 8b 49 28 48 89 08 48 89 50 08 c3",
+      "comparison": "Full 4.2.0.7 static disassembly, with the prior 4.2.0.11 evidence as an intermediate record.",
+      "normalizedEqual": true
+    },
+    {
+      "previousRva": "0x3847a0",
+      "rva": "0x384eb0",
+      "bytes": 247,
+      "instructionCount": 69,
+      "sha256": "1c042ea723e9729c862edf38fae91f474b7b17516fe1cdc9b11bf65ea2321bf3",
+      "first32": "56 57 53 48 83 ec 40 48 89 d6 48 89 cf 48 8b 05 3c b1 10 0b 48 31 e0 48 89 44 24 38 48 83 b9 60",
+      "comparison": "Full 4.2.0.7 static disassembly, with the prior 4.2.0.11 evidence as an intermediate record.",
+      "normalizedEqual": true
+    },
+    {
+      "previousRva": "0x479bd0",
+      "rva": "0x47b5c0",
+      "bytes": 285,
+      "instructionCount": 83,
+      "sha256": "7d100cac8473b1ffaba87cd5180f8c6bfee90265ed3aa1fbf7a710fc31c1ddbe",
+      "first32": "55 56 57 48 81 ec 90 00 00 00 48 8d ac 24 80 00 00 00 0f 29 75 00 48 c7 45 f8 fe ff ff ff 48 89",
+      "comparison": "Full 4.2.0.7 static disassembly, with the prior 4.2.0.11 evidence as an intermediate record.",
+      "normalizedEqual": true
+    },
+    {
+      "previousRva": "0x4a40e0",
+      "rva": "0x4a5ad0",
+      "bytes": 184,
+      "instructionCount": 57,
+      "sha256": "92a2f0e040be7694c8714f5624fc8f8021664596659de26fd34f1b9697625228",
+      "first32": "56 57 48 83 ec 28 8b 05 94 be 86 0b 65 48 8b 14 25 58 00 00 00 48 8b 04 c2 48 8b 90 f0 01 00 00",
+      "comparison": "Full current-image body reviewed directly; no complete prior binary available."
+    },
+    {
+      "previousRva": "0x7046f0",
+      "rva": "0x706c60",
+      "bytes": 136,
+      "instructionCount": 39,
+      "sha256": "67f5ceab3bc35bed211275b124e6b9805e98f7d44e5012cf43b0d7f39f4a8f01",
+      "first32": "56 57 48 83 ec 38 48 89 d6 48 8d 05 b8 38 9d 08 48 89 44 24 30 0f 28 05 e4 65 91 08 0f 29 44 24",
+      "comparison": "Full 4.2.0.7 static disassembly, with the prior 4.2.0.11 evidence as an intermediate record.",
+      "normalizedEqual": true
+    },
+    {
+      "previousRva": "0xa55060",
+      "rva": "0xa60620",
+      "bytes": 492,
+      "instructionCount": 125,
+      "sha256": "1fe0812152e2c33f11e42a3117675e974adebb5b09f962d3358287378cada13a",
+      "first32": "55 56 57 53 48 81 ec 58 01 00 00 48 8d ac 24 80 00 00 00 0f 29 b5 c0 00 00 00 48 c7 85 b8 00 00",
+      "comparison": "Full 4.2.0.7 static disassembly, with the prior 4.2.0.11 evidence as an intermediate record.",
+      "normalizedEqual": true
+    },
+    {
+      "previousRva": "0x1049bf0",
+      "rva": "0x10544e0",
+      "bytes": 2854,
+      "instructionCount": 704,
+      "sha256": "3a97f11a54241f2813ec9c8fce3758304d03540b426147c0d3a97487ed1bacb3",
+      "first32": "55 41 57 41 56 41 54 56 57 53 48 81 ec f0 05 00 00 48 8d ac 24 80 00 00 00 0f 29 b5 60 05 00 00",
+      "comparison": "Full 4.2.0.7 static disassembly, with the prior 4.2.0.11 evidence as an intermediate record.",
+      "normalizedEqual": true
+    },
+    {
+      "previousRva": "0x2cc2350",
+      "rva": "0x2ccdc00",
+      "bytes": 3927,
+      "instructionCount": 878,
+      "sha256": "2292052ccc3c871b8cfd3a996c0b6cb939c7c2d48533b1cc8f153fec57f946f2",
+      "first32": "55 41 57 41 56 41 55 41 54 56 57 53 48 81 ec 78 05 00 00 48 8d ac 24 80 00 00 00 0f 29 b5 e0 04",
+      "comparison": "Full 4.2.0.7 static disassembly, with the prior 4.2.0.11 evidence as an intermediate record.",
+      "normalizedEqual": false,
+      "differences": [
+        {
+          "index": 72,
+          "old": [
+            "mov",
+            [
+              [
+                "mem",
+                "rsp",
+                null,
+                1,
+                40
+              ],
+              2897
+            ]
+          ],
+          "new": [
+            "mov",
+            [
+              [
+                "mem",
+                "rsp",
+                null,
+                1,
+                40
+              ],
+              2895
+            ]
+          ]
+        },
+        {
+          "index": 156,
+          "old": [
+            "mov",
+            [
+              [
+                "mem",
+                "rsp",
+                null,
+                1,
+                40
+              ],
+              2892
+            ]
+          ],
+          "new": [
+            "mov",
+            [
+              [
+                "mem",
+                "rsp",
+                null,
+                1,
+                40
+              ],
+              2890
+            ]
+          ]
+        },
+        {
+          "index": 350,
+          "old": [
+            "mov",
+            [
+              [
+                "mem",
+                "rsp",
+                null,
+                1,
+                40
+              ],
+              2906
+            ]
+          ],
+          "new": [
+            "mov",
+            [
+              [
+                "mem",
+                "rsp",
+                null,
+                1,
+                40
+              ],
+              2904
+            ]
+          ]
+        },
+        {
+          "index": 544,
+          "old": [
+            "mov",
+            [
+              [
+                "mem",
+                "rsp",
+                null,
+                1,
+                40
+              ],
+              2921
+            ]
+          ],
+          "new": [
+            "mov",
+            [
+              [
+                "mem",
+                "rsp",
+                null,
+                1,
+                40
+              ],
+              2919
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "previousRva": "0x571fd20",
+      "rva": "0x5723550",
+      "bytes": 3406,
+      "instructionCount": 782,
+      "sha256": "a988710e8e16b3beca48b7540a89b1ce75d686d13df3812e79c01809c6c316a8",
+      "first32": "55 41 57 41 56 41 55 41 54 56 57 53 48 81 ec 18 03 00 00 48 8d ac 24 80 00 00 00 0f 29 b5 80 02",
+      "comparison": "Full 4.2.0.7 static disassembly, with the prior 4.2.0.11 evidence as an intermediate record.",
+      "normalizedEqual": true
+    },
+    {
+      "previousRva": "0x76a5428",
+      "rva": "0x76a8578",
+      "bytes": 7,
+      "instructionCount": 2,
+      "sha256": "88cbef78dfd1e73cbaf10cd19397733507c5a9b0c7c9ddd1f715501666a27e00",
+      "first32": "33 d2 e9 41 00 00 00",
+      "comparison": "Full 4.2.0.7 static disassembly, with the prior 4.2.0.11 evidence as an intermediate record.",
+      "normalizedEqual": true
+    },
+    {
+      "previousRva": "0x76a5450",
+      "rva": "0x76a85a0",
+      "bytes": 31,
+      "instructionCount": 9,
+      "sha256": "fa754a9f985cee704d090c5edf2843fb7bff6d378d20413ffe8c1306d5c8249f",
+      "first32": "48 83 ec 28 83 69 4c 01 75 0e 83 49 48 ff 48 83 c1 10 ff 15 68 89 8f 02 33 c0 48 83 c4 28 c3",
+      "comparison": "Full 4.2.0.7 static disassembly, with the prior 4.2.0.11 evidence as an intermediate record.",
+      "normalizedEqual": true
+    },
+    {
+      "previousRva": "0x76a5470",
+      "rva": "0x76a85c0",
+      "bytes": 305,
+      "instructionCount": 92,
+      "sha256": "91d4f7a6a5ff74f089139d75a70ed999a372bfb04859a0bbeb647106f759362d",
+      "first32": "48 89 5c 24 10 48 89 6c 24 18 48 89 74 24 20 57 48 83 ec 40 48 8b 05 25 7a de 03 48 33 c4 48 89",
+      "comparison": "Full 4.2.0.7 static disassembly, with the prior 4.2.0.11 evidence as an intermediate record.",
+      "normalizedEqual": true
+    }
+  ],
+  "rvaMappings": {
+    "0x311990": "0x3141a0",
+    "0x384730": "0x384e40",
+    "0x3847a0": "0x384eb0",
+    "0x479bd0": "0x47b5c0",
+    "0x4a40e0": "0x4a5ad0",
+    "0x7046f0": "0x706c60",
+    "0xa55060": "0xa60620",
+    "0x1049bf0": "0x10544e0",
+    "0x2cc2350": "0x2ccdc00",
+    "0x571fd20": "0x5723550",
+    "0x76a5428": "0x76a8578",
+    "0x76a5450": "0x76a85a0",
+    "0x76a5470": "0x76a85c0",
+    "0x90d4f88": "0x90d7fe8",
+    "0x927a498": "0x927fd08",
+    "0x9280a38": "0x9286298",
+    "0x9f9d4b8": "0x9fa0768",
+    "0x9f9d788": "0x9fa0a38",
+    "0x9f9dc70": "0x9fa0f20",
+    "0x9f9de20": "0x9fa10d0",
+    "0x57149d0": "0x5718200",
+    "0x1daeb20": "0x1db9d60",
+    "0x17cf150": "0x17db210"
+  },
+  "review": [
+    "0x5723550 calls current owner 0x47220, registry 0x384e40, contact service 0x47b5c0 and contact lookup 0x10544e0, resolving the otherwise ambiguous service getter.",
+    "0x45d10 is an 8-byte leaf returning global manager at 0xbd0fdf0; 0x47310 preserves the runner shared_ptr at manager+0x310/+0x318.",
+    "0x4a5ad0 reads TLS+0x1f0 and promotes/copies the current task shared_ptr with the existing strong/weak reference-count contract.",
+    "0x7a60 destroys an MSVC UTF-16 string: capacity threshold 8, allocation size 2*capacity+2, existing large-allocation adjustment, then operator delete.",
+    "Image business 0x2ccdc00 retains all 878 instructions and structure offsets; only four logging source-line immediates differ from the 4.2.0.7 dump (-2), or from 4.2.0.11 (-8). Text business retains all 782 normalized instructions.",
+    "Native task/callback ownership and teardown behavior are unchanged; independent workers remain until the target client process terminates."
+  ]
+}
