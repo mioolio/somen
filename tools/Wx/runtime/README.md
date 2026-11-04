@@ -1,8 +1,8 @@
 # 微信原生工作进程
 
-边界：选中工作微信后，独立持久子进程读取当前联系人，并将文字和普通图片限定到一个已验证联系人。仅 Windows x64，具体版本放在 `../versions/<version>/`，继续使用精确 DLL 散列与原生入口代码校验。
+边界：选中工作微信后，独立持久子进程读取当前联系人和已加载表情包，并将文字、普通图片和表情包发送限定到一个已验证联系人。仅 Windows x64，具体版本放在 `../versions/<version>/`，继续使用精确 DLL 散列与原生入口代码校验。
 
-`native-runtime.mjs` 导出异步 `createNativeRuntime({binding,onEvent})`。binding 包含 `pid`、`startedAt`、`accountId`、`version`；账号来自扫描器本次已验证结果。返回 `contacts()`、`bindTarget({id,displayName})`、`sendText({requestId,content})`、`sendImage({requestId,path})`、`status()`、`dispose()`。
+`native-runtime.mjs` 导出异步 `createNativeRuntime({binding,onEvent})`。binding 包含 `pid`、`startedAt`、`accountId`、`version`；账号来自扫描器本次已验证结果。返回 `contacts()`、`stickers()`、`bindTarget({id,displayName})`、`sendText({requestId,content})`、`sendImage({requestId,path})`、`sendSticker({requestId,emoticonId})`、`status()`、`dispose()`。
 
 联系人仅是当前已加载缓存，`complete:false`，不宣称完整通讯录。绑定目标必须来自此缓存的个人联系人，运行代次内不允许改成另一个目标；新账号或新联系人需要新运行代次。
 
@@ -22,6 +22,6 @@
 
 独立的 `observe-stickers.mjs <pid>` 为工程观察入口，只读取面板已经绑定的同 PID/创建时间/账号/唯一联系人；观察器也通过 referenced worker-host 保活。只挂接已静态确认和前缀匹配的函数，不调用未知 native 方法，不触发发送。日志在忽略目录 `.local/wechat/sticker-observation.jsonl`，只记受限结构与匹配标志，不输出账号、联系人、正文、AES key 或令牌。
 
-采样控制文件 `.local/wechat/sticker-observer-control.json` 仅接受 revision、durationMs 和 hook 名称。hook 地址及前缀只从当前版本已审阅的 observer-hooks.json 读取；控制文件不能提供任意路径或地址。durationMs 为 0 且 hooks 为空数组可暂停采样，仍保留所有 callback 代码与 worker，不卸载探针。当前实际 type 47 发送、收藏和在线搜索 API 尚未完成，capability 保持 false。
+采样控制文件 `.local/wechat/sticker-observer-control.json` 仅接受 revision、durationMs 和 hook 名称。hook 地址及前缀只从当前版本已审阅的 observer-hooks.json 读取；控制文件不能提供任意路径或地址。durationMs 为 0 且 hooks 为空数组可暂停采样，仍保留所有 callback 代码与 worker，不卸载探针。
 
-普通图片发送明确不是 type 47 表情包发送。当前原生能力 `sticker`、`emojiSearch`、`emojiAdd` 均为 false，不能将 GIF 图片发送伪装成表情能力。
+4.2.0.13 已验证并启用 `sticker`，支持当前已加载的收藏和默认游戏表情包；见[版本验证记录](../versions/4.2.0.13/sticker-validation.md)。云端表情搜索和添加收藏 API 尚未实现，原生能力 `emojiSearch`、`emojiAdd` 仍为 false。普通图片发送不是 type 47 表情包发送，不能将 GIF 图片发送伪装成表情能力。
