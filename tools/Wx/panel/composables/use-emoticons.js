@@ -15,7 +15,7 @@ export function useEmoticons(bindingKey) {
   let controller, timer;
   let disposed = false;
   let version = 0;
-  async function load() {
+  async function load({ refresh = false } = {}) {
     clearTimeout(timer);
     controller?.abort();
     const current = ++version;
@@ -24,7 +24,7 @@ export function useEmoticons(bindingKey) {
     loading.value = true;
     error.value = '';
     try {
-      const result = await workspaceRequest(`/emoticons?query=${encodeURIComponent(query.value.trim())}`, { signal: controller.signal, timeout: 15000 });
+      const result = await workspaceRequest(`/emoticons?query=${encodeURIComponent(query.value.trim())}${refresh ? '&refresh=1' : ''}`, { signal: controller.signal, timeout: 15000 });
       if (disposed || version !== current) return;
       const catalog = normalizeEmoticonCatalog(result);
       items.value = catalog.items;
@@ -45,7 +45,7 @@ export function useEmoticons(bindingKey) {
     items.value = []; groups.value = []; groupId.value = ''; query.value = '';
     supported.value = false; message.value = ''; error.value = ''; void load();
   });
-  onMounted(load);
+  onMounted(() => load());
   onBeforeUnmount(() => { disposed = true; version++; controller?.abort(); clearTimeout(timer); });
   const filteredItems = computed(() => items.value.filter(item => !groupId.value || item.groupId === groupId.value));
   return { query, groupId, groups, items: filteredItems, supported, loading, error, message, load };

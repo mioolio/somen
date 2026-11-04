@@ -31,7 +31,7 @@ export function createRouter() {
       return;
     }
     try {
-      const data = await handler({ request, url, readJson: options => readJsonBody(request, options) });
+      const data = await handler({ request, response, url, readJson: options => readJsonBody(request, options) });
       sendJson(response, 200, data);
     } catch (error) {
       sendJson(response, Number.isInteger(error?.statusCode) && error.statusCode >= 400 && error.statusCode <= 599 ? error.statusCode : 503, {

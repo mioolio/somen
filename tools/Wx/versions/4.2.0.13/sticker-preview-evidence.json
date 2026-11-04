@@ -1,0 +1,131 @@
+{
+  "schemaVersion": 1,
+  "version": "4.2.0.13",
+  "dllSha256": "afe3d02c58bada3c35009c0cd58ee1f57b2a00fe53237d0dce649107fddb9a20",
+  "boundary": "Existing current-account sticker media only. Preview invokes no favorite addition, message submission, download or directory creation. Existing queue/lifetime ownership is reused. Production credentials remain inside Frida; private paths and native media identifiers remain in the resident runtime.",
+  "functions": {
+    "accountCachedPath": {
+      "rva": "0x469e0",
+      "length": 143,
+      "sha256": "76604ab7ffb4073a5f517811e1fac349db72f4d0b276ccdbe343b2171d6862a6",
+      "prefix": "55 41 56 56 57 53 48 83 ec 50 48 8d 6c 24 50 48 c7 45 f8 fe ff ff ff 4d"
+    },
+    "ownerPathMap": {
+      "rva": "0x3847e0",
+      "length": 15,
+      "sha256": "f91847fe400483b77c53f4a574435d54a8956ed5a6c764201d613baedbd56d31",
+      "prefix": "48 81 c1 70 03 00 00 45 8b 00 e9 b1 56 b7 00"
+    },
+    "cachedPathLookup": {
+      "rva": "0xef9ea0",
+      "length": 184,
+      "sha256": "7685bbffd8c8062f2a2164a04855007e65ba4c327ba9c2e323c58ba336d7aad9",
+      "prefix": "56 57 48 83 ec 28 44 89 c0 48 89 d6 44 89 c2 c1 ea 10 41 c1 e8 18 44 0f"
+    },
+    "wideStringDestructor": {
+      "rva": "0x7a60",
+      "length": 84,
+      "sha256": "fbe978624e1d76f14364e28c3648a9b6631a301ce447bf24e714c5bd54785173",
+      "prefix": "48 83 ec 28 48 8b 41 18 48 83 f8 08 72 3b 48 8b 09 48 8d 14 45 02 00 00"
+    },
+    "accountLocalCredential": {
+      "rva": "0xf17f80",
+      "length": 141,
+      "sha256": "8fef5537b2ae0987896a436bae812dcd9d60702f0d50e5be4213cec5364ae267",
+      "prefix": "55 56 57 48 83 ec 40 48 8d 6c 24 40 48 c7 45 f8 fe ff ff ff 48 89 ce e8"
+    },
+    "accountCredentialDerivation": {
+      "rva": "0x3890c0",
+      "length": 602,
+      "sha256": "2b5bb53fbcf364007aa05d02a1458a3667c24a44fe6da4c3faffb56a9e70f872",
+      "prefix": "41 57 41 56 56 57 53 48 83 ec 40 48 89 d6 48 89 cb 0f 57 c0 0f 11 42 10"
+    },
+    "localDecryptThunk": {
+      "rva": "0x1000110",
+      "length": 5,
+      "sha256": "e107656a39f28f121d9d26ec7a0398a07f96dba67ac342363e6ac5f87afcf829",
+      "prefix": "e9 eb f2 ff ff"
+    },
+    "localDecryptAesCbc": {
+      "rva": "0xfff400",
+      "length": 487,
+      "sha256": "0131763c75b713672a4e2de0d41cb2db5a9b2b6ece7c7032e3b658cbdcef48a1",
+      "prefix": "41 57 41 56 56 57 53 48 81 ec 60 01 00 00 89 d7 48 8b 05 e9 0b 49 0a 48"
+    },
+    "autoBufferConstructor": {
+      "rva": "0xffe210",
+      "length": 17,
+      "sha256": "4cd1d58de18c0d7688edd11adc4e39e6eeb66dbe0cfb6d16408a260226eec19f",
+      "prefix": "48 89 c8 0f 57 c0 0f 11 01 c7 41 10 00 00 00 00 c3"
+    },
+    "autoBufferDestructor": {
+      "rva": "0xffe320",
+      "length": 13,
+      "sha256": "f73ca535e0279d7e52354fa4bdfc7f9a664128876248f90c25b6960e0da68a47",
+      "prefix": "48 8b 09 48 85 c9 0f 85 24 92 6a 06 c3"
+    }
+  },
+  "accountPathAbi": "currentAccountEmoticonRoot(): pointer(host RCX,outWideString32 RDX,pathKind32* R8), pathKind=11.0x469e0 gets the current-account owner then0x3847e0 selects owner+0x370 and0xef9ea0 copies an existing cached map value. This was verified to be the current account business/emoticon root, not the files root. No filesystem operation occurs in this getter chain.",
+  "nativeDirectoryRule": "0xf18aa0 joins native path-kind11 with configured UTF-8 directory strings at0xbd23938 or0xbd23918.0xf19dc0 appends the first two MD5 characters and full MD5 as an extensionless filename. The three current favorite files were independently found under business/emoticon/Persist/<prefix2>/<md5>. Preview reproduces the native joins from cached read-only values and never calls the directory-creating builders.",
+  "lifetime": "Native catalog executes on the existing GUI queue with before/after bound-account checks. Owned Frida wide-string headers are read directly; only external UTF-16 data is range-checked.0x7a60 destroys the returned native wide string. No native model pointers cross IPC.",
+  "http": "GET /api/wechat/emoticons/preview?id=<opaqueStickerId>; the resident runtime maps its generation-local catalog id to native-derived candidates. HTTP accepts no file path, key or MD5. Each image uses workspace.readSnapshot with no OS scan; first encrypted access uses the existing native queue decoder, then a per-id promise caches the raster result. Responses use actual raster MIME, nosniff and no-store.",
+  "ui": "Thumbnail click opens a read-only larger image. A separate send button preserves explicit sending and allows preview without a bound recipient. Installed default game previews continue to use verified DLL PNG resources.",
+  "validation": {
+    "localFileAndOpaqueHttpTests": 2,
+    "existingCatalogTests": 3,
+    "vueComponentCompiled": true,
+    "exactCurrentFavoriteFilesFound": 3,
+    "readOnlyRpmAesVerified": true,
+    "decodedFormats": {
+      "png": 1,
+      "wxgf": 2
+    },
+    "originalPngMd5Matched": true,
+    "wxgfStaticPngDimensions": [
+      [
+        288,
+        300
+      ],
+      [
+        240,
+        240
+      ]
+    ],
+    "nativePreviewReadVerified": true,
+    "httpRastersVerified": true,
+    "realFavoriteHttp": {
+      "count": 3,
+      "statuses": [
+        200,
+        200,
+        200
+      ],
+      "mimeTypes": [
+        "image/png",
+        "image/png",
+        "image/png"
+      ],
+      "pngSignaturesValid": true,
+      "responseBytes": [
+        15595,
+        57074,
+        82145
+      ],
+      "firstReadMilliseconds": [
+        571,
+        607,
+        567
+      ]
+    },
+    "previewTriggeredAddCalls": 0,
+    "previewTriggeredMessageSends": 0,
+    "browserVisualVerified": false
+  },
+  "localCacheDecode": {
+    "provenReadChain": "0x47ddd80 reads existing file bytes, obtains current-account local credential with0xf17f80 and passes it through0x47de930 -> worker0x47ebbb0 ->0x47e0600 ->0x1000110/0xfff400. This is distinct from model CDN key decoding and never requests a download.",
+    "credentialBoundary": "0xf17f80 obtains the current account and0x3890c0 derives its existing local credential. The production adapter passes that native string directly to the native decoder; its bytes are not read into JavaScript, serialized to Node, written to Git or returned through HTTP. No literal credential or derivation mask is recorded here.",
+    "decryptAbi": "int0x1000110(srcBytes RCX,int srcLength EDX,AutoBuffer* R8,keyBytes R9,int keyLength stack+0x20).0=success,8=invalid input/padding.0xfff400 uses AES-128-CBC, key first16 bytes zero-padded if shorter, IV equal to the same16 bytes and native PKCS7 handling.",
+    "bufferOwnership": "AutoBuffer uses24-byte storage:0xffe210 constructs, native decrypt allocates owned data, position/length is uint32+8, data pointer+0;0xffe320 releases its native allocation. The credential string is destroyed with0x2010. Plain bytes are copied before either destructor.",
+    "wxgf": "Two real favorite cache files decode to WXGF HEVC. A complete length-prefixed Annex-B VPS/SPS/PPS partition is sent through the bundled Windows FFmpeg using memory pipes and windowsHide, returning its first frame as PNG. Existing PNG/JPEG/GIF/WebP bytes are preserved. WXGF preview is static and does not claim full animation preservation."
+  }
+}

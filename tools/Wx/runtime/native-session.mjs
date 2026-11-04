@@ -5,6 +5,7 @@ import { createImageSender } from './image-send-operation.mjs';
 import { waitForNativeIdle } from './native-idle.mjs';
 import { retainNativeOwner } from './resident-owner.mjs';
 import { createTargetLifetime } from './target-lifetime.mjs';
+import { readStickerPreview } from './sticker-preview.mjs';
 
 const residentOwners = new Set();
 
@@ -30,7 +31,7 @@ export async function openNativeSession({ binding: requested, onEvent = () => {}
   let detached = false, blocked = false, quiesced = false, recipient = null, contactsSnapshot;
   const generation = randomUUID();
   const scripts = new Map(), sourceLocations = new Map();
-  const stickerIds = new Map(), stickerKeys = new Map(), stickerSources = new Map(), stickerSourceIds = new Map();
+  const stickerIds = new Map(), stickerKeys = new Map(), stickerSources = new Map(), stickerSourceIds = new Map(), stickerPreviews = new Map();
   const sendingCapabilities = () => ({ text: Boolean(recipient) && allowed('text'), image: Boolean(recipient) && allowed('image'),
     sticker: Boolean(recipient) && allowed('sticker'), emojiSearch: false, emojiAdd: allowed('emojiAdd'),
     contactProfile: allowed('contactProfile'), receivedStickers: allowed('receivedStickers'), momentsRead: allowed('momentsRead'),
@@ -149,11 +150,19 @@ export async function openNativeSession({ binding: requested, onEvent = () => {}
       await requireLive();
       if (definition.capabilities?.stickerCatalog !== true) return { items: [] };
       const result = await read.exports.stickers();
-      return { items: [...new Map(result.items.map(item => [item.key, item])).values()].map(({ key, title, kind, groupId, defaultId }) => {
+      return { items: [...new Map(result.items.map(item => [item.key, item])).values()].map(({ key, title, kind, groupId, defaultId, previewPaths }) => {
         let id = stickerIds.get(key);
         if (!id) { id = `sticker:${randomUUID()}`; stickerIds.set(key, id); stickerKeys.set(id, key); }
-        return { id, title, kind, groupId, ...(defaultId ? { defaultId } : {}) };
+        if (previewPaths?.length) stickerPreviews.set(id, { paths: previewPaths });
+        return { id, title, kind, groupId, ...(defaultId ? { defaultId } : {}),
+          ...(groupId === 'favorites' && previewPaths?.length ? { previewUrl: `/api/wechat/emoticons/preview?id=${encodeURIComponent(id)}` } : {}) };
       }) };
+    },
+    stickerPreview({ id }) {
+      if (detached || blocked || quiesced || !stickerPreviews.has(id)) throw Object.assign(new Error('请刷新表情目录。'), { code: 'STICKER_PREVIEW_UNAVAILABLE', statusCode: 404 });
+      const preview = stickerPreviews.get(id);
+      preview.pending ||= readStickerPreview(preview.paths, async bytes => Buffer.from(await read.exports.decodeStickerPreview(Array.from(bytes))));
+      return preview.pending;
     },
     async contactProfile({ contactId }) {
       await requireLive();

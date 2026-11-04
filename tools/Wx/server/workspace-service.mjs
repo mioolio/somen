@@ -32,7 +32,10 @@ export function createWorkspaceService({ scan = async () => normalizeSnapshot(aw
     void monitor.recordEvent(event.type, event, scope).catch(() => {});
   } });
   const emoticons = createEmoticonService({ getBinding: () => binding, sendToken: input => send('text', input),
-    readStickers: async () => (await ensureRuntime()).stickers() });
+    readStickers: scope => exclusive(async () => {
+      if (scope.pid !== binding?.pid || scope.startedAt !== binding?.startedAt || scope.accountId !== binding?.accountId) throw noSend('工作微信已变化。');
+      return (await ensureRuntime()).stickers();
+    }) });
   const exclusive = operation => { const result = queue.then(operation); queue = result.catch(() => {}); return result; };
   const noSend = (message, code = 'WORKSPACE_NOT_READY') => Object.assign(new Error(message), { code, statusCode: 409, outcome: 'not-sent' });
   function requireActive(state = monitor.getState()) {
@@ -155,6 +158,7 @@ export function createWorkspaceService({ scan = async () => normalizeSnapshot(aw
       try {
         await active(); entered = true;
         const result = await operation({ runtime: current, binding: { ...binding } });
+        if (input.kind === 'emojiAdd') emoticons.invalidate();
         const status = result.status === 'submitted' ? 'submitted'
           : result.status === 'failed' && result.nativeEntryCalled === false ? 'failed' : 'unknown';
         if (status === 'unknown') blocked = true;
@@ -224,7 +228,7 @@ export function createWorkspaceService({ scan = async () => normalizeSnapshot(aw
     sendText: input => exclusive(() => send('text', input)),
     sendImage: input => exclusive(() => send('image', input)),
     sendSticker: input => exclusive(() => send('sticker', input)),
-    listEmoticons: query => exclusive(() => emoticons.list(query)),
+    listEmoticons: (query, options) => emoticons.list(query, options),
     sendEmoticon: input => exclusive(() => emoticons.send(input)),
     restore: () => exclusive(async () => {
       const state = await monitor.restore();

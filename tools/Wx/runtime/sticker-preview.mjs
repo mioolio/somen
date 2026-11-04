@@ -1,0 +1,24 @@
+import { readFile } from 'node:fs/promises';
+import { renderWxgfPreview } from './wxgf-preview.mjs';
+
+/** Boundary: read existing native-issued sticker cache candidates; no downloads,
+ * writes or HTTP paths. Only raster image bytes leave the private runtime. */
+export async function readStickerPreview(paths, decode = async bytes => bytes) {
+  for (const path of paths) {
+    try {
+      let bytes = await readFile(path);
+      if (!imageType(bytes) && bytes.toString('ascii', 0, 4) !== 'wxgf') bytes = await decode(bytes);
+      if (bytes.toString('ascii', 0, 4) === 'wxgf') bytes = await renderWxgfPreview(bytes);
+      const mimeType = imageType(bytes);
+      if (mimeType) return { mimeType, base64: bytes.toString('base64') };
+    } catch (error) { if (!['ENOENT', 'ENOTDIR'].includes(error.code)) throw unavailable(); }
+  }
+  throw unavailable();
+}
+function imageType(bytes) {
+  return bytes.subarray(0, 8).toString('hex') === '89504e470d0a1a0a' ? 'image/png'
+        : ['GIF87a', 'GIF89a'].includes(bytes.toString('ascii', 0, 6)) ? 'image/gif'
+        : bytes[0] === 255 && bytes[1] === 216 && bytes[2] === 255 ? 'image/jpeg'
+        : bytes.toString('ascii', 0, 4) === 'RIFF' && bytes.toString('ascii', 8, 12) === 'WEBP' ? 'image/webp' : null;
+}
+function unavailable() { return Object.assign(new Error('本地表情预览暂不可用。'), { code: 'STICKER_PREVIEW_UNAVAILABLE', statusCode: 404 }); }

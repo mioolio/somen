@@ -4,9 +4,10 @@
 
 | 方法 | 路径 | 参数 |
 | --- | --- | --- |
-| GET | `/contacts` | 读取个人联系人缓存，返回 `items` 与 `complete` |
-| GET | `/contacts/profile` | 查询参数 `contactId`，来自联系人 `id` |
-| GET | `/emoticons` | 可选查询参数 `query`，内置表情及当前收藏目录 |
+| GET | `/contacts` | 返回 `items` 与 `complete`；`refresh=1` 重新读取 |
+| GET | `/contacts/profile` | 查询参数 `contactId`；默认读已保存资料，`refresh=1` 重新读取 |
+| GET | `/emoticons` | 可选查询参数 `query`；默认复用目录，`refresh=1` 重新读取 |
+| GET | `/emoticons/preview` | 查询参数 `id`，来自目录的收藏表情 ID；返回真实图片 |
 | GET | `/emoticons/received` | 查询参数 `contactId`、`limit`（默认 50） |
 | POST | `/emoticons/add` | `{requestId,contactId,sourceId}`，sourceId 来自收到表情列表 |
 | POST | `/send/sticker` | `{requestId,emoticonId}`，只发送给工作页绑定的联系人 |
@@ -24,4 +25,4 @@
 
 采集读取指定作者的客户端本地页并调用原生网络页；保留 `localItemCount/nativeItemCount/nativeStatus`。当前实测本地 10 条、网络 0 条、状态 0/-2，不宣称已抓取客户端不可见的完整历史。资料、快照、媒体与账本只保存在 `.local/`，默认日志不含账号、联系人 ID 或正文。
 
-页面分别为 `/wechat/contacts`、`/wechat/emoticons`、`/wechat/moments`，每页独立注册路由。表情添加先走微信原生资源准备，文件就绪后才进入添加；未准备完成或超时不会在后台继续添加。点赞、评论只按明确请求执行，不做批量或自动互动。
+页面分别为 `/wechat/contacts`、`/wechat/emoticons`、`/wechat/moments`，每页独立注册路由。打开页面默认复用已保存数据，收到的表情通过“读取表情”按钮加载。收藏图片可点击放大，发送使用独立按钮。表情添加先走微信原生资源准备，文件就绪后才进入添加；未准备完成或超时不会在后台继续添加。点赞、评论只按明确请求执行，不做批量或自动互动。
