@@ -1,0 +1,29 @@
+{
+  "boundary": "Data-only exact-binary current-account identity profile. No execution or messaging capability.",
+  "schemaVersion": 1,
+  "reader": "current-manager-msvc-string-v1",
+  "moduleName": "Weixin.dll",
+  "version": "4.2.0.13",
+  "architecture": "x64",
+  "dllSha256": "afe3d02c58bada3c35009c0cd58ee1f57b2a00fe53237d0dce649107fddb9a20",
+  "managerPointerRva": "0xbd0fdf0",
+  "managerVtableRva": "0x9057b98",
+  "ownerVtableRva": "0x90d7fe8",
+  "getterRva": "0x469a0",
+  "getterSlotOffset": "0x60",
+  "ownerOffset": "0x68",
+  "controlOffset": "0x70",
+  "selfOffset": "0x48",
+  "strongCountOffset": "0x8",
+  "codeChecks": [
+    {
+      "rva": "0x47220",
+      "bytes": "56 48 83 ec 40 48 89 ce 48 8b 05 d1 8d 44 0b 48 31 e0 48 89 44 24 38 48 8b 0d b2 8b cc 0b 48 8b 01 48 8d 54 24 20 ff 50 60"
+    },
+    {
+      "rva": "0x469a0",
+      "bytes": "48 89 d0 48 8b 51 70 48 85 d2 74 14 f0 ff 42 08 48 8b 51 70 48 8b 49 68 48 89 08 48 89 50 08 c3 31 d2 48 8b 49 68 48 89 08 48 89 50 08 c3"
+    }
+  ],
+  "research": "2026-11-04: exact unique shared_ptr getter bytes; current-owner entry uniquely matched with RIP displacements excluded, then its new manager global derived. Manager vtable slot/COL, owner factory-to-manager assignment, owner constructor/vtable/COL and username getter at +0x48 independently checked against this DLL. Existing CurrentAccount/ProcessMemory reader returned verified current-account evidence for the unique main process after exact creation-time, file version/hash, code bytes, types, ownership and stable double-read checks. No account value was output or stored."
+}

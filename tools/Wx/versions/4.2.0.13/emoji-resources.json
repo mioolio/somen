@@ -1,0 +1,30 @@
+{
+  "boundary": "Data-only locations independently checked in the exact installed DLL; no copied images or account data.",
+  "schemaVersion": 1,
+  "version": "4.2.0.13",
+  "reader": "qt-rcc-v3-builtin-emoji-v1",
+  "dllSha256": "afe3d02c58bada3c35009c0cd58ee1f57b2a00fe53237d0dce649107fddb9a20",
+  "rcc": {
+    "version": 3,
+    "treeRva": "0x87ff080",
+    "nodeCount": 154,
+    "nameRva": "0x87fdb30",
+    "nameBytes": 5450,
+    "dataRva": "0x86f1460",
+    "dataBytes": 1099472,
+    "expectedFileCount": 152
+  },
+  "legacy": {
+    "count": 105,
+    "tokenPointersRva": "0x9879e80",
+    "chinesePointersRva": "0x987bd80",
+    "englishPointersRva": "0x987c0d0",
+    "imagePattern": "expression_{index}.png",
+    "imageIndexBase": 1
+  },
+  "panelResource": "emoji/emojipanel-config.xml",
+  "newEmojiResource": "emoji/newemoji-config.xml",
+  "expectedPanelCount": 109,
+  "expectedNewEmojiCount": 45,
+  "research": "The initializer at RVA 0x116e/0x1175/0x117c independently loads the RCC tree/name/data addresses; the paired unregister path specifies RCC version 3. RVA 0x3e479f7 reads the 105-entry token table by index, and RVA 0x3e47a76 supplies index+1 to the expression_%1.png formatter. Chinese and English arrays each contain 105 aligned names."
+}

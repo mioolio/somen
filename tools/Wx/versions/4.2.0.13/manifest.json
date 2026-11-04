@@ -1,0 +1,10 @@
+{
+  "schemaVersion": 1,
+  "version": "4.2.0.13",
+  "architecture": "x64",
+  "dllSha256": "afe3d02c58bada3c35009c0cd58ee1f57b2a00fe53237d0dce649107fddb9a20",
+  "agents": {},
+  "nativeValidation": { "contacts": false, "text": false, "image": false },
+  "capabilities": { "contacts": false, "text": false, "image": false, "sticker": false, "emojiSearch": false, "emojiAdd": false },
+  "staticAbiVerified": { "contacts": false, "text": false, "image": false }
+}
