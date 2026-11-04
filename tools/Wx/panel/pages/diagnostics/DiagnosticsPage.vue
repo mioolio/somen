@@ -27,6 +27,13 @@ const labels = {
   'send.completed': '发送结果',
   'send.failed': '发送失败',
   'native.ready': '原生模块就绪',
+  'native.agent-loaded': '原生脚本已加载',
+  'native.action-start': '原生操作开始',
+  'native.action-result': '原生操作结果',
+  'native.action-error': '原生操作异常',
+  'action.started': '开始操作',
+  'action.completed': '操作结果',
+  'action.failed': '操作失败',
   'native.operation-start': '原生操作开始',
   'native.operation-failed': '原生操作失败',
   'native.sticker-phase': '表情包发送记录',
@@ -55,6 +62,8 @@ const operations = { text: '文字', image: '图片', sticker: '表情包', send
 const statuses = { accepted: '已接受', submitted: '已提交', sent: '已发送', unknown: '结果未知', failed: '失败', started: '已开始', completed: '已完成',
   'operation-start': '操作开始', 'operation-failed': '操作失败', 'send-start': '开始发送', 'send-result': '发送结果', 'target-bound': '联系人已绑定', ready: '已就绪', 'contacts-read': '联系人已读取' };
 const phases = { 'gui-queued': '等待界面线程', 'ui-submit': '提交表情包', 'ui-returned': '原生调用返回', 'batch-entry': '进入消息提交', 'batch-observe': '检查提交结果', 'batch-accepted': '客户端已接受', 'batch-unconfirmed': '提交结果未确认', 'send-sticker': '发送表情包' };
+Object.assign(operations, { contactProfile: '读取好友资料', receivedStickers: '读取收到表情', prepareReceivedSticker: '准备表情资源', addSticker: '添加表情', emojiAdd: '添加表情', moments: '采集朋友圈', momentsRead: '采集朋友圈', momentsLike: '朋友圈点赞', momentsComment: '朋友圈评论', likeMoment: '朋友圈点赞', commentMoment: '朋友圈评论' });
+Object.assign(phases, { queued: '等待执行', 'account-check': '核对账号', service: '取得原生服务', 'resource-check': '检查表情资源', 'resource-prepare': '准备表情资源', 'resource-check-after': '核对表情资源', 'allocate-stage': '创建添加任务', 'source-location': '设置任务来源', stage: '准备添加', start: '启动添加', started: '添加已启动', job: '执行添加', result: '添加结果', 'result-account-check': '核对完成账号' });
 const operation = value => operations[value] || value;
 const status = value => statuses[value] || value;
 const phase = value => phases[value] || value;
@@ -87,6 +96,8 @@ onMounted(refresh);
               <div v-if="event.faultOffset"><dt>偏移</dt><dd><code>{{ event.faultOffset }}</code></dd></div>
               <div v-if="event.exitCode != null"><dt>退出码</dt><dd><code>{{ event.exitCode }}</code></dd></div>
               <div v-if="event.agent"><dt>原生脚本</dt><dd><code>{{ event.agent }}<template v-if="event.lineNumber">:{{ event.lineNumber }}<template v-if="event.columnNumber">:{{ event.columnNumber }}</template></template></code></dd></div>
+              <div v-if="event.agentSha256" class="wx-diagnostics-wide"><dt>脚本散列</dt><dd><code>{{ event.agentSha256 }}</code></dd></div>
+              <div v-if="event.nativeCode != null"><dt>原生码</dt><dd><code>{{ event.nativeCode }}</code></dd></div>
               <div v-if="event.operation || event.kind"><dt>操作</dt><dd>{{ operation(event.operation || event.kind) }}</dd></div>
               <div v-if="event.status"><dt>结果</dt><dd>{{ status(event.status) }}</dd></div>
               <div v-if="event.phase"><dt>阶段</dt><dd>{{ phase(event.phase) }}</dd></div>

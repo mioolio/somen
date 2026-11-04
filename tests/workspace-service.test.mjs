@@ -54,6 +54,19 @@ test('a repeated request id cannot submit native text twice or change its conten
   assert.equal(calls.sent.length, 1);
 });
 
+test('a repeated native feature action reserves once and never repeats the operation', async t => {
+  const { service, runtime } = await fixture(t);
+  runtime.bindTarget = async () => ({ bound: true, capabilities: { emojiAdd: true } });
+  runtime.status = async () => ({ capabilities: { emojiAdd: true } });
+  await service.select(identity); await service.readContacts();
+  const input = { requestId: 'fixture-add-once', kind: 'emojiAdd', contactId: 'fixture_alice', payload: 'fixture-source' };
+  let called = 0;
+  const operation = async () => { called++; return { status: 'submitted', nativeEntryCalled: true }; };
+  assert.equal((await service.nativeAction(input, operation)).status, 'submitted');
+  assert.equal((await service.nativeAction(input, operation)).status, 'submitted');
+  assert.equal(called, 1);
+});
+
 test('each new send performs one fresh identity check immediately before native submission', async t => {
   const { service, calls, instance } = await fixture(t);
   await service.select(identity); await service.readContacts();

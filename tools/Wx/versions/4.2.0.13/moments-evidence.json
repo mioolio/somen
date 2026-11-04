@@ -1,0 +1,337 @@
+{
+  "version": "4.2.0.13",
+  "dllSha256": "afe3d02c58bada3c35009c0cd58ee1f57b2a00fe53237d0dce649107fddb9a20",
+  "staticAbiVerified": {
+    "collect": true,
+    "like": true,
+    "comment": true
+  },
+  "nativeValidation": {
+    "collect": true,
+    "like": true,
+    "comment": true
+  },
+  "functions": [
+    {
+      "name": "current-account SnsService getter",
+      "rva": "0x10b2810",
+      "endRva": "0x10b292d",
+      "size": 285,
+      "sha256": "ab9cb2a6b10b51cae686b5ad0c8324a11bcd0e2d3f41b93e299dea431cc52ef6"
+    },
+    {
+      "name": "explicit-username album page",
+      "rva": "0x311be30",
+      "endRva": "0x311e26e",
+      "size": 9278,
+      "sha256": "11b4c487ff7f5e7b669c976203c9dcdb6a630c0112ec23465db849514e31f97a"
+    },
+    {
+      "name": "local SnsDataItem by post ID",
+      "rva": "0x310e5a0",
+      "endRva": "0x310e915",
+      "size": 885,
+      "sha256": "094317b4d63cfbf0d999e01140e117fa93059bfb13fce3254331d1d9eaaf616d"
+    },
+    {
+      "name": "SnsObject to SnsDataItem",
+      "rva": "0x4475970",
+      "endRva": "0x44771e4",
+      "size": 6260,
+      "sha256": "61edda921bf95f3d69cee6d6337ad38149d1cbada60fdefba84663761334d007"
+    },
+    {
+      "name": "XML semantic fields to SnsDataItem",
+      "rva": "0x447c680",
+      "endRva": "0x447e2e7",
+      "size": 7271,
+      "sha256": "fff4ad91d83541e5a4c3bc952c128e383173d27e9ed94a7a2f950b847418a52f"
+    },
+    {
+      "name": "album result construction",
+      "rva": "0x311b760",
+      "endRva": "0x311b82a",
+      "size": 202,
+      "sha256": "58202ffa3c3a1473b1634af7a48c6d6fc92ad729a1ba0f96f5d9ebae13334e0f"
+    },
+    {
+      "name": "album shared data copy",
+      "rva": "0x314cc70",
+      "endRva": "0x314d0ee",
+      "size": 1150,
+      "sha256": "d335ac5df7acd0d240392d165d78090ab4695469bbb44c440890e4244ef028b1"
+    },
+    {
+      "name": "native like action",
+      "rva": "0x3132f60",
+      "endRva": "0x3133549",
+      "size": 1513,
+      "sha256": "3765ad0820a67d745a1f2856c7edaeba055aefadd12bd13c2bd2baefd57de886"
+    },
+    {
+      "name": "native comment action",
+      "rva": "0x3134930",
+      "endRva": "0x3135752",
+      "size": 3618,
+      "sha256": "95ec0dacb17f8204a29ee7ce9b9ca6ccba491985a0fb59c10e66ab28fec54e26"
+    },
+    {
+      "name": "explicit-author local album page",
+      "rva": "0x31082f0",
+      "endRva": "0x31084a2",
+      "size": 434,
+      "sha256": "d207db5ee2c8213f66256e7ab2b936ddedc970a6bf2f6e1c7c4191f21a1bf7ea"
+    },
+    {
+      "name": "consume local shared-item vector into page",
+      "rva": "0x311b3f0",
+      "endRva": "0x311b714",
+      "size": 804,
+      "sha256": "72a6405114b17e6eeaba461873c9ebd5669cf028efa97ffac7dbbe9ed4cf91e8"
+    },
+    {
+      "name": "destroy native page and owned vectors",
+      "rva": "0x311b890",
+      "endRva": "0x311bb0d",
+      "size": 637,
+      "sha256": "a5afc8d82a892bce5ceb7ed8775b408e2a5505ed5ddaab654213c79b6566aa40"
+    },
+    {
+      "name": "SnsMediaItem XML fields",
+      "rva": "0x4458440",
+      "endRva": "0x4459fda",
+      "size": 7066,
+      "sha256": "ef64f8761a97b5b001c8875227013df6a2943d184f6fe4b52139e9122467a325"
+    },
+    {
+      "name": "URL text parser",
+      "rva": "0x44507f0",
+      "endRva": "0x4450b0e",
+      "size": 798,
+      "sha256": "b3109127f088c0e2a0dda1a2d573fe4feb453e0eff00db2ef33ea53cc4d06f51"
+    },
+    {
+      "name": "SnsCommentInfo to shared social item",
+      "rva": "0x4453a00",
+      "endRva": "0x44540c4",
+      "size": 1732,
+      "sha256": "0b4938db8a8b900d2de2bffb43523d330a30a4a3cf09b00b1f86a66a54dceb2c"
+    },
+    {
+      "name": "like/comment vector and count dispatch",
+      "rva": "0x4482f80",
+      "endRva": "0x44830bd",
+      "size": 317,
+      "sha256": "0667e5025aeecc3cad8ba43629d0406fddaade59793051464203cced8320ba33"
+    },
+    {
+      "name": "native social item construction",
+      "rva": "0x58b4db0",
+      "endRva": "0x58b52e6",
+      "size": 1334,
+      "sha256": "b6ad8178c69dadcb4828db91c5a6f53099a52057399b38012edc8090d03dd18e"
+    },
+    {
+      "name": "action text to social item",
+      "rva": "0x58b4cc0",
+      "endRva": "0x58b4d74",
+      "size": 180,
+      "sha256": "a4e5d8050d77ff07af9f1e68d20dddb5335d1942dc27f2b0803f3714da6b325d"
+    }
+  ],
+  "readCallChain": [
+    "contacts.queue/currentTask",
+    "verifyAccount",
+    "47220 account owner",
+    "384e40 account registry",
+    "10b2810 SnsService",
+    "311be30 explicit username album"
+  ],
+  "albumArguments": {
+    "rcx": "SnsService*",
+    "rdx": "0x38-byte native result out",
+    "r8": "uint64 cursor, 0 for first page",
+    "r9": "uint64 second range limit, 0 in first-page UI",
+    "stack5": "const std::string& username"
+  },
+  "result": {
+    "errorType": "int32 +0",
+    "errorCode": "int32 +4",
+    "errorText": "std::string +8; destroyed via 2010",
+    "page": "shared pair +0x28; destroyed via 2060",
+    "items": "page object vector<shared_ptr<SnsDataItem>> +0, stride 16",
+    "businessStatus": "when errorType=0, preserve code/text and process page as native 311c1c0 / UI 44277cb do"
+  },
+  "postFields": {
+    "postId": {
+      "offset": "0x0",
+      "type": "uint64",
+      "evidence": "4475970 copies SnsObject+8; 447c680 parses XML id into +0"
+    },
+    "author": {
+      "offset": "0x190",
+      "type": "std::string",
+      "evidence": "447c7f7 literal username; result stored at +190",
+      "fallbackOffset": "0x8; copies SnsObject+0x18 string, semantic independently less certain than XML username +0x190"
+    },
+    "createdAt": {
+      "offset": "0x1b4",
+      "type": "uint32 Unix seconds",
+      "evidence": "447c8f1 literal createTime; 447c91b stores converted uint32"
+    },
+    "text": {
+      "offset": "0x1b8",
+      "type": "std::string",
+      "evidence": "447c925 literal contentDesc; 447c957 destination +1b8"
+    },
+    "interactionSupported": {
+      "offset": "0x380",
+      "type": "native pointer is null -> supported ordinary route",
+      "evidence": "4481b50 extension predicate; ordinary UI branches 4169600 / 416b410"
+    },
+    "media": {
+      "path": "SnsDataItem+300 -> ContentObject+118 vector<shared pair>",
+      "fields": {
+        "nativeType": "+28 uint32, XML type literal at445848a",
+        "title": "+30 std::string, title literal at44593a5",
+        "url": "+a8 URL object pointer -> +0 std::string; url literal at44584bc and44507f0 parser",
+        "width": "+178 uint32, width literal at44598bb",
+        "height": "+17c uint32, height literal at44598e1"
+      },
+      "notRead": [
+        "URL key/enc fields",
+        "media decryption data"
+      ],
+      "kind": "native image/video enum has not been independently proven; preserve nativeType only"
+    },
+    "likes": {
+      "count": "+48 uint32",
+      "items": "+50 vector<shared pair>",
+      "evidence": "4482f80 dispatch kind1/7 to vector50 and increment48"
+    },
+    "comments": {
+      "count": "+68 uint32",
+      "items": "+70 vector<shared pair>",
+      "evidence": "4482f80 dispatch kind2/8 to vector70 and increment68"
+    }
+  },
+  "limits": [
+    "fresh network page remains unverified: transport0/business-2 returned no network items; meaning of -2 is unknown",
+    "image/video kind enum is unknown; only nativeType is returned",
+    "hasMore native flag semantics are unknown; the observed next page returned no items and no next cursor",
+    "interaction adaptation covers ordinary posts with item+0x380 null; the separate extension route is not adapted"
+  ],
+  "nativeReadAttempt": {
+    "status": "authorized exact-author native collection succeeded",
+    "posts": 10,
+    "mediaItems": 28,
+    "localItemCount": 10,
+    "nativeItemCount": 0,
+    "transportType": 0,
+    "businessCode": -2,
+    "messageEmpty": true,
+    "nextPagePosts": 0,
+    "nextPageHasNextCursor": false,
+    "processSurvived": true,
+    "collectionWriteOperations": 0,
+    "freshNetworkPageVerified": false
+  },
+  "actions": {
+    "like": {
+      "rva": "0x3132f60",
+      "arguments": [
+        "SnsService*",
+        "SnsDataItem shared pair by value",
+        "std::string* error out"
+      ],
+      "uiCaller": "0x4169600",
+      "actionType": 1
+    },
+    "comment": {
+      "rva": "0x3134930",
+      "arguments": [
+        "SnsService*",
+        "SnsDataItem shared pair by value",
+        "const SNSCommentContentInfo& (0x50 bytes)",
+        "reply shared pair by value",
+        "std::string* error out"
+      ],
+      "content": {
+        "text": "std::string +0",
+        "media": "empty vector +0x20",
+        "emoticons": "empty vector +0x38"
+      },
+      "uiCaller": "0x416b410",
+      "actionType": 2
+    },
+    "scope": "Node/server verifies the account-isolated collected snapshot; native fragment requires a known contact and fresh getter 310e5a0 proves postId and exact author, without process-local post-list gating",
+    "ordinaryOnly": "item+0x380 must be null; native UI has a separate path otherwise",
+    "ownership": "fresh post shared owner and empty reply owner are consumed by native method; no second release",
+    "receipt": "native bool true -> submitted/nativeAccepted true; false or exception after call -> unknown and block, never retry",
+    "independentReview": "architecture agent independently checked call ABI, 80-byte content layout and consumed owners without a native write"
+  },
+  "runtimeStringLayout": "request-owned result string header is read directly (Frida cloak); native heap string data remains checked",
+  "runtimeVectorLayout": "NativePointer difference uses toUInt32 with end.equals(begin.add(bytes)); readU64().toNumber is used only on scalar string lengths",
+  "localAlbum": {
+    "rva": "0x31082f0",
+    "uiCall": "0x415818f",
+    "arguments": [
+      "SnsService*",
+      "vector<shared_ptr<SnsDataItem>>* out",
+      "uint32 count=10",
+      "uint64 cursor=0 for first page",
+      "const std::string& username",
+      "uint32 flags=4"
+    ],
+    "ownership": "311b3f0 copies and consumes the returned vector; 311b890 releases the initialized 0x210 page",
+    "merge": "network and local native items only; deduplicate postId, explicit author only",
+    "counts": [
+      "nativeItemCount is remote vector count before author filtering",
+      "localItemCount is local vector count before author filtering"
+    ]
+  },
+  "fridaBooleanAbi": {
+    "boolType": "ffi_type_schar, an integer FFI type",
+    "input": "numeric 0/1; JavaScript false fails integer argument marshalling before the target call",
+    "output": "Boolean(native return) makes nativeAccepted a JSON Boolean",
+    "sources": [
+      "https://github.com/frida/frida-gum/blob/main/bindings/gumjs/gumffi.c#L93",
+      "https://github.com/frida/frida-gum/blob/main/bindings/gumjs/gumquickcore.c#L6077",
+      "https://github.com/frida/frida-gum/blob/main/bindings/gumjs/gumquickvalue.c#L880"
+    ],
+    "validation": "the 311b3f0 attempt supplied JS false and was wrapped as E_NATIVE_CALL_UNKNOWN; this is not evidence of an access violation"
+  },
+  "socialFields": {
+    "author": "+10 std::string; 58b4f52 global username -> DTO+10",
+    "authorName": "+30 std::string; 58b4ffd/58b50d9 contact display-name result -> DTO+30",
+    "text": "+50 std::string; 58b4cc0 copies stage text+38 into DTO+50; 4453a00 copies native SnsCommentInfo+20",
+    "createdAt": "+78 uint32; native SnsCommentInfo+28 and action timestamp+8c copied by58b5153",
+    "type": "+74 uint32; native SnsCommentInfo+1c; 4482f80 dispatch"
+  },
+  "nativeInteractionValidation": {
+    "explicitUserAuthorization": true,
+    "like": {
+      "nativeWrites": 1,
+      "status": "submitted",
+      "samePostHttpReadbackLikedBySelf": true
+    },
+    "comment": {
+      "nativeWrites": 1,
+      "status": "submitted",
+      "samePostHttpReadbackExactOwnComment": true
+    },
+    "httpIdempotence": {
+      "likeSameRequestId": {
+        "cached": true,
+        "status": "submitted"
+      },
+      "commentSameRequestId": {
+        "cached": true,
+        "status": "submitted"
+      },
+      "additionalNativeWrites": 0
+    },
+    "processSurvived": true,
+    "privacy": "Real author, post ID, request IDs, content, target date and snapshots remain outside Git."
+  }
+}

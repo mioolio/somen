@@ -1,0 +1,64 @@
+{
+  "boundary": "Independent installed-DLL static mapping; no runtime native call performed by this script.",
+  "version": "4.2.0.13",
+  "dllSha256": "afe3d02c58bada3c35009c0cd58ee1f57b2a00fe53237d0dce649107fddb9a20",
+  "functions": [
+    {
+      "referenceRva": "0x56cfe40",
+      "rva": "0x56e5830",
+      "size": 4381,
+      "score": 1,
+      "sha256": "9337c10479f58ee05f73a359d1f1da37886946972cea44343e8db8c95da497a5",
+      "prefix": "55 41 57 41 56 41 55 41 54 56 57 53 48 81 ec 58 03 00 00 48 8d ac 24 80 00 00 00 0f 29 bd c0 02",
+      "normalizedEqual": true
+    },
+    {
+      "referenceRva": "0x56d1600",
+      "rva": "0x56e6ff0",
+      "size": 253,
+      "score": 1,
+      "sha256": "fddc9188fe4d45a38e1e8e291b420d408be9bb494419d0431abf41d168e8dacb",
+      "prefix": "56 57 53 48 83 ec 20 48 89 ce 48 8b 79 50 48 85 ff 74 59 48 8b 5e 58 48 39 df 74 1c 0f 1f 40 00",
+      "normalizedEqual": true
+    },
+    {
+      "referenceRva": "0x56d1810",
+      "rva": "0x56e7200",
+      "size": 302,
+      "score": 1,
+      "sha256": "e21a10a5b93b514b2b74a77a160b343181fe9a9826583b42e86c556dcb042426",
+      "prefix": "56 48 83 ec 20 48 89 ce 80 b9 b8 00 00 00 01 75 45 48 8b 86 b0 00 00 00 48 83 f8 10 72 38 48 8b",
+      "normalizedEqual": true
+    },
+    {
+      "referenceRva": "0x56d1940",
+      "rva": "0x56e7330",
+      "size": 324,
+      "score": 1,
+      "sha256": "83a9c6c6c15fc2006ef28553bbc5c8ede96db38d9e21c61f435660ae9fd351a7",
+      "prefix": "56 57 53 48 83 ec 20 48 89 ce 48 8b 79 78 48 85 ff 74 5c 48 8b 9e 80 00 00 00 48 39 df 74 19 90",
+      "normalizedEqual": true
+    }
+  ],
+  "layouts": {
+    "resultSize": "0x68",
+    "groupStride": "0x90",
+    "messageDtoStride": "0xc0",
+    "messageXml": "0x98",
+    "messageXmlPresence": "0xb8",
+    "typedInputSize": "0x60",
+    "inputLimit": "0x48",
+    "inputIncludeXml": "0x54",
+    "nativeRecordMessageStride": "0x2e8"
+  },
+  "ownership": "list_messages consumes the intrusive callback owner; copy DTO values before callback returns. Callback code remains resident through client exit. Native RecordMessage values are destroyed by the query and are not retained as pointers.",
+  "validation": {
+    "date": "2026-11-05",
+    "rpcVerified": true,
+    "receivedItems": 4,
+    "retainedNativeSources": 4,
+    "captureErrors": 0,
+    "messagesSent": 0,
+    "rawXmlExposed": false
+  }
+}

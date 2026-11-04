@@ -7,7 +7,7 @@ export function runWorkerHost({ sessionFactory }) {
   let runtime;
   let sequence = Promise.resolve();
   let unsafeFailure = false, initializing = false, retainingFailedInitialization = false;
-  const methods = new Set(['contacts', 'stickers', 'bindTarget', 'sendText', 'sendImage', 'sendSticker', 'status', 'dispose']);
+  const methods = new Set(['contacts', 'contactProfile', 'moments', 'likeMoment', 'commentMoment', 'stickers', 'receivedStickers', 'prepareReceivedSticker', 'addSticker', 'bindTarget', 'sendText', 'sendImage', 'sendSticker', 'status', 'dispose']);
   // Deliberately referenced. Never unref this handle while native ownership exists.
   const lifetime = setInterval(() => {}, 30_000);
   const emit = message => {
@@ -48,7 +48,8 @@ export function runWorkerHost({ sessionFactory }) {
         emit({ id: message.id, result });
         if (message.method === 'dispose' && result.disposed) setTimeout(() => exitSafe(0), 50);
       } catch (error) {
-        emit({ id: message.id, error: { code: error?.code || 'NATIVE_OPERATION_FAILED', message: error?.message || '微信操作未完成。' } });
+        emit({ id: message.id, error: { code: error?.code || 'NATIVE_OPERATION_FAILED', message: error?.message || '微信操作未完成。',
+          ...(error?.outcome === 'not-sent' ? { outcome: 'not-sent' } : {}) } });
         if (message.method === 'init' && error.safeToExit === false) retainingFailedInitialization = true;
         if (message.method === 'init' && !runtime && error.safeToExit !== false) setTimeout(() => exitSafe(1), 50);
       }

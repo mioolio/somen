@@ -1,4 +1,4 @@
-import { randomUUID } from 'node:crypto';
+import { randomUUID, createHash } from 'node:crypto';
 import { requireBinding } from './binding-proof.mjs';
 import { agentBundle, versionDefinition } from './agent-sources.mjs';
 import { createImageSender } from './image-send-operation.mjs';
@@ -29,10 +29,12 @@ export async function openNativeSession({ binding: requested, onEvent = () => {}
   try {
   let detached = false, blocked = false, quiesced = false, recipient = null, contactsSnapshot;
   const generation = randomUUID();
-  const scripts = new Map();
-  const stickerIds = new Map(), stickerKeys = new Map();
+  const scripts = new Map(), sourceLocations = new Map();
+  const stickerIds = new Map(), stickerKeys = new Map(), stickerSources = new Map(), stickerSourceIds = new Map();
   const sendingCapabilities = () => ({ text: Boolean(recipient) && allowed('text'), image: Boolean(recipient) && allowed('image'),
-    sticker: Boolean(recipient) && allowed('sticker'), emojiSearch: false, emojiAdd: false });
+    sticker: Boolean(recipient) && allowed('sticker'), emojiSearch: false, emojiAdd: allowed('emojiAdd'),
+    contactProfile: allowed('contactProfile'), receivedStickers: allowed('receivedStickers'), momentsRead: allowed('momentsRead'),
+    momentsLike: allowed('momentsLike'), momentsComment: allowed('momentsComment') });
   session.detached.connect((reason, crash) => {
     targetLifetime.observeDetached(String(reason));
     detached = true; blocked = true;
@@ -42,6 +44,7 @@ export async function openNativeSession({ binding: requested, onEvent = () => {}
     if (scripts.has(kind)) return scripts.get(kind);
     if (detached) throw new Error('工作微信已断开。');
     const bundle = await agentBundle(kind, binding.version);
+    sourceLocations.set(kind, bundle.locations);
     const script = await session.createScript(bundle.source, { name: `somen-${kind}` });
     owner.scripts.add(script);
     script.message.connect(message => {
@@ -60,6 +63,7 @@ export async function openNativeSession({ binding: requested, onEvent = () => {}
     });
     scripts.set(kind, script);
     await script.load();
+    onEvent({ type: 'native.agent-loaded', agent: kind, agentSha256: createHash('sha256').update(bundle.source).digest('hex') });
     return script;
   }
   async function requireLive() {
@@ -109,6 +113,25 @@ export async function openNativeSession({ binding: requested, onEvent = () => {}
     // send() repeats account/target checks; the agent repeats active-work checks.
     submit: input => send('sendImage', input, { idleChecked: true }),
   });
+  async function action(method, kind, input) {
+    if (!allowed(kind)) throw Object.assign(new Error('当前版本尚未验证此操作。'), { code: 'NATIVE_ACTION_UNVERIFIED', outcome: 'not-sent' });
+    await requireLive();
+    if (!contactsSnapshot?.some(row => row.id === input.contactId)) throw Object.assign(new Error('请先读取并选择好友。'), { code: 'CONTACT_REQUIRED', outcome: 'not-sent' });
+    if (!await waitIdle()) throw Object.assign(new Error('微信仍在处理上一项操作。'), { code: 'NATIVE_BUSY', outcome: 'not-sent' });
+    onEvent({ type: 'native.action-start', kind });
+    try {
+      const result = await read.exports[method](input);
+      if (result.status === 'unknown') blocked = true;
+      const line = result.stackLines?.[0], location = sourceLocations.get('contacts')?.find(file => line >= file.firstLine && line <= file.lastLine);
+      onEvent({ type: 'native.action-result', kind, status: result.status, nativeCode: result.nativeCode, phase: result.phase,
+        code: result.errorClass?.replaceAll(' ', '_') || result.finishReason,
+        ...(line ? { agent: location?.file || 'contacts', lineNumber: location ? line - location.firstLine + 1 : line } : {}) });
+      return result;
+    } catch (error) {
+      blocked = true; onEvent({ type: 'native.action-error', kind });
+      throw error;
+    }
+  }
   return {
     async contacts() {
       await requireLive();
@@ -120,18 +143,63 @@ export async function openNativeSession({ binding: requested, onEvent = () => {}
       }
       contactsSnapshot = result.contacts.map(row => ({ id: row.username, displayName: row.displayName, nickname: row.nickname, remark: row.remark, alias: row.alias, type: row.type }));
       onEvent({ type: 'native.contacts-read', count: contactsSnapshot.length });
-      return { contacts: contactsSnapshot, complete: false, source: 'loaded-contact-cache', scannedAt: new Date().toISOString() };
+      return { contacts: contactsSnapshot, complete: false, source: 'loaded-contact-cache', scannedAt: new Date().toISOString(), capabilities: sendingCapabilities() };
     },
     async stickers() {
       await requireLive();
       if (definition.capabilities?.stickerCatalog !== true) return { items: [] };
       const result = await read.exports.stickers();
-      return { items: result.items.map(({ key, title, kind, groupId, defaultId }) => {
+      return { items: [...new Map(result.items.map(item => [item.key, item])).values()].map(({ key, title, kind, groupId, defaultId }) => {
         let id = stickerIds.get(key);
         if (!id) { id = `sticker:${randomUUID()}`; stickerIds.set(key, id); stickerKeys.set(id, key); }
         return { id, title, kind, groupId, ...(defaultId ? { defaultId } : {}) };
       }) };
     },
+    async contactProfile({ contactId }) {
+      await requireLive();
+      if (!allowed('contactProfile')) throw Object.assign(new Error('当前版本好友资料读取尚未验证。'), { code: 'NATIVE_READ_UNVERIFIED' });
+      if (!contactsSnapshot?.some(row => row.id === contactId)) throw Object.assign(new Error('请先读取并选择好友。'), { code: 'CONTACT_REQUIRED' });
+      return read.exports.contactProfile({ contactId });
+    },
+    async moments({ contactId, cursor = null }) {
+      await requireLive();
+      if (!allowed('momentsRead')) throw Object.assign(new Error('当前版本朋友圈读取尚未验证。'), { code: 'NATIVE_READ_UNVERIFIED' });
+      if (!contactsSnapshot?.some(row => row.id === contactId)) throw Object.assign(new Error('请先读取并选择好友。'), { code: 'CONTACT_REQUIRED' });
+      const result = await read.exports.moments({ contactId, cursor });
+      const social = rows => rows.map(row => ({ ...row, content: row.text, createdAt: new Date(row.createdAt * 1000).toISOString(),
+        authorName: row.authorName || contactsSnapshot.find(contact => contact.id === row.author)?.displayName || row.author }));
+      return { ...result, items: result.items.map(row => ({ ...row, createdAt: new Date(row.createdAt * 1000).toISOString(),
+        authorName: contactsSnapshot.find(contact => contact.id === row.author)?.displayName || row.author,
+        ...(row.likes ? { likes: social(row.likes), likedBySelf: row.likes.some(like => like.author === binding.accountId) } : {}),
+        ...(row.comments ? { comments: social(row.comments) } : {}) })) };
+    },
+    async receivedStickers({ contactId, limit = 50 }) {
+      await requireLive();
+      if (!allowed('receivedStickers')) throw Object.assign(new Error('当前版本收到表情读取尚未验证。'), { code: 'NATIVE_READ_UNVERIFIED' });
+      if (!contactsSnapshot?.some(row => row.id === contactId)) throw Object.assign(new Error('请先读取并选择联系人。'), { code: 'CONTACT_REQUIRED' });
+      const result = await read.exports.receivedStickers({ contactId, limit });
+      return { items: result.items.map(row => {
+        const key = `${contactId}:${row.serverId}`;
+        let sourceId = stickerSourceIds.get(key);
+        if (!sourceId) { sourceId = `received:${randomUUID()}`; stickerSourceIds.set(key, sourceId); }
+        stickerSources.set(sourceId, { ...row, contactId });
+        return { sourceId, title: '收到的表情', createdAt: new Date(Number(row.createTime) * 1000).toISOString(), hasNativeSource: row.hasNativeSource, alreadyAdded: row.alreadyAdded };
+      }), capture: result.capture ? { captured: result.capture.captured, records: result.capture.records, parsed: result.capture.parsed, errors: result.capture.errors } : undefined };
+    },
+    addSticker({ requestId, sourceId, contactId }) {
+      const source = stickerSources.get(sourceId);
+      if (!source || source.contactId !== contactId || !source.hasNativeSource) return Promise.resolve({ status: 'failed', nativeEntryCalled: false });
+      return action('addSticker', 'emojiAdd', { requestId, contactId, serverId: source.serverId });
+    },
+    async prepareReceivedSticker({ sourceId, contactId }) {
+      if (!allowValidation) throw Object.assign(new Error('资源单独验证仅供本机适配使用。'), { code: 'VALIDATION_REQUIRED', outcome: 'not-sent' });
+      await requireLive();
+      const source = stickerSources.get(sourceId);
+      if (!source || source.contactId !== contactId) throw Object.assign(new Error('请刷新收到的表情。'), { code: 'STICKER_SOURCE_EXPIRED', outcome: 'not-sent' });
+      return read.exports.prepareReceivedSticker({ contactId, serverId: source.serverId });
+    },
+    likeMoment: input => action('likeMoment', 'momentsLike', input),
+    commentMoment: input => action('commentMoment', 'momentsComment', input),
     async bindTarget(target) {
       await requireLive();
       if (recipient && (recipient.id !== target.id || recipient.displayName !== target.displayName)) throw new Error('本运行只允许绑定一个测试联系人。');

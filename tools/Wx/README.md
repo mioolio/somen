@@ -1,13 +1,13 @@
 # 微信桥接器
 
-**仅支持 WINDOWS**，提供本机微信识别、工作账号与受限发送。
+**仅支持 WINDOWS**，提供本机微信识别、工作账号、好友资料、表情及朋友圈操作。
 
 - 区分已确认客户端实例与底层辅助进程，支持多个独立主进程。
 - 显示账号 ID、主 PID、关联 PID、版本、窗口、程序路径及识别依据。
 - 手动刷新，按需开启每 15 秒自动刷新；页面不可见时暂停轮询。
 - 无法确认的进程与账号保留可见，提示版本、访问权限或账号尚未就绪。
 
-账号 ID 是微信内部账号标识（通常是 `wxid_...`），不等于昵称或用户自定义的微信号。本轮未读取昵称。
+账号 ID 是微信内部账号标识（通常是 `wxid_...`），不等于昵称或用户自定义的微信号。好友资料接口分别返回用户名、微信号、昵称、备注、地区、头像及真实添加日期。
 
 ## 支持范围
 
@@ -30,6 +30,10 @@ server/register.mjs           本插件 API 注册
 server/scan-service.mjs        请求合并、短期缓存、生命周期
 server/normalize-snapshot.mjs  实例归组与账号证据判定
 server/probe.mjs               Windows 子进程桥接、超时、取消
+server/contacts/              好友资料服务和 HTTP 注册
+server/stickers/              收到表情、资源准备、收藏与发送 API
+server/moments/               朋友圈采集、快照和显式互动 API
+server/feature-store.mjs       账号/进程寿命隔离的私有快照
 native/                       进程、只读账号和目录线索适配
 panel/register.js             本插件前端注册
 panel/pages/<page>/route.js    每个页面独立路由注册
@@ -45,11 +49,11 @@ panel/utils/                  只读格式化
 
 ## API
 
-平台选择器 `/wechat` 负责选择工作实例。工作页 `/wechat/workspace` 读取当前缓存联系人，并向用户授权的唯一普通联系人发送文字/图片。两个页面在各自目录的 `route.js` 注册，前端入口自动发现并汇总。桥接器目录名为 `Wx`，稳定 API 标识仍为 `wechat`。
+平台选择器 `/wechat` 负责选择工作实例。工作页 `/wechat/workspace` 读取联系人和发送；`/wechat/contacts`、`/wechat/emoticons`、`/wechat/moments` 分别提供资料、表情和朋友圈，`/wechat/diagnostics` 提供检测日志。每页在自己的目录注册 `route.js`，前端自动发现。接口及字段见[微信 API](../../docs/wechat-api.md)。
 
 原生接受不等于服务端确认，界面区分已提交与结果未知，不自动重发。`4.2.0.11`、`4.2.0.13` 内置表情目录按客户端真实资源解析，各 109 项，支持中文、英文和 token 本地搜索；不将普通 GIF 图片冒充 type 47 表情包。
 
-版本文件在 `versions/<version>/`，每个版本独立目录并记录验证范围。`monitor/`、`runtime/`、`emoticons/` 分别管理跟踪、原生生命周期和内置表情资源。系统崩溃事件、宿主异常与工作进程退出会写入 `.local/wechat/monitor*.jsonl`；工作账号绑定 PID、创建时间及已确认身份，不自动换号。
+版本文件在 `versions/<version>/`，每个版本独立目录并记录验证范围。4.2.0.13 已验证好友资料、收到表情、原生收藏添加、指定好友朋友圈读取和普通动态点赞/评论。当前朋友圈实测为客户端本地可见范围，网络状态如实保留；扩展动态与未确认媒体枚举不冒充已适配。系统崩溃事件、宿主异常与工作进程退出写入 `.local/wechat/monitor*.jsonl`；工作账号绑定 PID、创建时间及已确认身份，不自动换号。
 
 `GET /api/wechat/instances` 返回本次扫描时间、耗时、底层进程数、实例项数、已确认实例数、已识别数、实例数组和诊断。`instanceCount` 包含待确认项，`confirmedInstanceCount` 才是确认主进程数量。身份候选保留证据与 `verified` 标记，只有确认身份才能出现在 `account`。
 

@@ -1,0 +1,131 @@
+{
+  "boundary": "Exact-DLL offline field semantics and one authorized cached-contact RPM verification; contains no identities, field values, avatar URLs or pointers.",
+  "schemaVersion": 1,
+  "version": "4.2.0.13",
+  "dllSha256": "afe3d02c58bada3c35009c0cd58ee1f57b2a00fe53237d0dce649107fddb9a20",
+  "contactSize": "0x460",
+  "lookupRva": "0x10544e0",
+  "reflectionSchemaRva": "0xf73b00",
+  "fields": {
+    "username": {
+      "offset": "0x8",
+      "type": "MSVC UTF-8 string",
+      "schemaOffsetInstructionRva": "0xf73c28",
+      "nameRva": "0x9058318"
+    },
+    "alias": {
+      "offset": "0x28",
+      "type": "MSVC UTF-8 string",
+      "schemaOffsetInstructionRva": "0xf73cfd",
+      "nameRva": "0x9285a40"
+    },
+    "remark": {
+      "offset": "0x78",
+      "type": "MSVC UTF-8 string",
+      "schemaOffsetInstructionRva": "0xf73ef3",
+      "nameRva": "0x9285a84"
+    },
+    "nickname": {
+      "offset": "0xd8",
+      "type": "MSVC UTF-8 string",
+      "schemaOffsetInstructionRva": "0xf7401c",
+      "nameRva": "0x9285ab8"
+    },
+    "avatar.bigUrl": {
+      "offset": "0x138",
+      "type": "MSVC UTF-8 string",
+      "schemaOffsetInstructionRva": "0xf74145",
+      "nameRva": "0x9285ae8",
+      "nativeName": "big_head_url"
+    },
+    "avatar.smallUrl": {
+      "offset": "0x158",
+      "type": "MSVC UTF-8 string",
+      "schemaOffsetInstructionRva": "0xf741a8",
+      "nameRva": "0x9285af8",
+      "nativeName": "small_head_url"
+    },
+    "avatar.md5": {
+      "offset": "0x178",
+      "type": "MSVC UTF-8 string",
+      "schemaOffsetInstructionRva": "0xf7420b",
+      "nameRva": "0x9285b08",
+      "nativeName": "head_img_md5"
+    },
+    "country": {
+      "offset": "0x208",
+      "type": "pointer to MSVC UTF-8 string",
+      "presenceOffset": "0x304",
+      "presenceBit": "0x10",
+      "copyInstructionRva": "0x56c6c1e",
+      "outputOffset": "0x98",
+      "jsonNameReferenceRva": "0x2f2c826"
+    },
+    "province": {
+      "offset": "0x210",
+      "type": "pointer to MSVC UTF-8 string",
+      "presenceOffset": "0x304",
+      "presenceBit": "0x20",
+      "copyInstructionRva": "0x56c6c32",
+      "outputOffset": "0xc0",
+      "jsonNameReferenceRva": "0x2f2c883"
+    },
+    "city": {
+      "offset": "0x218",
+      "type": "pointer to MSVC UTF-8 string",
+      "presenceOffset": "0x304",
+      "presenceBit": "0x40",
+      "copyInstructionRva": "0x56c6c46",
+      "outputOffset": "0xe8",
+      "jsonNameReferenceRva": "0x2f2c8e0"
+    },
+    "addedAt": {
+      "offset": "0x2ec",
+      "type": "uint32 Unix seconds",
+      "presenceOffset": "0x308",
+      "presenceBit": "0x100",
+      "nativeName": "ContactCreateTime",
+      "nameRva": "0x929c210",
+      "nameReferenceRva": "0x108ce33",
+      "setPresenceRva": "0x108ce56",
+      "setValueRva": "0x108ce5d",
+      "independentReadRva": "0x105180c"
+    },
+    "addedDate": {
+      "derivedFrom": "addedAt",
+      "timezone": "Asia/Shanghai (+08:00)",
+      "format": "YYYY-MM-DD"
+    }
+  },
+  "regionEvidence": [
+    "0x56c65a0 is the SettingGetUserAccountInfoFunctionCall implementation; 0x56c663f obtains the same Contact value through lookup 0x10544e0.",
+    "Contact+0x208/+0x210/+0x218 are copied into result+0x98/+0xc0/+0xe8 by the verified MSVC-string optional assignment implementation at 0x19ceb30.",
+    "The callback serializer 0x2f2c600 explicitly associates those result offsets with country, province and city string literals.",
+    "The independent protocol-to-Contact converter 0x104ce20 sets presence bits 0x10/0x20/0x40 at Contact+0x304 and constructs string pointers at +0x208/+0x210/+0x218."
+  ],
+  "validation": {
+    "date": "2026-11-05",
+    "method": "ReadProcessMemory only; fresh unique main PID and exact native creation ticks, DLL hash/version/code/type proof via existing CurrentAccount before and after.",
+    "uniqueAuthorizedContactMatched": true,
+    "usernameAliasNicknamePresent": true,
+    "remarkWasEmpty": true,
+    "countryProvinceCityPresent": true,
+    "largeAndSmallAvatarUrlsPresent": true,
+    "avatarMd5Present": true,
+    "profileRpcInvoked": true,
+    "messagesSent": 0,
+    "httpProfileVerified": true,
+    "addedDateMatchedClientUi": true
+  },
+  "addingTime": {
+    "verified": true,
+    "date": "2026-11-05",
+    "source": "Server ContactCreateTime attribute persisted in the selected contact's parsed ExtraInfo.",
+    "uiField": "添加时间",
+    "uiDateMatchesAsiaShanghai": true,
+    "uiWidgetName": "became_friend_time",
+    "uiWidgetNameRva": "0x9f13458",
+    "uiWidgetConstructorRva": "0x74870d0",
+    "note": "The nonzero field and its presence bit were read from the exact authorized contact cache. Its Asia/Shanghai calendar date matches the actual date displayed on that contact's Weixin profile card. Private dates and identities are excluded from this evidence. The UI comparison verifies calendar-date agreement; it is not a separate second-precision timestamp source."
+  }
+}

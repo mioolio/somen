@@ -44,6 +44,7 @@ export function createWorkspaceMonitor({
     const { generation: eventGeneration, sessionRef: eventReference, pid, startedAt, version } = source;
     const current = generation === eventGeneration && reference === eventReference;
     if (current && ['send.started', 'send.completed', 'send.failed', 'native.send-start', 'native.send-result', 'native.operation-start', 'native.operation-failed',
+      'action.started', 'action.completed', 'action.failed', 'native.action-start', 'native.action-result', 'native.action-error',
       'contacts.loaded', 'native.contacts-read', 'native.target-bound', 'native.ready'].includes(type)) {
       lastOperation = { lastOperation: details.operation || details.kind || (type.includes('contacts') ? 'contacts' : type === 'native.ready' ? 'initialize' : 'bind-target'),
         lastOperationAt: new Date(now()).toISOString(), lastOperationStatus: details.status || details.code || type.split('.').at(-1) };

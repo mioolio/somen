@@ -1,7 +1,7 @@
 import { basename } from 'node:path';
 
 /** Boundary: a diagnostic allowlist excludes account IDs, contacts, content, command lines and machine paths. */
-const numeric = new Set(['pid', 'exitCode', 'durationMs', 'attempt', 'count', 'eventId', 'lineNumber', 'columnNumber']);
+const numeric = new Set(['pid', 'exitCode', 'durationMs', 'attempt', 'count', 'eventId', 'lineNumber', 'columnNumber', 'nativeCode']);
 const labels = new Set(['code', 'phase', 'operation', 'signal', 'origin', 'version', 'agent', 'kind', 'status', 'reason', 'lastOperation', 'lastOperationStatus']);
 export function diagnosticFields(details = {}) {
   const result = {};
@@ -10,6 +10,7 @@ export function diagnosticFields(details = {}) {
     if (labels.has(key) && typeof value === 'string' && /^[A-Za-z0-9_.:-]{1,80}$/.test(value)
       && !value.startsWith('wxid_')) result[key] = value;
     if (key === 'sessionRef' && typeof value === 'string' && /^[a-f0-9]{24}$/.test(value)) result.sessionRef = value;
+    if (key === 'agentSha256' && typeof value === 'string' && /^[a-f0-9]{64}$/.test(value)) result.agentSha256 = value;
     if (key === 'time' && typeof value === 'string' && Number.isFinite(Date.parse(value))) result.time = new Date(value).toISOString();
     if (['startedAt', 'lastOperationAt'].includes(key) && typeof value === 'string'
       && /^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d(?:\.\d{1,7})?(?:Z|[+-]\d\d:\d\d)$/.test(value)) result[key] = value;

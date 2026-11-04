@@ -1,0 +1,212 @@
+{
+  "schemaVersion": 1,
+  "version": "4.2.0.13",
+  "architecture": "x64",
+  "dllSha256": "afe3d02c58bada3c35009c0cd58ee1f57b2a00fe53237d0dce649107fddb9a20",
+  "boundary": "Independent installed-DLL offline ABI evidence with controlled root runtime validation recorded below. No account, contact, message content, native pointer snapshot or real media identifier is recorded. An initial unknown Add outcome remains unknown and was never retried.",
+  "functions": {
+    "recordConverter": {
+      "rva": "0x6b087c0",
+      "length": 1571,
+      "sha256": "014008ea55e5ca58a631f4d95e23f91269b69e2d70d35426bd4bf5f0281a6e75",
+      "prefix": "55 41 57 41 56 56 57 53 48 81 ec b8 00 00 00 48 8d ac 24 80 00 00 00 0f"
+    },
+    "recordToNativeStickerDto": {
+      "rva": "0x23a7a00",
+      "length": 3352,
+      "sha256": "e08adca4cbf3c8a8c3f31ab4bace5f4f0eeff384a1f70ffb2a65c5f9492ebe9c",
+      "prefix": "55 41 56 56 57 53 48 81 ec a0 01 00 00 48 8d ac 24 80 00 00 00 48 c7 85"
+    },
+    "favoriteAddStage": {
+      "rva": "0x20fce90",
+      "length": 362,
+      "sha256": "d2d226919cc919071b155fd2557c92a1f5fa22d31ce4d0a97089564c9826abab",
+      "prefix": "41 56 56 57 53 48 81 ec a8 00 00 00 48 89 d6 49 8b 40 08 48 85 c0 74 0a"
+    },
+    "globalComponentLookup": {
+      "rva": "0x1aa490",
+      "length": 2045,
+      "sha256": "d96acb5e66b0fbe72a57b8ffbf8e4e78b4abfa499451e60ca9dd4a5398711904",
+      "prefix": "55 41 57 41 56 41 55 41 54 56 57 53 48 81 ec 18 02 00 00 48 8d ac 24 80"
+    },
+    "startStage": {
+      "rva": "0x42f9250",
+      "length": 494,
+      "sha256": "6cdcce43cfba200cfc08e5854c00b46049056f16be7c2ae8bcaaa01c6f63b4cc",
+      "prefix": "55 41 57 41 56 56 57 53 48 81 ec 28 01 00 00 48 8d ac 24 80 00 00 00 48"
+    },
+    "sourceLocation": {
+      "rva": "0x1a5f10",
+      "length": 23,
+      "sha256": "9c7840ba4c9618f6c397ea726de8961fd7413fb8c04370fc5c06695345e60ca8",
+      "prefix": "48 89 c8 48 8b 0c 24 48 89 10 4c 89 40 08 44 89 48 10 48 89 48 18 c3"
+    },
+    "producer": {
+      "rva": "0x2120010",
+      "length": 627,
+      "sha256": "907c4e972c2f5a9fc1cf2af032bcbb4bbefad84e041026f6d7b7a941873c68ee",
+      "prefix": "55 41 56 56 57 53 48 81 ec c0 01 00 00 48 8d ac 24 80 00 00 00 48 c7 85"
+    },
+    "nativeAddJob": {
+      "rva": "0x21204a0",
+      "length": 3470,
+      "sha256": "338d4a9c283450da7e77ba2834571d0bbe0125e2c135eead63ee72def14ef6de",
+      "prefix": "55 41 57 41 56 41 54 56 57 53 48 81 ec 40 03 00 00 48 8d ac 24 80 00 00"
+    },
+    "nativeAddCompletion": {
+      "rva": "0x21216c0",
+      "length": 348,
+      "sha256": "720e2e793f90010c12d769dfaf824be563225281a30b0b7af2c45c36b2c7add4",
+      "prefix": "55 56 57 48 81 ec 80 00 00 00 48 8d ac 24 80 00 00 00 48 c7 45 f8 fe ff"
+    },
+    "accountEmoticonManagerGetter": {
+      "rva": "0xedf510",
+      "length": 285,
+      "sha256": "531f3306b2b631d50341852b44fae439cc653b7694575eac1d792b35355a9ab6",
+      "prefix": "55 56 57 48 81 ec 90 00 00 00 48 8d ac 24 80 00 00 00 0f 29 75 00 48 c7"
+    },
+    "managerAdd": {
+      "rva": "0x2e483a0",
+      "length": 1916,
+      "sha256": "4c20dfebabbe620bd091ba44c8861aefac546f0350aa5231b42475430169495f",
+      "prefix": "55 41 57 41 56 41 54 56 57 53 48 81 ec b0 02 00 00 48 8d ac 24 80 00 00"
+    },
+    "continuationConstructor": {
+      "rva": "0xf910",
+      "length": 528,
+      "sha256": "3ca5e49d2810f10a124ca7b5d5a2345f4b784fd12a10f2565c5825e77743085e",
+      "prefix": "55 41 57 41 56 41 54 56 57 53 48 83 ec 40 48 8d 6c 24 40 48 c7 45 f8 fe"
+    },
+    "continuationCopy": {
+      "rva": "0x5f2b0",
+      "length": 285,
+      "sha256": "ec0a9643d290f7584e5c58fef25b9ddbe71d690a44b5e7a1054034981150c142",
+      "prefix": "55 56 48 83 ec 48 48 8d 6c 24 40 48 c7 45 00 fe ff ff ff 48 89 d6 49 89"
+    },
+    "nativeUiResultConsumer": {
+      "rva": "0x42f9e60",
+      "length": 1112,
+      "sha256": "570ba9d9d14b03098de1df721517f7b54f2f8282fbca18b4183a123e48256594",
+      "prefix": "55 41 57 41 56 41 54 56 57 53 48 81 ec 40 02 00 00 48 8d ac 24 80 00 00"
+    },
+    "addFutureWait": {
+      "rva": "0x211fc50",
+      "length": 691,
+      "sha256": "ed33f49df59a345ac48a439c6b38084341001d87b43e6a331072aa6c7883f02d",
+      "prefix": "55 41 57 41 56 56 57 53 48 81 ec 68 01 00 00 48 8d ac 24 80 00 00 00 0f"
+    },
+    "startStageInner": {
+      "rva": "0x42f94e0",
+      "length": 1916,
+      "sha256": "ef9a1ae6ec81b3fdfa93b7d4d8101b69538c8c9d4fb35931195a7a82fbca79a2",
+      "prefix": "55 41 57 41 56 41 55 41 54 56 57 53 48 81 ec c8 02 00 00 48 8d ac 24 80"
+    }
+  },
+  "source": {
+    "converterAbi": "MessageDto* (RCX out, RDX RecordMessage*, R8 const std::string& selfUsername, R9b includeXml)",
+    "capture": "Only during the validated bound received-history query; self argument must match binding.self. On converter leave, require output MessageDto sender+0x50 equals query contactId while the native vector still owns RecordMessage.",
+    "recordLayout": {
+      "type": "0x0c uint32",
+      "serverId": "0x148 uint64",
+      "createTime": "0x164 uint32",
+      "rawXml": "0x180 std::string",
+      "parsedShared": "0x288 / 0x290"
+    },
+    "dtoFactoryAbi": "shared_ptr<EmoticonDataInfo>* (RCX out16, RDX const RecordMessage*)",
+    "factoryProof": "0x23a7a33 calls 0xae95b0 which compares RecordMessage+0x0c with47; 0x23a7a4b dynamic-casts parsedShared and 0x23a7bdf allocates an independent native shared owner.",
+    "dtoVtable": "0x954a698",
+    "privateKey": "contactId + serverId; raw pointers and native identifiers do not cross HTTP.",
+    "metadata": "stickerAddSourceInfo(contactId,serverId) asynchronously reads favorites on the existing GUI queue and returns only hasNativeSource/alreadyAdded booleans. Native MD5 comparison stays private."
+  },
+  "nativeChain": [
+    "DetailCommentCollect Qt signal AddEmojiToFav index11 -> emitter0x8f7160 -> Qt slot0x62a4ba0",
+    "0x44b1370 resolves the existing source DTO then calls common0x20fce90; independent callers0x42f8ea0 and0x750f860 use the same stage.",
+    "Global host0x45d10 -> virtual+0x60 context -> context virtual+0x30 registry ->0x1aa490 with descriptor VT0x9194ec8 returns EmoticonService shared owner.",
+    "0x20fce90(service,outStage,borrowedSharedDto) retains a source pair in its std::function capture, VT0x94f6448/invoke0x2120010.",
+    "0x42f9250(stage,outToken,fnA,fnB,fnC,sourceLocation) ->0x42f94e0 ->0x42f9869 invokes producer; this is a start, not merely stage construction.",
+    "0x2120010 copies continuation/context, captures DTO at job+0xf8/+0x100, then submits native job through0x3141a0.",
+    "0x21204a0 gets the existing source path via DTO virtual+0x60. Empty path returns native code7 without downloading; only its nonempty-but-missing path branch calls0x20fbe90. The adaptation completes the separate sticker-resource prepare step and confirms the local media before current-account0x47220 ->0x384e40 ->0xedf510 -> managerAdd0x2e483a0.",
+    "Native future result is awaited with0x211fc50 and0x340bb80. Result code is moved from its native result member to the int32 completion struct passed to0x21216c0."
+  ],
+  "abi": {
+    "favoriteAddStage": "pointer(service RCX, outStage88 RDX, const shared_ptr<EmoticonDataInfo>& R8)",
+    "startStage": "pointer(stage RCX, outToken32 RDX, stdFunction64 R8, stdFunction64 R9, stdFunction64 stack+0x20, sourceLocation32 stack+0x28)",
+    "stdFunction": "64 bytes; callable pointer+0x38. Three zeroed native empty objects request no additional UI continuations.",
+    "sourceLocation": "0x1a5f10 writes file pointer+0, function pointer+8, line+0x10, caller+0x18. Strings remain rooted.",
+    "nativeJob": "void(job RCX); DTO object/control at+0xf8/+0x100; service at+8.",
+    "nativeCompletion": "void(context RCX, result RDX); context first pointer is captured service, result first int32 is native code;0 means success.",
+    "continuationIdentity": "0xf910 allocates a unique0x18-byte shared owner per stage; object/control pair at AsyncContext+0/+8. 0x5f2b0 preserves it when copying the context. Job+0x10 object equals completionContext+8 object."
+  },
+  "completionMatch": [
+    "The native job DTO equals the retained source DTO from the current request.",
+    "The completionContext+8 continuation object equals the object captured from that exact native job+0x10; completionContext first pointer also equals its retained service. Matching does not depend on worker thread identity.",
+    "Normal completion return, code0 and current exact bound account support status submitted, added true.",
+    "Missing completion, exception or nonzero native code after start supports unknown; no automatic retry."
+  ],
+  "ownership": [
+    "Source DTO shared pairs remain owned by a module-level Map/Set through client exit. The borrowed RecordMessage pointer is not stored beyond converter leave.",
+    "Native stage captures retain their own DTO copy. Context, registry, EmoticonService pair, stage, output token, empty functions and source strings remain rooted through client exit.",
+    "Interceptor listener objects remain rooted and are never detached. No new native callback machine code is fabricated for addition.",
+    "Pure observer targets are not added to the callable PREFIX list: Interceptor patches their entry bytes, so later callable-prologue inspections must not compare them against their original pre-hook bytes. Their static original bytes are recorded here under the fixed DLL hash."
+  ],
+  "rpc": "addSticker({requestId,contactId,serverId}); host resolves these from its private opaque sourceId map.",
+  "runtimeValidation": {
+    "sourceCapture": true,
+    "sourceCaptureCounts": {
+      "received": 4,
+      "nativeSources": 4,
+      "records": 4,
+      "parsed": 4,
+      "captured": 4,
+      "errors": 0
+    },
+    "sourceCaptureBoundary": "Root performed one read-only received-history query; no Add call.",
+    "nativeAdd": true,
+    "normalStageCompletionVerified": true,
+    "initialUncollectedAttempt": {
+      "status": "unknown",
+      "elapsedMs": 260,
+      "addCalls": 1,
+      "nativeCodeObserved": false,
+      "retryCount": 0,
+      "stableFavoriteCount": 5,
+      "outcomeReclassified": false,
+      "missingResourceCode7IsOnlyInference": true
+    },
+    "controlledAlreadyCollectedAttempt": {
+      "status": "submitted",
+      "nativeCode": 0,
+      "phase": "result-account-check",
+      "sourceAlreadyAdded": true,
+      "addCalls": 1,
+      "counts": {
+        "jobCalls": 1,
+        "jobMatched": 1,
+        "resultCalls": 1,
+        "resultContextMatched": 1,
+        "resultServiceMatched": 1
+      },
+      "stableFavoriteCountBefore": 5,
+      "stableFavoriteCountAfter": 5,
+      "transientCatalogCount": 6,
+      "catalogDeduplicatedByRealKey": true,
+      "newUniqueMd5Observed": false,
+      "newFavoriteClaimed": false,
+      "messageSends": 0
+    },
+    "independentResourceValidation": {
+      "evidence": "sticker-resource-evidence.json",
+      "ready": true,
+      "prepareCalled": true,
+      "favoriteCountBefore": 5,
+      "favoriteCountAfter": 5,
+      "favoriteAddCalls": 0,
+      "messageSends": 0,
+      "initialUnknownAddRetried": false
+    },
+    "ownerCrossReview": "Independent static cross-review confirmed0x20fce90 retains/copies the source shared owner, the Add starter call ABI matches its native UI callsite, and retained service/context/registry ownership covers completion. The controlled native completion matched DTO, continuation and service once each.",
+    "combinedBoundary": "Resource preparation and normal Add completion were verified separately. This does not claim that the initial unknown source was added, that the stable collection increased, or that any message was sent."
+  },
+  "nativeCodeMeaning": "The same stage native UI consumer0x42f9e60 reads int32 result[0] at0x42f9e87; code0 branches at0x42f9eee to0x42fa091 success handling, nonzero enters error handling. The service job awaits its native future before constructing this completion result.",
+  "startSpecialization": "Use the Add-specific starter0x42f9250 exactly as native UI caller0x42f9071, rather than the structurally similar send-result starter0x1a1f3e0. The Add inner0x42f94e0 creates the continuation via0xf910 at0x42f984c and invokes producer at0x42f9869."
+}

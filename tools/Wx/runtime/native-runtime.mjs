@@ -26,7 +26,8 @@ export async function createNativeRuntime({ binding, onEvent = () => {}, allowVa
     clearTimeout(request.timer); pending.delete(message.id);
     if (message.error) {
       emit({ type: 'native.operation-failed', operation: request.operation, code: message.error.code });
-      request.reject(Object.assign(new Error(message.error.message), { code: message.error.code }));
+      request.reject(Object.assign(new Error(message.error.message), { code: message.error.code,
+        ...(message.error.outcome === 'not-sent' ? { outcome: 'not-sent' } : {}) }));
     }
     else request.resolve(message.result);
   });
@@ -73,6 +74,13 @@ export async function createNativeRuntime({ binding, onEvent = () => {}, allowVa
   return {
     contacts: () => call('contacts'),
     stickers: () => call('stickers'),
+    receivedStickers: input => call('receivedStickers', input),
+    contactProfile: input => call('contactProfile', input),
+    moments: input => call('moments', input),
+    addSticker: input => call('addSticker', input),
+    prepareReceivedSticker: input => call('prepareReceivedSticker', input),
+    likeMoment: input => call('likeMoment', input),
+    commentMoment: input => call('commentMoment', input),
     bindTarget: target => call('bindTarget', target),
     sendText: input => call('sendText', input),
     sendImage: input => call('sendImage', input),

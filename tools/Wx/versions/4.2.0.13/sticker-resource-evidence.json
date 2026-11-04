@@ -1,0 +1,133 @@
+{
+  "schemaVersion": 1,
+  "version": "4.2.0.13",
+  "architecture": "x64",
+  "dllSha256": "afe3d02c58bada3c35009c0cd58ee1f57b2a00fe53237d0dce649107fddb9a20",
+  "boundary": "Installed-DLL offline ABI evidence plus a controlled root resource-only validation. Standard resource preparation may create account cache directories and download the captured native DTO media. The validation invoked no favorite-add or message-send entry; no real media identifiers or paths are recorded.",
+  "functions": {
+    "existingLocalPath": {
+      "rva": "0x23a7820",
+      "length": 174,
+      "sha256": "9fde785cf1c5ce3533f5fad98cf0b56bd220cc7bda7c0b9e566d199ba96e2da6",
+      "prefix": "55 56 57 53 48 83 ec 68 48 8d 6c 24 60 48 c7 45 00 fe ff ff ff 48 89 d6"
+    },
+    "pathExistsThunk": {
+      "rva": "0x3a6f30",
+      "length": 5,
+      "sha256": "369e273ae4b699e4bd274b37016b4948a9b8a17d36576fe95b496cadedc4aa87",
+      "prefix": "e9 7b a1 1b 00"
+    },
+    "pathExistsGetFileAttributesW": {
+      "rva": "0x5610b0",
+      "length": 160,
+      "sha256": "5ed15430507958282cdd997989a6f9c329eef7dbc4e4c210102eb0e8a427049a",
+      "prefix": "56 57 53 48 81 ec a0 00 00 00 48 89 ce 48 b8 aa aa aa aa aa aa aa aa 48"
+    },
+    "wideStringDestructor": {
+      "rva": "0x7a60",
+      "length": 84,
+      "sha256": "fbe978624e1d76f14364e28c3648a9b6631a301ce447bf24e714c5bd54785173",
+      "prefix": "48 83 ec 28 48 8b 41 18 48 83 f8 08 72 3b 48 8b 09 48 8d 14 45 02 00 00"
+    },
+    "prepareDownloadAndWait": {
+      "rva": "0x20fbe90",
+      "length": 762,
+      "sha256": "ec7467736d6f4da01fb0b84deabb39aacff4df4ca85964467b202eb2e602230d",
+      "prefix": "55 41 56 56 57 53 48 81 ec 30 02 00 00 48 8d ac 24 80 00 00 00 48 c7 85"
+    },
+    "downloadFutureRegister": {
+      "rva": "0x20fc310",
+      "length": 1002,
+      "sha256": "de1d76eb3e19eb770aaa32ff94a834f25d3ff2352be7737f629378ab9becfc14",
+      "prefix": "55 41 57 41 56 41 55 41 54 56 57 53 48 81 ec 88 00 00 00 48 8d ac 24 80"
+    },
+    "managerDownload": {
+      "rva": "0x2e37cb0",
+      "length": 1960,
+      "sha256": "4e5477ab0e86b989ac75f9e833bd02ad751c502a7cb1df5c3afbf6a6d96558e8",
+      "prefix": "55 41 57 41 56 56 57 53 48 81 ec 58 02 00 00 48 8d ac 24 80 00 00 00 48"
+    },
+    "prepareFutureAwait": {
+      "rva": "0x2116d30",
+      "length": 694,
+      "sha256": "27113f1a465d45a3adf13cd0947c18ae3d160cf7dc7fad378eb8a2c57b9a50a8",
+      "prefix": "55 41 57 41 56 56 57 53 48 81 ec 68 01 00 00 48 8d ac 24 80 00 00 00 0f"
+    },
+    "awaitStatus": {
+      "rva": "0x340bb80",
+      "length": 405,
+      "sha256": "5f39463f1e4034a219313385e6cdf6df57affb319252c103984a20760ea480db",
+      "prefix": "55 56 48 81 ec 98 01 00 00 48 8d ac 24 80 00 00 00 0f 29 b5 00 01 00 00"
+    },
+    "nativePrepareJob": {
+      "rva": "0x21142b0",
+      "length": 340,
+      "sha256": "ec73b241f54f17ff8d6339bf9f0431d27d50e21cb3eac32c158fae2918644267",
+      "prefix": "55 56 57 53 48 81 ec 98 00 00 00 48 8d ac 24 80 00 00 00 48 c7 45 10 fe"
+    },
+    "nativePrepareCallback": {
+      "rva": "0x21145c0",
+      "length": 250,
+      "sha256": "d8d63e53b476edca24b7253827fb1c979cf78042874d3d8d89b95423a984cd80",
+      "prefix": "55 56 57 53 48 81 ec 18 01 00 00 48 8d ac 24 80 00 00 00 48 c7 85 90 00"
+    },
+    "dtoCachePath": {
+      "rva": "0xf19dc0",
+      "length": 424,
+      "sha256": "b5cf4348351eb4272f6c103196bc5c258a5ecde78efc8788a2601107c0527491",
+      "prefix": "55 41 56 56 57 53 48 81 ec d0 00 00 00 48 8d ac 24 80 00 00 00 48 c7 45"
+    },
+    "ensureCacheDirectory": {
+      "rva": "0x3a1f90",
+      "length": 135,
+      "sha256": "916f005a1708b2405aba36e871b31d8370e7c5f79faa568b5b77ed958587d5d8",
+      "prefix": "56 57 48 83 ec 28 48 89 cf 48 8b 0d 20 0d 97 0b 48 89 fa e8 98 02 01 00"
+    },
+    "createDirectory": {
+      "rva": "0x5615f0",
+      "length": 447,
+      "sha256": "1cfecc062d408951c20b9c29393f889359bf606a9b9d5e19ac61b9372bc536c6",
+      "prefix": "55 41 56 56 57 53 48 81 ec c0 00 00 00 48 8d ac 24 80 00 00 00 0f 29 75"
+    }
+  },
+  "abi": {
+    "existingLocalPath": "pointer(model RCX, outWideString32 RDX); received DTO VT0x954a698+0x60=0x23a7820. Native string length+0x10, capacity+0x18; capacity<8 uses inline UTF-16. Destroy with0x7a60.",
+    "pathExists": "bool(wideString32 RCX);0x3a6f30 is a 5-byte jump to0x5610b0. It selects inline/heap UTF-16, calls imported GetFileAttributesW at IAT0x9fa0aa0, and returns attributes !=0xffffffff.",
+    "prepare": "pointer(service RCX, outCompletedResult40 RDX, borrowedSharedDto16 R8, uint32 priority R9d). The existing Add job uses1000 at0x2120de3; the direct native prepare job forwards its captured priority at0x21142ef.",
+    "completedResult": "40 bytes: native bool at+0 and owned std::string at+8. It is not a future. Call0x2010(result+8) after a successful return; the original source shared owner is borrowed and remains retained."
+  },
+  "evidence": [
+    "0x23a7820 calls0xf19dc0(md5,true), tests existence, then tries its virtual+0x58 path and tests existence again. If neither file exists it returns an empty wide string. Native Add0x21204a0 sends an empty path straight to code7 at0x2120b7c, without requesting a download.",
+    "0x20fbe90 registers a native future with0x20fc310(service+0xb8+8, outSharedFuture, dto+0x10), gets the current-account EmoticonManager and invokes0x2e37cb0(manager, borrowedDto, priority) at0x20fbf25.",
+    "At0x20fbfdf it calls0x2116d30(future, outCompletedResult, -1), then0x340bb80 at0x20fbfe7. Only after that wait returns does it release the future and return the completed result. Native caller0x2114303 reads its bool after the call.",
+    "0x2116d30 enters the current native task via0x4a5ad0, waits with0x340c850, and copies completed bool/string to the supplied result. The existing queue supplies that same native coroutine/task scope, checked by verifyAccount/currentTask before use.",
+    "The existing native UI also has an independent resource stage:0x20f7b10 retains the DTO, producer0x2113af0 queues0x21142b0, and callback0x21145c0 passes the completed bool onward. UI callers49a4780/6dc336c/750e4bd use it before any favorite-add; this adaptation reuses its already-awaiting inner0x20fbe90 inside the existing queue instead of adding another stage or hook.",
+    "Path construction0xf19dc0 calls0x3a1f90 for account cache directories. Its missing-directory branch reaches0x5615f0 through0x6363c0 and imports CreateDirectoryW at0x561746. This is normal resource preparation, not pure RPM."
+  ],
+  "lifetime": [
+    "Source DTO and service/context/registry owners remain held by the existing resident stickerAddOwners set. Resource calls receive a borrowed shared pair and never move or destroy it.",
+    "Wide-string/result headers allocated by Frida are read directly; no Process.findRangeByAddress check is applied to these owned headers. Native destructors release only their native string buffers.",
+    "Add starts only after prepare bool and a fresh native existing-path check both succeed. If preparation is false, the receipt is failed/nativeEntryCalled:false/resource-not-ready. A completed timeout entry cannot later enter Add; its native download may finish while the resident worker remains retained."
+  ],
+  "internalRpc": "prepareReceivedSticker({contactId,serverId}) resolves only an already captured source in the current binding generation, obtains the real service, and returns{ready,prepareCalled}. It calls no favorite-add or send entry.",
+  "validation": {
+    "syntax": true,
+    "dllHashMatched": true,
+    "nativeResourcePreparationVerified": true,
+    "resourceOnlyResult": {
+      "ready": true,
+      "prepareCalled": true
+    },
+    "favoriteCountBefore": 5,
+    "favoriteCountAfter": 5,
+    "favoriteAddCalls": 0,
+    "messageSends": 0,
+    "sourceWasOnlyUncollectedReceivedItem": true,
+    "initialUnknownAddRetried": false,
+    "ownerIndependentlyCrossReviewed": true,
+    "workerRetained": true,
+    "normalAddCompletionSeparatelyVerified": true,
+    "normalAddEvidence": "sticker-add-evidence.json",
+    "boundary": "Successful resource-only preparation does not reclassify the earlier unknown Add outcome. The separate already-collected Add completed with nativeCode0 and all native context matches; neither validation claims a new favorite or message delivery."
+  }
+}

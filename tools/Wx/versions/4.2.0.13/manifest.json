@@ -7,7 +7,12 @@
     "contacts": [
       "contacts.js",
       "sticker-ui.js",
-      "sticker-catalog.js"
+      "sticker-catalog.js",
+      "contact-profile.js",
+      "received-stickers.js",
+      "moments.js",
+      "sticker-resource.js",
+      "sticker-add.js"
     ],
     "send": [
       "send-context.js",
@@ -21,24 +26,41 @@
   },
   "nativeValidation": {
     "contacts": true,
+    "receivedStickers": true,
+    "contactProfile": true,
+    "momentsRead": true,
+    "emojiAdd": true,
+    "momentsLike": true,
+    "momentsComment": true,
     "text": true,
     "image": true,
     "sticker": true
   },
   "capabilities": {
     "contacts": true,
+    "contactProfile": true,
+    "receivedStickers": true,
+    "momentsRead": true,
+    "momentsLike": true,
+    "momentsComment": true,
     "text": true,
     "image": true,
     "sticker": true,
     "emojiSearch": false,
-    "emojiAdd": false,
+    "emojiAdd": true,
     "stickerCatalog": true
   },
   "staticAbiVerified": {
     "contacts": true,
+    "receivedStickers": true,
+    "contactProfile": true,
+    "momentsRead": true,
+    "emojiAdd": true,
+    "momentsLike": true,
+    "momentsComment": true,
     "text": true,
     "image": true,
     "sticker": true
   },
-  "notes": "Account identity, loaded contacts, text and PNG verified on 2026-11-04. Favorite, dice and rock-paper-scissors type-47 client echoes verified on 2026-11-05; corrected MessageManager acceptance matched for rock-paper-scissors. Server delivery is not independently confirmed. Native owners remain resident until client exit."
+  "notes": "Exact-DLL native profile, received stickers, media preparation, favorite-add completion, selected-contact Moments reads/likes/comments verified on 2026-11-05. Contact add date matched the client UI; Moments like and exact comment were read back. Collection verified 10 local posts; network page status 0/-2 is retained without claiming a network refresh. Native owners remain resident until client exit. See feature-specific validation documents."
 }

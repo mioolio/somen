@@ -54,7 +54,7 @@ export function createWorkspaceService({ scan = async () => normalizeSnapshot(aw
       const created = await runtimeFactory({ binding, allowValidation: process.env.SOMEN_WECHAT_VALIDATION === binding.version, onEvent(event) {
         void monitor.recordEvent(event.type, { ...event, ...(typeof event.code === 'number' ? { exitCode: event.code } : {}) }, eventScope).catch(() => {});
         if (revision === runtimeRevision && ['native.worker-error', 'native.worker-exit', 'native.operation-timeout', 'native.detached',
-          'native.agent-error', 'native.sticker-error', 'native.initialization-retained', 'native.initialization-failed',
+          'native.agent-error', 'native.sticker-error', 'native.action-error', 'native.initialization-retained', 'native.initialization-failed',
           'native.worker-unhandled-error', 'native.worker-unhandled-rejection'].includes(event.type)) blocked = true;
       } });
       runtimeScopes.set(created, eventScope);
@@ -75,7 +75,12 @@ export function createWorkspaceService({ scan = async () => normalizeSnapshot(aw
       capabilities: { text: Boolean(target && runtime && runtimeCapabilities.text === true && !blocked && state.canSend), image: Boolean(target && runtime && runtimeCapabilities.image === true && !blocked && state.canSend),
         emoticon: Boolean(target && runtime && runtimeCapabilities.text === true && !blocked && state.canSend && emoticons.available(binding?.version)),
         sticker: Boolean(target && runtime && runtimeCapabilities.sticker === true && !blocked && state.canSend),
-        emojiSearch: emoticons.available(binding?.version), emojiAdd: false },
+        emojiSearch: emoticons.available(binding?.version), emojiAdd: Boolean(runtime && runtimeCapabilities.emojiAdd && !blocked && state.canSend),
+        contactProfile: Boolean(runtime && runtimeCapabilities.contactProfile && !blocked && state.canSend),
+        receivedStickers: Boolean(runtime && runtimeCapabilities.receivedStickers && !blocked && state.canSend),
+        momentsRead: Boolean(runtime && runtimeCapabilities.momentsRead && !blocked && state.canSend),
+        momentsLike: Boolean(runtime && runtimeCapabilities.momentsLike && !blocked && state.canSend),
+        momentsComment: Boolean(runtime && runtimeCapabilities.momentsComment && !blocked && state.canSend) },
     };
   }
   async function send(kind, input) {
@@ -122,6 +127,46 @@ export function createWorkspaceService({ scan = async () => normalizeSnapshot(aw
   }
   return {
     getState,
+    readNative: operation => exclusive(async () => {
+      const current = await ensureRuntime();
+      const result = await operation({ runtime: current, binding: { ...binding }, contacts: [...contacts], target });
+      await active();
+      return result;
+    }),
+    nativeAction: (input, operation) => exclusive(async () => {
+      const current = await ensureRuntime();
+      if (!contacts.some(row => row.id === input.contactId)) throw noSend('请选择已读取的好友。', 'CONTACT_REQUIRED');
+      const state = await current.status();
+      if (state.capabilities?.[input.kind] !== true) throw noSend('当前版本尚未验证此操作。', 'CAPABILITY_UNAVAILABLE');
+      let reserved;
+      try {
+        reserved = await journal.reserve({ requestId: input.requestId, kind: input.kind,
+          scope: { pid: binding.pid, startedAt: binding.startedAt, accountId: binding.accountId, target: input.contactId }, payload: input.payload });
+      } catch (error) { error.outcome = 'not-sent'; throw error; }
+      if (!reserved.fresh) return reserved.record;
+      await monitor.recordEvent('action.started', { operation: input.kind });
+      let entered = false;
+      try {
+        await active(); entered = true;
+        const result = await operation({ runtime: current, binding: { ...binding } });
+        const status = result.status === 'submitted' ? 'submitted'
+          : result.status === 'failed' && result.nativeEntryCalled === false ? 'failed' : 'unknown';
+        if (status === 'unknown') blocked = true;
+        const receipt = { requestId: input.requestId, status, deliveryConfirmed: false,
+          ...(result.nativeCode === undefined ? {} : { nativeCode: result.nativeCode }),
+          ...(result.phase ? { phase: result.phase, finishReason: result.finishReason, counts: result.counts,
+            errorClass: result.errorClass, stackLines: result.stackLines } : {}) };
+        await journal.finish(input.requestId, receipt);
+        await monitor.recordEvent('action.completed', { operation: input.kind, status });
+        return receipt;
+      } catch (error) {
+        const unknown = entered && error.outcome !== 'not-sent';
+        if (unknown) blocked = true;
+        await journal.finish(input.requestId, { status: unknown ? 'unknown' : 'failed' }).catch(() => {});
+        await monitor.recordEvent('action.failed', { operation: input.kind, error });
+        throw error;
+      }
+    }),
     getDiagnostics: () => monitor.getDiagnostics(),
     select: input => exclusive(async () => {
       if (disposed) throw noSend('工作会话已停止。', 'WORKSPACE_DISPOSED');
@@ -152,6 +197,7 @@ export function createWorkspaceService({ scan = async () => normalizeSnapshot(aw
       const result = await current.contacts();
       await active();
       contacts = individualContacts(result.contacts || [], binding.accountId);
+      runtimeCapabilities = result.capabilities || {};
       if (contacts.length === 1) {
         const contact = contacts[0];
         const prepared = await current.bindTarget(contact);
