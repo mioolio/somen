@@ -15,6 +15,12 @@ const formatTime = value => new Date(value).toLocaleString('zh-CN', { timeZone: 
     <MomentMedia v-if="post.media?.length" :media="post.media" />
     <div v-if="post.likes?.length" class="wx-moment-likes">赞：{{ post.likes.map(like => like.authorName || like.author).join('、') }}</div>
     <ol v-if="post.comments?.length" class="wx-moment-comments"><li v-for="(comment, index) in post.comments" :key="comment.id || index"><strong>{{ comment.authorName || comment.author }}</strong>：{{ comment.content }}</li></ol>
-    <div class="wx-moment-actions"><button class="button button-secondary" :disabled="busy || !canLike || post.likedBySelf || post.likeSubmitted" @click="$emit('like')">{{ post.likedBySelf ? '已点赞' : post.likeSubmitted ? '已提交' : '点赞' }}</button><input v-model="content" placeholder="评论" aria-label="评论" :disabled="busy || !canComment" /><button class="button button-secondary" :disabled="busy || !canComment || !content.trim()" @click="$emit('comment', content, () => { content = ''; })">评论</button></div>
+    <div v-if="canLike || canComment" class="wx-moment-actions">
+      <button v-if="canLike" class="button button-secondary" :disabled="busy || post.likedBySelf || post.likeSubmitted" @click="$emit('like')">{{ post.likedBySelf ? '已点赞' : post.likeSubmitted ? '已提交' : '点赞' }}</button>
+      <template v-if="canComment">
+        <input v-model="content" placeholder="评论" aria-label="评论" :disabled="busy" />
+        <button class="button button-secondary" :disabled="busy || !content.trim()" @click="$emit('comment', content, () => { content = ''; })">评论</button>
+      </template>
+    </div>
   </article>
 </template>

@@ -11,6 +11,7 @@ export default {
   navigation: [
     { id: 'selector', label: '平台选择器', path: '/wechat' },
     { id: 'workspace', label: '工作', path: '/wechat/workspace' },
+    { id: 'chats', label: '聊天记录', path: '/wechat/chats' },
     { id: 'contacts', label: '好友资料', path: '/wechat/contacts' },
     { id: 'emoticons', label: '表情包', path: '/wechat/emoticons' },
     { id: 'moments', label: '朋友圈', path: '/wechat/moments' },

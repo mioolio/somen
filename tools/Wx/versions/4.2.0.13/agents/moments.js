@@ -1,8 +1,8 @@
-/** Boundary: 4.2.0.13 current-account SnsService album reads; appended to contacts.js.
- * Explicit contact only. Native likes/comments are researched separately and never run on load. */
+/** Boundary: 4.2.0.13 current-account SnsService timeline and album reads, with explicit post actions. */
 Object.assign(PREFIX, {
  '10b2810':'55 56 57 48 81 ec 90 00 00 00 48 8d ac 24 80 00 00 00',
  '311be30':'55 41 57 41 56 41 55 41 54 56 57 53 48 81 ec e8 09 00 00',
+ '3114d90':'55 41 57 41 56 41 55 41 54 56 57 53 48 81 ec 78 07 00 00',
  '310e5a0':'55 41 56 56 57 53 48 81 ec c0 00 00 00 48 8d ac 24 80 00 00 00',
  '3132f60':'55 41 56 56 57 53 48 81 ec 20 02 00 00 48 8d ac 24 80 00 00 00',
  '3134930':'55 41 57 41 56 41 55 41 54 56 57 53 48 81 ec e8 03 00 00',
@@ -53,7 +53,7 @@ function momentsReadItems(vector,contactId) {
  for(const pointer of pointers){
   const item=readable(pointer,0x390,'moment');
   const author=text(item.add(0x190),256,'moment-author')||text(item.add(8),256,'moment-username');
-  if(author!==contactId)continue;
+  if(contactId&&author!==contactId)continue;
   const postId=item.readU64().toString();
   items.push({postId,author,createdAt:item.add(0x1b4).readU32(),text:text(item.add(0x1b8),1048576,'moment-text'),
    interactionSupported:item.add(0x380).readPointer().isNull(),media:momentsMedia(item),
@@ -63,10 +63,10 @@ function momentsReadItems(vector,contactId) {
  return {items,count:pointers.length};
 }
 
-function momentsAlbum(input) {
- const contactId=input?.contactId, cursor=input?.cursor??'0';
+function momentsPage({contactId,cursor:requestedCursor,networkTimeline}) {
+ const cursor=requestedCursor??'0';
  if(!binding||runtimeBlocked)throw Error('E_READ_NOT_READY');
- if(typeof contactId!=='string'||(contactId!==binding.self&&!knownContacts.has(contactId)))throw Error('E_MOMENTS_CONTACT');
+ if(contactId&&(contactId!==binding.self&&!knownContacts.has(contactId)))throw Error('E_MOMENTS_CONTACT');
  if(!/^\d{1,20}$/.test(String(cursor))||BigInt(cursor)>18446744073709551615n)throw Error('E_MOMENTS_CURSOR');
  return queue(()=>{
   verifyAccount();
@@ -74,26 +74,31 @@ function momentsAlbum(input) {
   const localVector=Memory.alloc(24),localPage=Memory.alloc(0x210);
   let usernameConstructed=false,resultConstructed=false,localConstructed=false,phase='service';
   try{
-   fn(0x88ad0,'pointer',['pointer','pointer'])(username,Memory.allocUtf8String(contactId));usernameConstructed=true;
+   fn(0x88ad0,'pointer',['pointer','pointer'])(username,Memory.allocUtf8String(contactId||''));usernameConstructed=true;
    fn(0x47220,'pointer',['pointer'])(owner);
    fn(0x384e40,'pointer',['pointer','pointer'])(owner.readPointer(),registry);
    fn(0x10b2810,'pointer',['pointer','pointer'])(registry.readPointer(),service);
-   // The native album method takes explicit username, max-id and min-id, and awaits its own CGI.
-   phase='album-call';
-   result.writeByteArray(new Uint8Array(0x38));
-   fn(0x311be30,'pointer',['pointer','pointer','uint64','uint64','pointer'])(service.readPointer(),result,uint64(String(cursor)),uint64(0),username);
-   resultConstructed=true;
-   phase='result';
-   const errorType=result.readS32(),errorCode=result.add(4).readS32();
-   if(errorType!==0)throw Error('E_MOMENTS_CGI:'+errorType+':'+errorCode);
-   // The client processes album business codes when transport type is zero (311c1c0 / 44277cb).
-   const nativeStatus={type:errorType,code:errorCode,message:momentsResultText(result.add(8))};
-   const page=readable(result.add(0x28).readPointer(),0x50,'moments-page');
-   phase='posts';
-   const remote=momentsReadItems(page,contactId);
-   // UI 415818f also reads this explicit author's stored page (10 items, flags=4).
+   let remote={items:[],count:0},nativeStatus=null;
+   if(contactId||networkTimeline){
+    phase=contactId?'album-call':'timeline-call';
+    result.writeByteArray(new Uint8Array(0x38));
+    if(contactId)fn(0x311be30,'pointer',['pointer','pointer','uint64','uint64','pointer'])(service.readPointer(),result,uint64(String(cursor)),uint64(0),username);
+    // 44230be and 441f7bd pass a bool byte (0) after the two timeline range arguments.
+    else fn(0x3114d90,'pointer',['pointer','pointer','uint64','uint64','bool'])(service.readPointer(),result,uint64(String(cursor)),uint64(0),0);
+    resultConstructed=true;
+    phase='result';
+    const errorType=result.readS32(),errorCode=result.add(4).readS32();
+    if(contactId&&errorType!==0)throw Error('E_MOMENTS_CGI:'+errorType+':'+errorCode);
+    nativeStatus={type:errorType,code:errorCode,message:momentsResultText(result.add(8))};
+    if(errorType===0&&(contactId||errorCode===0)&&!result.add(0x28).readPointer().isNull()){
+     phase='posts';remote=momentsReadItems(readable(result.add(0x28).readPointer(),0x50,'moments-page'),contactId);
+    }
+   }
+   // UI 441f031 uses an empty username for the home timeline and flag 4.
+   // UI 415818f uses the same cached reader with an explicit author for albums.
    phase='local-page';localVector.writeByteArray(new Uint8Array(24));
-   fn(0x31082f0,'pointer',['pointer','pointer','uint32','uint64','pointer','uint32'])(service.readPointer(),localVector,10,uint64(String(cursor)),username,4);
+   const count=contactId||String(cursor)==='0'?10:40;
+   fn(0x31082f0,'pointer',['pointer','pointer','uint32','uint64','pointer','uint32'])(service.readPointer(),localVector,count,uint64(String(cursor)),username,4);
    // This native constructor consumes the vector and creates an ordinary owned page;
    // its native destructor releases both the shared items and vector allocation.
    fn(0x311b3f0,'pointer',['pointer','pointer','bool'])(localPage,localVector,0);localConstructed=true;
@@ -101,8 +106,10 @@ function momentsAlbum(input) {
    for(const item of remote.items)byId.set(item.postId,item);
    const items=[...byId.values()].sort((a,b)=>b.createdAt-a.createdAt);
    phase='identity';verifyAccount();
-   return {contactId,items,nativeItemCount:remote.count,localItemCount:local.count,cursor:String(cursor)==='0'?null:String(cursor),nextCursor:items.length?items[items.length-1].postId:null,hasMore:null,
-    nativeStatus,source:'reverse-native',detailsAvailable:true,automaticMessagesSent:0};
+   const nextCursor=items.at(-1)?.postId;
+   const source=contactId||nativeStatus?.type===0&&nativeStatus.code===0?'reverse-native':'native-timeline-cache';
+   return {contactId,items,nativeItemCount:remote.count,localItemCount:local.count,cursor:String(cursor)==='0'?null:String(cursor),nextCursor:nextCursor&&nextCursor!==String(cursor)?nextCursor:null,hasMore:null,
+    nativeStatus,source,detailsAvailable:true,automaticMessagesSent:0};
   }catch(error){throw Error('E_MOMENTS_READ:'+phase+':'+String(error.message||error));}
   finally{
    try{
@@ -162,6 +169,6 @@ function momentsAction(input,operation) {
  });
 }
 
-rpc.exports.moments=input=>readRequest(()=>momentsAlbum(input));
+rpc.exports.moments=input=>readRequest(()=>momentsPage(input));
 rpc.exports.likeMoment=input=>readRequest(()=>momentsAction(input,'like'));
 rpc.exports.commentMoment=input=>readRequest(()=>momentsAction(input,'comment'));

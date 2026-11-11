@@ -5,7 +5,7 @@
 import { ref, computed, onMounted, onBeforeUnmount } from 'vue';
 import { readWorkspace, updateWorkspace } from '../api/workspace.js';
 
-const emptyWorkspace = () => ({ binding: null, status: 'idle', contacts: [], target: null, capabilities: {}, recentEvents: [] });
+const emptyWorkspace = () => ({ binding: null, status: 'idle', contacts: [], target: null, capabilities: {} });
 export function useWorkspace() {
   const workspace = ref(emptyWorkspace());
   const loading = ref(true);

@@ -157,6 +157,18 @@ export async function openNativeSession({ binding: requested, onEvent = () => {}
       onEvent({ type: 'native.contacts-read', count: contactsSnapshot.length });
       return { contacts: contactsSnapshot, complete: false, source: 'loaded-contact-cache', scannedAt: new Date().toISOString(), capabilities: sendingCapabilities() };
     },
+    async chatHistory({ contactId, limit, endTime }) {
+      await requireLive();
+      if (definition.capabilities?.chatHistory !== true) throw Object.assign(new Error('当前版本尚未适配聊天记录读取。'), { code: 'NATIVE_READ_UNVERIFIED', statusCode: 409 });
+      if (contactId !== binding.accountId && !contactsSnapshot?.some(row => row.id === contactId)) {
+        throw Object.assign(new Error('请选择已读取的聊天。'), { code: 'CHAT_REQUIRED', statusCode: 400 });
+      }
+      const result = await read.exports.chatHistory({ contactId, limit, endTime });
+      if (result.pid !== binding.pid || result.self !== binding.accountId || result.generation !== generation || result.chatId !== contactId) {
+        throw Object.assign(new Error('聊天记录归属校验失败。'), { code: 'CHAT_SCOPE_MISMATCH' });
+      }
+      return result.messages;
+    },
     async stickers() {
       await requireLive();
       if (definition.capabilities?.stickerCatalog !== true) return { items: [] };
@@ -198,13 +210,14 @@ export async function openNativeSession({ binding: requested, onEvent = () => {}
     },
     async moments({ contactId, cursor = null }) {
       await requireLive();
-      if (!allowed('momentsRead')) throw Object.assign(new Error('当前版本朋友圈读取尚未验证。'), { code: 'NATIVE_READ_UNVERIFIED' });
-      if (!contactsSnapshot?.some(row => row.id === contactId)) throw Object.assign(new Error('请先读取并选择好友。'), { code: 'CONTACT_REQUIRED' });
-      const result = await read.exports.moments({ contactId, cursor });
+      if (!allowed('momentsRead') || (!contactId && definition.capabilities?.momentsTimeline !== true)) throw Object.assign(new Error('当前版本尚未适配此朋友圈读取方式。'), { code: 'NATIVE_READ_UNVERIFIED' });
+      if (contactId && !contactsSnapshot?.some(row => row.id === contactId)) throw Object.assign(new Error('请先读取并选择好友。'), { code: 'CONTACT_REQUIRED' });
+      const result = await read.exports.moments({ contactId, cursor, networkTimeline: allowed('momentsTimelineNetwork') });
+      const names = new Map((contactsSnapshot || []).map(contact => [contact.id, contact.displayName]));
       const social = rows => rows.map(row => ({ ...row, content: row.text, createdAt: new Date(row.createdAt * 1000).toISOString(),
-        authorName: row.authorName || contactsSnapshot.find(contact => contact.id === row.author)?.displayName || row.author }));
+        authorName: row.authorName || names.get(row.author) || row.author }));
       return { ...result, items: result.items.map(row => ({ ...row, createdAt: new Date(row.createdAt * 1000).toISOString(),
-        authorName: contactsSnapshot.find(contact => contact.id === row.author)?.displayName || row.author,
+        authorName: names.get(row.author) || row.author,
         ...(row.likes ? { likes: social(row.likes), likedBySelf: row.likes.some(like => like.author === binding.accountId) } : {}),
         ...(row.comments ? { comments: social(row.comments) } : {}) })) };
     },

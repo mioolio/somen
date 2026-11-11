@@ -1,53 +1,94 @@
 <script setup>
-/** 边界：指定好友朋友圈采集、快照和显式互动；每个写操作只提交一个请求编号。 */
-import { ref, watch } from 'vue';
-import { workspaceRequest, updateWorkspace, readWorkspace } from '../../api/workspace.js';
-import { useContacts } from '../../composables/use-contacts.js';
-import ContactPicker from '../../components/ContactPicker.vue';
+/** 边界：当前工作微信的朋友圈首页采集、快照和显式互动。 */
+import { computed, ref, watch } from 'vue';
+import { RefreshCw } from 'lucide-vue-next';
+import { workspaceRequest, updateWorkspace } from '../../api/workspace.js';
+import { useWorkspace } from '../../composables/use-workspace.js';
 import MomentCard from './MomentCard.vue';
 import './moments.css';
-const { contacts, contactId, loading, error: listError } = useContacts();
-const snapshot = ref({ items: [] }), busy = ref(false), error = ref(''), receipt = ref(null), capabilities = ref({}), uncertain = ref(false);
-let revision = 0;
-async function load() {
-  const current = ++revision; snapshot.value = { items: [] }; error.value = ''; busy.value = false;
-  if (!uncertain.value) receipt.value = null;
-  if (!contactId.value) return;
-  busy.value = true;
+
+const { workspace, bindingKey, loading, refresh, error: workspaceError } = useWorkspace();
+const snapshot = ref({ items: [] }), busy = ref(false), error = ref(''), receipt = ref(null), uncertain = ref(false);
+const knownContacts = computed(() => new Set(workspace.value.contacts.map(contact => contact.id)));
+const canInteract = (post, capability) => workspace.value.capabilities[capability] === true
+  && post.interactionSupported && knownContacts.value.has(post.author);
+
+watch(bindingKey, async (binding, _, onCleanup) => {
+  snapshot.value = { items: [] };
+  error.value = '';
+  receipt.value = null;
+  uncertain.value = false;
+  busy.value = Boolean(binding);
+  if (!binding) return;
+  const controller = new AbortController();
+  onCleanup(() => controller.abort());
   try {
-    const [data, state] = await Promise.all([workspaceRequest(`/moments?contactId=${encodeURIComponent(contactId.value)}`), readWorkspace()]);
-    if (current === revision) { snapshot.value = data; capabilities.value = (state.workspace || state).capabilities; }
-  } catch (cause) { if (current === revision) error.value = cause.message; }
-  finally { if (current === revision) busy.value = false; }
-}
+    const result = await workspaceRequest('/moments', { signal: controller.signal });
+    if (!controller.signal.aborted) snapshot.value = result;
+  } catch (cause) {
+    if (!controller.signal.aborted) error.value = cause.message;
+  } finally {
+    if (!controller.signal.aborted) busy.value = false;
+  }
+});
+
 async function collect(cursor = null) {
-  busy.value = true; error.value = '';
-  try { snapshot.value = await updateWorkspace('/moments/collect', { contactId: contactId.value, cursor }); }
-  catch (cause) { error.value = cause.message; }
-  finally { busy.value = false; }
+  const binding = bindingKey.value;
+  busy.value = true;
+  error.value = '';
+  try {
+    const result = await updateWorkspace('/moments/collect', { cursor });
+    if (binding === bindingKey.value) snapshot.value = result;
+  } catch (cause) {
+    if (binding === bindingKey.value) error.value = cause.message;
+  } finally {
+    if (binding === bindingKey.value) busy.value = false;
+  }
 }
 async function interact(kind, post, content, complete) {
-  busy.value = true; error.value = ''; receipt.value = null;
+  const binding = bindingKey.value;
+  busy.value = true;
+  error.value = '';
+  receipt.value = null;
   try {
-    receipt.value = await updateWorkspace(`/moments/${kind}`, { requestId: crypto.randomUUID(), contactId: contactId.value, postId: post.postId, ...(kind === 'comment' ? { content } : {}) });
-    uncertain.value = receipt.value.status === 'unknown';
-    if (receipt.value.status === 'submitted') {
+    const result = await updateWorkspace(`/moments/${kind}`, { requestId: crypto.randomUUID(), contactId: post.author, postId: post.postId, ...(kind === 'comment' ? { content } : {}) });
+    if (binding !== bindingKey.value) return;
+    receipt.value = result;
+    uncertain.value = result.status === 'unknown';
+    if (result.status === 'submitted') {
       if (kind === 'like') post.likeSubmitted = true;
       else complete();
     }
-  } catch (cause) { error.value = cause.message; uncertain.value = cause.outcome !== 'not-sent'; }
-  finally { busy.value = false; }
+  } catch (cause) {
+    if (binding !== bindingKey.value) return;
+    error.value = cause.message;
+    uncertain.value = cause.outcome !== 'not-sent';
+  } finally {
+    if (binding === bindingKey.value) busy.value = false;
+    void refresh();
+  }
 }
-watch(contactId, load);
 </script>
 
 <template>
   <div class="wx-moments-page">
-    <header class="wx-moments-heading"><h1>朋友圈</h1></header>
-    <div class="wx-moments-toolbar"><ContactPicker v-model="contactId" :contacts="contacts" :disabled="loading || busy" /><button class="button button-primary" :disabled="!contactId || busy" @click="collect()">采集</button><button v-if="snapshot.nextCursor" class="button button-secondary" :disabled="busy" @click="collect(snapshot.nextCursor)">更多</button></div>
-    <p v-if="error || listError" class="wx-moments-error" role="alert">{{ error || listError }}</p>
+    <header class="wx-moments-heading">
+      <div>
+        <h1>朋友圈</h1>
+        <p v-if="snapshot.source === 'native-timeline-cache'">微信本地缓存</p>
+      </div>
+      <button class="button button-primary" :disabled="workspace.status !== 'active' || busy" @click="collect()">
+        <RefreshCw :size="16" :class="{ spinning: busy }" />采集
+      </button>
+    </header>
+    <p v-if="error || workspaceError" class="wx-moments-error" role="alert">{{ error || workspaceError }}</p>
     <p v-if="receipt" class="wx-moments-receipt" role="status">{{ receipt.status === 'submitted' ? '已提交' : receipt.status === 'failed' ? '未提交' : '结果未知' }}</p>
-    <div v-if="snapshot.items.length" class="wx-moments-list"><MomentCard v-for="post in snapshot.items" :key="post.postId" :post="post" :busy="busy || uncertain" :can-like="capabilities.momentsLike === true && post.interactionSupported !== false" :can-comment="capabilities.momentsComment === true && post.interactionSupported !== false" @like="interact('like', post)" @comment="(content, complete) => interact('comment', post, content, complete)" /></div>
-    <p v-else class="wx-moments-empty">{{ busy || loading ? '读取中' : '暂无记录' }}</p>
+    <div v-if="snapshot.items.length" class="wx-moments-list">
+      <MomentCard v-for="post in snapshot.items" :key="post.postId" :post="post" :busy="busy || uncertain"
+        :can-like="canInteract(post, 'momentsLike')" :can-comment="canInteract(post, 'momentsComment')"
+        @like="interact('like', post)" @comment="(content, complete) => interact('comment', post, content, complete)" />
+    </div>
+    <p v-else class="wx-moments-empty">{{ busy || loading ? '读取中' : bindingKey ? '暂无记录' : '请先选择工作微信' }}</p>
+    <button v-if="snapshot.nextCursor" class="button button-secondary wx-moments-more" :disabled="workspace.status !== 'active' || busy" @click="collect(snapshot.nextCursor)">加载更多</button>
   </div>
 </template>

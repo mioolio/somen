@@ -20,7 +20,7 @@ function momentsRetain(control) {
 
 function momentsImageSource(input) {
  if (!binding || runtimeBlocked) throw Error('E_READ_NOT_READY');
- if (typeof input?.contactId !== 'string' || (input.contactId !== binding.self && !knownContacts.has(input.contactId))) throw Error('E_MOMENTS_CONTACT');
+ if (typeof input?.contactId !== 'string' || !input.contactId) throw Error('E_MOMENTS_CONTACT');
  if (!/^\d{1,20}$/.test(String(input.postId)) || !Number.isInteger(input.mediaIndex) || input.mediaIndex < 0) throw Error('E_MOMENTS_IMAGE_SOURCE');
  if (input.kind !== 'preview' && input.kind !== 'content') throw Error('E_MOMENTS_IMAGE_SOURCE');
  return queue(() => {

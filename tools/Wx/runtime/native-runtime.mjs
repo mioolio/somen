@@ -28,6 +28,7 @@ export async function createNativeRuntime({ binding, onEvent = () => {}, allowVa
     if (message.error) {
       emit({ type: 'native.operation-failed', operation: request.operation, code: message.error.code });
       request.reject(Object.assign(new Error(message.error.message), { code: message.error.code,
+        ...(message.error.statusCode ? { statusCode: message.error.statusCode } : {}),
         ...(message.error.outcome === 'not-sent' ? { outcome: 'not-sent' } : {}) }));
     }
     else request.resolve(message.result);
@@ -74,6 +75,7 @@ export async function createNativeRuntime({ binding, onEvent = () => {}, allowVa
   }
   return {
     contacts: () => call('contacts'),
+    chatHistory: input => call('chatHistory', input),
     stickers: () => call('stickers'),
     stickerPreview: input => call('stickerPreview', input),
     receivedStickers: input => call('receivedStickers', input),

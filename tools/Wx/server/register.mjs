@@ -6,6 +6,7 @@ import { createFeatureStore } from './feature-store.mjs';
 import { registerContactRoutes } from './contacts/register.mjs';
 import { registerStickerRoutes } from './stickers/register.mjs';
 import { registerMomentsRoutes } from './moments/register.mjs';
+import { registerChatRoutes } from './chats/register.mjs';
 
 /** Boundary: this platform owns /api/wechat only; no central route table is modified. */
 export function register({ router, onDispose }) {
@@ -19,6 +20,7 @@ export function register({ router, onDispose }) {
   registerContactRoutes(router, context);
   registerStickerRoutes(router, context);
   registerMomentsRoutes(router, context);
+  onDispose(registerChatRoutes(router, workspace, directory));
   onDispose(() => workspace.dispose());
   // Restore in the background so slow OS metadata cannot stall plugin registration.
   void workspace.restore();

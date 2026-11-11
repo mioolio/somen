@@ -31,6 +31,7 @@ server/scan-service.mjs        请求合并、短期缓存、生命周期
 server/normalize-snapshot.mjs  实例归组与账号证据判定
 server/probe.mjs               Windows 子进程桥接、超时、取消
 server/contacts/              好友资料服务和 HTTP 注册
+server/chats/                 聊天记录读取和撤回原文归档
 server/stickers/              收到表情、资源准备、收藏与发送 API
 server/moments/               朋友圈采集、快照和显式互动 API
 server/feature-store.mjs       账号/进程寿命隔离的私有快照
@@ -49,7 +50,7 @@ panel/utils/                  只读格式化
 
 ## API
 
-平台选择器 `/wechat` 负责选择工作实例。工作页 `/wechat/workspace` 读取联系人和发送；`/wechat/contacts`、`/wechat/emoticons`、`/wechat/moments` 分别提供资料、表情和朋友圈，`/wechat/diagnostics` 提供检测日志。每页在自己的目录注册 `route.js`，前端自动发现。接口及字段见[微信 API](../../docs/wechat-api.md)。
+平台选择器 `/wechat` 负责选择工作实例。工作页 `/wechat/workspace` 读取联系人和发送；`/wechat/contacts`、`/wechat/chats`、`/wechat/emoticons`、`/wechat/moments` 分别提供好友资料、聊天记录、共享表情和朋友圈首页，`/wechat/diagnostics` 提供错误日志。每页在自己的目录注册 `route.js`，前端自动发现。接口及字段见[微信 API](../../docs/wechat-api.md)。
 
 原生接受不等于服务端确认，界面区分已提交与结果未知，不自动重发。`4.2.0.11`、`4.2.0.13` 内置表情目录按客户端真实资源解析，各 109 项，支持中文、英文和 token 本地搜索；不将普通 GIF 图片冒充 type 47 表情包。
 
