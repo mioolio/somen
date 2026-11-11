@@ -203,7 +203,8 @@ export function createWorkspaceService({ scan = async () => normalizeSnapshot(aw
       await monitor.select(binding);
       return getState();
     }),
-    readContacts: () => exclusive(async () => {
+    readContacts: ({ prepareTarget = true } = {}) => exclusive(async () => {
+      const previousTarget = target, previousCapabilities = runtimeCapabilities;
       target = null;
       const current = await ensureRuntime();
       const result = await current.contacts();
@@ -212,11 +213,15 @@ export function createWorkspaceService({ scan = async () => normalizeSnapshot(aw
       runtimeCapabilities = result.capabilities || {};
       if (contacts.length === 1) {
         const contact = contacts[0];
-        const prepared = await current.bindTarget(contact);
-        runtimeCapabilities = prepared.capabilities || {};
-        await active(); target = contact;
+        if (prepareTarget) {
+          const prepared = await current.bindTarget(contact);
+          runtimeCapabilities = prepared.capabilities || {};
+          await active(); target = contact;
+        } else if (contact.id === previousTarget?.id && contact.displayName === previousTarget.displayName) {
+          runtimeCapabilities = { ...previousCapabilities, ...runtimeCapabilities };
+          target = contact;
+        }
       }
-      else target = null;
       await monitor.recordEvent('contacts.loaded', { count: contacts.length });
       return { ...getState(), contactsComplete: result.complete === true };
     }),
@@ -224,7 +229,10 @@ export function createWorkspaceService({ scan = async () => normalizeSnapshot(aw
       await active();
       // User authorization in this phase is limited to the sole individual contact.
       if (contacts.length !== 1 || contacts[0].id !== input.contactId) throw noSend('当前仅允许唯一联系人测试。', 'CONTACT_SCOPE');
-      await (await ensureRuntime()).bindTarget(contacts[0]); target = contacts[0];
+      const prepared = await (await ensureRuntime()).bindTarget(contacts[0]);
+      await active();
+      runtimeCapabilities = prepared.capabilities || {};
+      target = contacts[0];
       return getState();
     }),
     sendText: input => exclusive(() => send('text', input)),

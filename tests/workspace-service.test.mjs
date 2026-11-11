@@ -4,6 +4,7 @@ import { mkdtemp, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
 import { createWorkspaceService } from '../tools/Wx/server/workspace-service.mjs';
+import { createContactService } from '../tools/Wx/server/contacts/service.mjs';
 
 /** Boundary: workspace authorization and lifecycle tests use only synthetic scans and native doubles, never Weixin. */
 const identity = { pid: 32100, startedAt: '2026-10-30T01:00:00.1234567Z' };
@@ -43,6 +44,32 @@ test('only the sole personal contact can become a send target', async t => {
   assert.equal(service.getState().target, null);
   await assert.rejects(service.bindTarget({ contactId: 'fixture_alice' }), { code: 'CONTACT_SCOPE' });
   assert.equal(calls.sent.length, 0);
+});
+test('contact browsing does not prepare a sender and can open any listed profile', async t => {
+  const { service, calls, rows, runtime, failingTargets } = await fixture(t);
+  runtime.contactProfile = async ({ contactId }) => ({ username: contactId });
+  const contacts = createContactService({ workspace: service, store: { write: async (_binding, _feature, _id, value) => value } });
+  await service.select(identity);
+
+  failingTargets.add('fixture_alice');
+  assert.deepEqual((await contacts.list()).items, [contact('fixture_alice')]);
+  assert.equal(service.getState().target, null);
+
+  rows([contact('fixture_alice'), contact('fixture_bob')]);
+  await contacts.list({ refresh: true });
+  for (const contactId of ['fixture_alice', 'fixture_bob']) {
+    assert.equal((await contacts.profile(contactId, { refresh: true })).username, contactId);
+    await assert.rejects(service.bindTarget({ contactId }), { code: 'CONTACT_SCOPE' });
+  }
+  assert.equal(calls.sent.length, 0);
+
+  rows([contact('fixture_alice')]);
+  await contacts.list({ refresh: true });
+  failingTargets.clear();
+  assert.equal((await service.bindTarget({ contactId: 'fixture_alice' })).capabilities.text, true);
+  await contacts.list({ refresh: true });
+  assert.equal(service.getState().target.id, 'fixture_alice');
+  assert.equal(service.getState().capabilities.text, true);
 });
 test('a repeated request id cannot submit native text twice or change its content', async t => {
   const { service, calls } = await fixture(t);

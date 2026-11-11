@@ -23,7 +23,14 @@ export function useWorkspace() {
   function accept(payload) {
     const value = payload.workspace || payload;
     if (!value || typeof value.status !== 'string') throw new Error('工作状态无效');
-    workspace.value = { ...emptyWorkspace(), ...value };
+    const next = { ...emptyWorkspace(), ...value };
+    const previous = workspace.value.capabilities;
+    const capabilities = Object.entries(next.capabilities);
+    // 常规轮询只有检查时间变化时，避免重新渲染表情目录的发送按钮。
+    if (capabilities.length === Object.keys(previous).length && capabilities.every(([key, enabled]) => previous[key] === enabled)) {
+      next.capabilities = previous;
+    }
+    workspace.value = next;
     connected.value = true;
   }
   async function refresh({ clearErrors = false } = {}) {
@@ -53,14 +60,20 @@ export function useWorkspace() {
     actionError.value = '';
     controller?.abort();
     requestVersion++;
+    let accepted = false;
     try {
       const payload = await updateWorkspace(path, body);
-      if (!disposed && (payload.workspace || typeof payload.status === 'string')) accept(payload);
+      if (!disposed && (payload.workspace || typeof payload.status === 'string')) {
+        accept(payload);
+        accepted = true;
+        loading.value = false;
+        readError.value = '';
+      }
     } catch (failure) {
       if (!disposed) actionError.value = failure.message || '操作未完成';
     } finally {
       busy.value = false;
-      if (!disposed) await refresh();
+      if (!disposed && !accepted) await refresh();
     }
   }
   const canSend = computed(() => connected.value && workspace.value.status === 'active' && Boolean(workspace.value.target?.id) && !busy.value);
