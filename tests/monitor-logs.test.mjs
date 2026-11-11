@@ -35,7 +35,8 @@ test('unwritable logging reports health without throwing out of the host', async
   const blocked = join(directory, 'blocked');
   await writeFile(blocked, 'not a directory');
   const logger = createEventLog({ directory: blocked });
-  assert.equal(await logger.record('host.started'), false);
+  assert.equal(await logger.record('host.started'), true);
+  assert.equal(await logger.record('host.uncaught'), false);
   assert.equal(logger.getStatus().available, false);
   await logger.dispose();
 });
@@ -56,15 +57,19 @@ test('diagnostics preserve agent locations and crash context across log rotation
   const logger = createEventLog({ directory, maxBytes: 512, maxFiles: 3 });
   const context = { pid: 123, version: '4.2.0.13', startedAt: '2026-10-30T08:00:00.1234567Z',
     sessionRef: 'a'.repeat(24), lastOperation: 'image', lastOperationAt: '2026-10-30T08:01:00.000Z', lastOperationStatus: 'started' };
+  await logger.record('send.completed', { ...context, code: 'SUBMITTED' });
   await logger.record('native.agent-error', { ...context, agent: 'send', lineNumber: 312, columnNumber: 7,
     accountId: 'wxid_private_fixture', content: 'private body', requestId: 'private-request' });
   await logger.record('native.detached', { ...context, reason: 'process-terminated', crashed: true });
   await logger.record('workspace.crash.event', { ...context, code: '0xc0000005', faultModule: 'Weixin.dll', faultOffset: '0x1234' });
   await logger.dispose();
+  assert.equal((await readFile(join(directory, 'monitor.jsonl'), 'utf8')).includes('SUBMITTED'), false);
+  await appendFile(join(directory, 'monitor.jsonl'), '{"type":"workspace.heartbeat","at":"2026-10-30T08:10:26.000Z"}\n');
   await appendFile(join(directory, 'monitor.jsonl'), '{"type":');
   const restored = createEventLog({ directory, maxBytes: 512, maxFiles: 3 });
   const events = await restored.readRecent();
   assert.equal(events.length, 3);
+  assert.ok(events.every(event => event.level === 'error'));
   assert.deepEqual([events[0].agent, events[0].lineNumber, events[0].columnNumber], ['send', 312, 7]);
   assert.equal(events[0].startedAt, context.startedAt);
   assert.equal(events[1].reason, 'process-terminated');

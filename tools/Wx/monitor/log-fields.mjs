@@ -36,5 +36,18 @@ export function diagnosticRecord(type, details, now = Date.now) {
   if (typeof type !== 'string' || !/^[a-z][a-z0-9_.-]{0,63}$/.test(type) || type.startsWith('wxid_')) {
     throw new TypeError('Diagnostic event type must be a fixed event name.');
   }
-  return { at: new Date(now()).toISOString(), type, ...diagnosticFields(details) };
+  return { at: new Date(now()).toISOString(), level: 'error', type, ...diagnosticFields(details) };
+}
+
+export function isErrorEvent(type, details = {}) {
+  if (typeof type !== 'string') return false;
+  if (['host.exit', 'child.exit', 'native.worker-exit'].includes(type)) {
+    return Boolean(details.signal || (details.exitCode ?? details.code ?? 0));
+  }
+  if (type === 'native.detached') return details.crashed === true || details.reason !== 'process-terminated';
+  if (['send.completed', 'action.completed', 'native.send-result', 'native.action-result'].includes(type)) {
+    return ['FAILED', 'UNKNOWN'].includes(String(details.status || details.code).toUpperCase());
+  }
+  return /(?:[.-](?:error|failed|timeout|rejected|uncaught|unhandled-rejection|unconfirmed))$/.test(type)
+    || ['workspace.interrupted', 'workspace.crash.event', 'native.initialization-retained'].includes(type);
 }

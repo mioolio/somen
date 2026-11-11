@@ -24,7 +24,7 @@ export function createWorkspaceMonitor({
 } = {}) {
   if (typeof scan !== 'function') throw new TypeError('A fresh workspace scan function is required.');
   let state = { status: 'idle', selected: null, canSend: false, selectedAt: null, lastCheckedAt: null, reason: null };
-  let reference = null, timer, inFlight, inFlightGeneration, selectionInFlight, disposed = false, generation = 0, lastHeartbeat = 0;
+  let reference = null, timer, inFlight, inFlightGeneration, selectionInFlight, disposed = false, generation = 0;
   let processName = 'Weixin.exe', processVersion = null, lastOperation = null;
   const seenCrashEvents = new Set();
   const childDisposers = new Set();
@@ -104,11 +104,6 @@ export function createWorkspaceMonitor({
             await collectCrashEvents(state.selected, currentGeneration, reference);
           }
         }
-        if (now() - lastHeartbeat >= 60000) {
-          lastHeartbeat = now();
-          const logged = await event('workspace.heartbeat', { pid: state.selected.pid, phase: state.status });
-          if (!logged) interrupt({ code: 'WORKSPACE_LOG_UNAVAILABLE', message: '运行日志暂不可写，已暂停工作微信。' });
-        }
       } catch (error) {
         if (!disposed && currentGeneration === generation) {
           state.lastCheckedAt = new Date(now()).toISOString();
@@ -154,17 +149,15 @@ export function createWorkspaceMonitor({
     processVersion = snapshot.instances.find(row => row.pid === selected.pid)?.version || null;
     try {
       await store.write(selected, true);
-      const logged = await event('workspace.selected', { pid: selected.pid });
-      if (!logged) throw Object.assign(new Error('运行日志暂不可写。'), { code: 'WORKSPACE_LOG_UNAVAILABLE' });
       if (disposed || currentGeneration !== generation) return getState();
       state = { status: 'active', selected, canSend: true, selectedAt: new Date(now()).toISOString(),
         lastCheckedAt: new Date(now()).toISOString(), reason: null };
-      lastHeartbeat = now();
       schedule(); emit();
       return getState();
     } catch (error) {
       if (currentGeneration === generation) state = { ...state, status: 'interrupted', canSend: false,
-        reason: { code: error.code || 'WORKSPACE_STORE_FAILED', message: '工作微信保存或日志写入失败。' } };
+        reason: { code: error.code || 'WORKSPACE_STORE_FAILED', message: '工作微信保存失败。' } };
+      await event('workspace.select.failed', { pid: selected.pid, error });
       emit();
       throw error;
     }
@@ -210,7 +203,7 @@ export function createWorkspaceMonitor({
       generation++; stopTimer();
       state = { ...state, status: 'stopped', canSend: false, reason: null };
       if (state.selected) await store.write(state.selected, false);
-      await event('workspace.stopped', { pid: state.selected?.pid }); emit();
+      emit();
       return getState();
     },
     async dispose() {
@@ -219,7 +212,6 @@ export function createWorkspaceMonitor({
       state = { ...state, status: 'stopped', canSend: false };
       for (const release of childDisposers) release();
       childDisposers.clear(); releaseHost();
-      await event('workspace.disposed', { pid: state.selected?.pid });
       await logger.dispose();
     },
   };

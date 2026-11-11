@@ -1,7 +1,7 @@
 import { appendFile, mkdir, readFile, rename, stat, unlink } from 'node:fs/promises';
 import { appendFileSync, mkdirSync, renameSync, statSync, unlinkSync } from 'node:fs';
 import { join } from 'node:path';
-import { diagnosticRecord } from './log-fields.mjs';
+import { diagnosticRecord, isErrorEvent } from './log-fields.mjs';
 
 /**
  * Boundary: bounded local JSONL diagnostics, serialized rotation and emergency synchronous exit records.
@@ -26,6 +26,7 @@ export function createEventLog({ directory, maxBytes = 1024 * 1024, maxFiles = 5
   }
   function record(type, details = {}) {
     if (closed) return Promise.resolve(false);
+    if (!isErrorEvent(type, details)) return Promise.resolve(true);
     let line;
     try { line = `${JSON.stringify(diagnosticRecord(type, details, now))}\n`; }
     catch { return Promise.resolve(false); }
@@ -41,6 +42,7 @@ export function createEventLog({ directory, maxBytes = 1024 * 1024, maxFiles = 5
   }
   function recordSync(type, details = {}) {
     if (closed) return false;
+    if (!isErrorEvent(type, details)) return true;
     try {
       const line = `${JSON.stringify(diagnosticRecord(type, details, now))}\n`;
       mkdirSync(directory, { recursive: true });
@@ -68,7 +70,10 @@ export function createEventLog({ directory, maxBytes = 1024 * 1024, maxFiles = 5
       }
       for (const line of contents.split('\n')) {
         if (!line.trim()) continue;
-        try { records.push(JSON.parse(line)); } catch { /* An interrupted final write is not a complete record. */ }
+        try {
+          const record = JSON.parse(line);
+          if (isErrorEvent(record.type, record)) records.push({ ...record, level: 'error' });
+        } catch { /* An interrupted final write is not a complete record. */ }
       }
     }
     return records.sort((a, b) => Date.parse(a.at) - Date.parse(b.at)).slice(-limit);

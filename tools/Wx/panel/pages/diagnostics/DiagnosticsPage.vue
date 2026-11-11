@@ -1,5 +1,5 @@
 <script setup>
-/** 边界：只读展示已保存的微信检测记录；不扫描进程、不附加微信或执行发送。 */
+/** 边界：展示本地错误日志。 */
 import { computed, onMounted, ref } from 'vue';
 import { RefreshCw } from 'lucide-vue-next';
 import { workspaceRequest } from '../../api/workspace.js';
@@ -11,37 +11,22 @@ const loading = ref(false);
 const error = ref('');
 const events = computed(() => [...diagnostics.value.events].reverse());
 const labels = {
-  'workspace.selected': '选择工作微信',
-  'workspace.heartbeat': '状态检查',
   'workspace.interrupted': '工作中断',
-  'workspace.stopped': '停止工作',
-  'workspace.disposed': '工作会话结束',
   'workspace.restore.failed': '恢复工作失败',
   'workspace.scan.failed': '检测失败',
   'workspace.select.failed': '选择失败',
   'workspace.select.rejected': '选择未完成',
   'workspace.crash.event': '微信崩溃',
   'workspace.crash.query.failed': '崩溃记录读取失败',
-  'contacts.loaded': '联系人已读取',
-  'send.started': '开始发送',
-  'send.completed': '发送结果',
+  'send.completed': '发送异常',
   'send.failed': '发送失败',
-  'native.ready': '原生模块就绪',
-  'native.agent-loaded': '原生脚本已加载',
-  'native.action-start': '原生操作开始',
-  'native.action-result': '原生操作结果',
+  'native.action-result': '原生操作异常',
   'native.action-error': '原生操作异常',
-  'action.started': '开始操作',
-  'action.completed': '操作结果',
+  'action.completed': '操作异常',
   'action.failed': '操作失败',
-  'native.operation-start': '原生操作开始',
   'native.operation-failed': '原生操作失败',
-  'native.sticker-phase': '表情包发送记录',
   'native.sticker-error': '表情包发送异常',
-  'native.contacts-read': '原生联系人读取',
-  'native.target-bound': '联系人已绑定',
-  'native.send-start': '原生发送开始',
-  'native.send-result': '原生发送结果',
+  'native.send-result': '原生发送异常',
   'native.detached': '原生连接断开',
   'native.agent-error': '原生脚本异常',
   'native.worker-error': '原生进程异常',
@@ -53,7 +38,6 @@ const labels = {
   'native.worker-unhandled-rejection': '原生进程未处理错误',
   'host.exit': '服务退出',
   'host.uncaught': '服务异常',
-  'host.warning': '服务警告',
   'child.exit': '子进程退出',
   'child.error': '子进程异常',
   'sticker-observer.script-error': '表情观察脚本异常',
@@ -79,10 +63,10 @@ onMounted(refresh);
 
 <template>
   <div class="wx-diagnostics">
-    <header class="wx-diagnostics-heading"><h1>检测日志</h1><button class="button button-secondary" :disabled="loading" @click="refresh"><RefreshCw :size="16" :class="{ spinning: loading }" />刷新</button></header>
+    <header class="wx-diagnostics-heading"><h1>错误日志</h1><button class="button button-secondary" :disabled="loading" @click="refresh"><RefreshCw :size="16" :class="{ spinning: loading }" />刷新</button></header>
     <p v-if="error" class="wx-diagnostics-error" role="alert">{{ error }}</p>
     <section class="wx-diagnostics-records surface" :aria-busy="loading">
-      <div v-if="diagnostics.logStatus" class="wx-diagnostics-status" :class="{ unavailable: !diagnostics.logStatus.available }">{{ diagnostics.logStatus.available ? '日志正常' : '日志不可写' }}</div>
+      <div v-if="diagnostics.logStatus && !diagnostics.logStatus.available" class="wx-diagnostics-status unavailable">日志不可写</div>
       <ol v-if="events.length" class="wx-diagnostics-list">
         <li v-for="(event, index) in events" :key="`${event.at}-${index}`">
           <time>{{ formatTime(event.time || event.at, true) }}</time>
@@ -109,7 +93,7 @@ onMounted(refresh);
           </div>
         </li>
       </ol>
-      <p v-else class="wx-diagnostics-empty">{{ loading ? '加载中' : '暂无日志' }}</p>
+      <p v-else class="wx-diagnostics-empty">{{ loading ? '加载中' : '暂无错误' }}</p>
     </section>
   </div>
 </template>

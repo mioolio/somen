@@ -3,5 +3,5 @@ export default {
   path: '/wechat/diagnostics',
   name: 'wechat.diagnostics',
   component: () => import('./DiagnosticsPage.vue'),
-  meta: { title: '检测日志' },
+  meta: { title: '错误日志' },
 };

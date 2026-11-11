@@ -77,7 +77,7 @@ test('restore verifies the same session and does not reacquire a replacement pro
   assert.equal(state.reason.code, 'WORKSPACE_PROCESS_MISSING');
   assert.equal(state.canSend, false);
 });
-test('normal child completion is logged; unexpected native exit revokes the selected workspace', async t => {
+test('only an unexpected native exit is logged and revokes the selected workspace', async t => {
   const { monitor, records, host } = fixture();
   t.after(() => monitor.dispose());
   await monitor.select(identity);
@@ -85,6 +85,7 @@ test('normal child completion is logged; unexpected native exit revokes the sele
   const release = monitor.trackChild(child, 'send-text');
   child.emit('exit', 0, null);
   assert.equal(monitor.getState().canSend, true);
+  assert.equal(records.some(item => item.type === 'child.exit'), false);
   child.emit('exit', 1, null);
   assert.equal(monitor.getState().canSend, false);
   assert.equal(records.some(item => item.type === 'child.exit' && item.details.exitCode === 1), true);

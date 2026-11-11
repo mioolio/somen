@@ -14,7 +14,7 @@ export default {
     { id: 'contacts', label: '好友资料', path: '/wechat/contacts' },
     { id: 'emoticons', label: '表情包', path: '/wechat/emoticons' },
     { id: 'moments', label: '朋友圈', path: '/wechat/moments' },
-    { id: 'diagnostics', label: '检测日志', path: '/wechat/diagnostics' },
+    { id: 'diagnostics', label: '错误日志', path: '/wechat/diagnostics' },
   ],
   routes: Object.values(pages).map(page => page.default),
 };
