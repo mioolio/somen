@@ -106,6 +106,11 @@ function nativeHistory(input,isCancelled){
   for(const cleanup of cleanups){try{cleanup();}catch(error){runtimeBlocked=true;keep.error??=error;}}
  }
  if(!keep.callbackSeen&&!keep.error){runtimeBlocked=true;keep.error=Error('E_HISTORY_CALLBACK_UNKNOWN');}
+ if(!keep.error&&input.imagePathBatch?.size){
+  clearTimeout(keep.timer);
+  try{rememberChatImagePaths(input.imagePathBatch,keep.value,isCancelled);}
+  catch{/* A cache miss or unsupported path still allows the normal history response. */}
+ }
  if(!keep.error&&input.imageCapture){
   clearTimeout(keep.timer);
   try{keep.value=resolveChatImageCapture(input,isCancelled);}
@@ -119,7 +124,7 @@ async function history(input){
  if(!input||typeof input.to!=='string'||!Number.isInteger(input.limit)||input.limit<1||input.limit>200||
     (!knownContacts.has(input.to)&&input.to!==binding.self))throw Error('E_HISTORY_TARGET');
  if(input.endTime!==undefined&&(!Number.isInteger(input.endTime)||input.endTime<0||input.endTime>0xffffffff))throw Error('E_HISTORY_TIME');
- const pending=await queue(isCancelled=>({promise:nativeHistory(input,isCancelled)}));
+ const pending=await queue(isCancelled=>({promise:historyWithChatImagePaths(input,isCancelled)}));
  const result=await pending.promise;if(runtimeBlocked)throw Error('E_READ_NOT_READY');
  await queue(()=>{
   verifyAccount();
