@@ -11,48 +11,48 @@ Object.assign(PREFIX, {
 });
 const stickerAddSources = new Map(), stickerAddOwners = new Set(), stickerAddJobs = new Map();
 let stickerAddQuery = null, stickerAddCaptureListener = null, stickerAddJobListener = null, stickerAddResultListener = null;
+let stickerAddHistoryInvocation = null;
 let stickerAddPending = null;
 function stickerAddSourceKey(contactId, serverId) { return contactId + ':' + serverId; }
+function withStickerAddHistoryCapture(input, typed, invoke) {
+ const query = stickerAddQuery;
+ if (!query || !input.stickersOnly || input.to !== query.contactId) return invoke();
+ const previous = stickerAddHistoryInvocation;
+ stickerAddHistoryInvocation = { query, typed, threadId: Process.getCurrentThreadId() };
+ try { return invoke(); }
+ finally { stickerAddHistoryInvocation = previous; }
+}
 function stickerAddQueryStart(contactId, { serverId: messageId, sender = contactId } = {}) {
  if (stickerAddQuery) throw Error('E_STICKER_CAPTURE_PENDING');
  const query = { contactId, sender, messageId, captured: 0, records: 0, parsed: 0, errors: 0 };
  if (!stickerAddCaptureListener) {
-  const converter = moduleVerified().base.add(0x6b087c0);
-  const prefix = [0x55, 0x41, 0x57, 0x41, 0x56, 0x56, 0x57, 0x53, 0x48, 0x81, 0xec, 0xb8, 0, 0, 0, 0x48];
-  if (!Process.findRangeByAddress(converter)?.protection.includes('x') ||
-      !new Uint8Array(converter.readByteArray(prefix.length)).every((byte, index) => byte === prefix[index])) throw Error('E_PROLOGUE:6b087c0');
-  stickerAddCaptureListener = Interceptor.attach(converter, {
-   onEnter(args) {
-    const query = stickerAddQuery;
-    if (!query) return;
-    try {
-     const record = args[1];
-     if (record.add(12).readU32() !== 47) return;
-     const serverId = record.add(0x148).readU64().toString();
-     if ((query.messageId && serverId !== query.messageId) || text(args[2]) !== binding.self) return;
-     this.query = query; this.record = record; this.output = args[0]; this.serverId = serverId;
-    } catch { query.errors++; }
-   },
-   onLeave() {
-    if (!this.record || this.query !== stickerAddQuery) return;
-    const query = this.query;
-    try {
-     if (text(this.output.add(0x50)) !== query.sender) return;
-     const serverId = this.serverId;
-     query.records++;
-     const key = stickerAddSourceKey(query.contactId, serverId);
-     if (stickerAddSources.has(key)) return;
-     // The standard converter has finished formatting/parsing the record, but
-     // its history vector still owns it until after this return interception.
-     if (this.record.add(0x288).readPointer().isNull()) return;
-     query.parsed++;
-     const source = pair();
-     fn(0x23a7a00, 'pointer', ['pointer', 'pointer'])(source, this.record);
-     if (source.readPointer().isNull()) return;
-     const retained = { source, contactId: query.contactId, serverId, generation: binding.generation };
-     stickerAddSources.set(key, retained); stickerAddOwners.add(retained); query.captured++;
-    } catch { query.errors++; }
-   },
+  // Both history query branches join at 0x56e5f62. The call at 0x56e5fb3
+  // preserves rdi (typed input), r14 (record), r13 (DTO) and rbx (account).
+  const continuation = moduleVerified().base.add(0x56e5fb8);
+  const prefix = [0x90, 0x48, 0x8b, 0x95, 0x80, 0x02, 0, 0, 0x48, 0x3b, 0x95, 0x88, 0x02, 0, 0, 0x0f, 0x84, 0x63, 0x01, 0, 0];
+  if (!Process.findRangeByAddress(continuation)?.protection.includes('x') ||
+      !new Uint8Array(continuation.readByteArray(prefix.length)).every((byte, index) => byte === prefix[index])) throw Error('E_PROLOGUE:56e5fb8');
+  stickerAddCaptureListener = Interceptor.attach(continuation, function () {
+   const invocation = stickerAddHistoryInvocation, query = stickerAddQuery;
+   if (!invocation || invocation.query !== query || invocation.threadId !== this.threadId) return;
+   const { rdi: typed, r14: record, r13: output, rbx: account } = this.context;
+   try {
+    if (!typed.equals(invocation.typed) || record.add(12).readU32() !== 47) return;
+    const serverId = record.add(0x148).readU64().toString();
+    if ((query.messageId && serverId !== query.messageId) || text(account) !== binding.self || text(output.add(0x50)) !== query.sender) return;
+    query.records++;
+    const key = stickerAddSourceKey(query.contactId, serverId);
+    if (stickerAddSources.has(key)) return;
+    // The converter populated the record's native message type. The history
+    // vector still holds the record while the factory takes its own ownership.
+    if (record.add(0x288).readPointer().isNull()) return;
+    query.parsed++;
+    const source = pair();
+    fn(0x23a7a00, 'pointer', ['pointer', 'pointer'])(source, record);
+    if (source.readPointer().isNull()) return;
+    const retained = { source, contactId: query.contactId, serverId, generation: binding.generation };
+    stickerAddSources.set(key, retained); stickerAddOwners.add(retained); query.captured++;
+   } catch { query.errors++; }
   });
   Interceptor.flush();
  }

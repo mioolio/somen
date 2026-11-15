@@ -120,16 +120,27 @@ test('chat sticker loading forwards only an opaque id to the existing workspace 
   registerStickerRoutes(router.namespace('/api/wechat'), { workspace: {
     readNative(operation, options) {
       assert.deepEqual(options, { attach: false });
-      return operation({ runtime: { acquireChatSticker(input) { calls.push(input); return { ready: true }; } } });
+      return operation({ runtime: { acquireChatSticker(input) {
+        calls.push(input);
+        if (input.id === 'chat-sticker:occupied') throw new Error('E_PROLOGUE:56e5fb8');
+        return { ready: true };
+      } } });
     },
   } });
-  const request = {
-    method: 'POST', url: '/api/wechat/emoticons/chat/load', headers: { 'content-type': 'application/json' },
-    async *[Symbol.asyncIterator]() { yield Buffer.from(JSON.stringify({ id: 'chat-sticker:fixture', contactId: 'untrusted' })); },
+  const load = async id => {
+    const request = {
+      method: 'POST', url: '/api/wechat/emoticons/chat/load', headers: { 'content-type': 'application/json' },
+      async *[Symbol.asyncIterator]() { yield Buffer.from(JSON.stringify({ id, contactId: 'untrusted' })); },
+    };
+    const response = { writeHead(status) { this.status = status; }, end(body) { this.writableEnded = true; this.body = body; } };
+    await router.dispatch(request, response);
+    return response;
   };
-  const response = { writeHead(status) { this.status = status; }, end(body) { this.writableEnded = true; this.body = body; } };
-  await router.dispatch(request, response);
+  const response = await load('chat-sticker:fixture');
   assert.equal(response.status, 200);
   assert.deepEqual(JSON.parse(response.body), { ready: true });
   assert.deepEqual(calls, [{ id: 'chat-sticker:fixture' }]);
+  const occupied = await load('chat-sticker:occupied');
+  assert.equal(occupied.status, 409);
+  assert.equal(JSON.parse(occupied.body).error.code, 'STICKER_CAPTURE_ENTRY_CHANGED');
 });

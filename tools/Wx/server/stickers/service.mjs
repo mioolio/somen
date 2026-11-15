@@ -10,8 +10,15 @@ export function createStickerService({ workspace }) {
         } catch (error) { if (error.code === 'STICKER_PREVIEW_UNAVAILABLE') error.statusCode = 404; throw error; }
       });
     },
-    loadChat(id) {
-      return workspace.readNative(({ runtime }) => runtime.acquireChatSticker({ id }), { attach: false });
+    async loadChat(id) {
+      try {
+        return await workspace.readNative(({ runtime }) => runtime.acquireChatSticker({ id }), { attach: false });
+      } catch (error) {
+        if (!/^E_PROLOGUE:(6b087c0|56e5fb8)$/.test(error.message)) throw error;
+        throw Object.assign(new Error('微信表情读取入口已变化。请在微信正常退出并重新打开后重试。'), {
+          code: 'STICKER_CAPTURE_ENTRY_CHANGED', statusCode: 409,
+        });
+      }
     },
     add(input) {
       return workspace.nativeAction({ requestId: input.requestId, kind: 'emojiAdd', contactId: input.contactId,

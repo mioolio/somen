@@ -89,7 +89,9 @@ function nativeHistory(input,isCancelled){
   verifyAccount();
   if(isCancelled())throw Error('E_TASK_CANCELLED');
   keep.timer=setTimeout(()=>{runtimeBlocked=true;finish(Error('E_HISTORY_TIMEOUT_UNKNOWN'));},12000);
-  keep.entered=true;query(ptr(0),typed,correlation,handle);
+  withStickerAddHistoryCapture(input,typed,()=>{
+   keep.entered=true;query(ptr(0),typed,correlation,handle);
+  });
  }catch(error){if(keep.entered)runtimeBlocked=true;keep.error=error;}
  finally{
   const cleanups=[];if(keep.constructed>=2)cleanups.push(()=>dtor(correlation));if(keep.constructed>=1)cleanups.push(()=>dtor(chat));
