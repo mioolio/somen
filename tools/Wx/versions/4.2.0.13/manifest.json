@@ -52,6 +52,7 @@
   },
   "capabilities": {
     "verifyBinding": true,
+    "manualFriendTarget": true,
     "contacts": true,
     "chatHistory": true,
     "chatImageCache": true,

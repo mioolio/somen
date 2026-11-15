@@ -23,9 +23,10 @@ function sendingFixture(capabilities) {
   const scope = effectScope();
   const workspace = ref({ capabilities });
   const bindingKey = ref('fixture-binding');
+  const sendScope = ref({ bindingKey: bindingKey.value, contactId: 'fixture-friend', targetKey: 'fixture-target-key' });
   let refreshCount = 0;
-  const state = scope.run(() => useWorkspaceSend({ workspace, bindingKey, canSend: ref(true), refresh: async () => { refreshCount++; } }));
-  return { state, workspace, stop: () => scope.stop(), refreshed: () => refreshCount };
+  const state = scope.run(() => useWorkspaceSend({ workspace, bindingKey, sendScope, canSend: ref(true), refresh: async () => { refreshCount++; } }));
+  return { state, workspace, sendScope, stop: () => scope.stop(), refreshed: () => refreshCount };
 }
 
 test('catalog uses declared groups without manufacturing favorites or default items', () => {
@@ -118,6 +119,8 @@ test('emoji objects and legacy IDs keep the emoji endpoint, while stickers use t
   assert.equal(await state.sendEmoticon({ emoticonId: sticker.id, kind: 'sticker' }), true);
   assert.deepEqual(calls.map(call => call.url), ['/api/wechat/send/emoticon', '/api/wechat/send/emoticon', '/api/wechat/send/sticker']);
   assert.deepEqual(calls.map(call => call.body.emoticonId), [emoji.id, emoji.id, sticker.id]);
+  assert.ok(calls.every(({ body }) => body.bindingKey === 'fixture-binding' &&
+    body.contactId === 'fixture-friend' && body.targetKey === 'fixture-target-key'));
   assert.equal(calls.every(call => call.method === 'POST' && typeof call.body.requestId === 'string'), true);
   assert.equal(new Set(calls.map(call => call.body.requestId)).size, 3);
   assert.equal(state.receipt.value.status, 'submitted');
@@ -170,4 +173,26 @@ test('a later submitted receipt unlocks only its matching request after a lost r
   assert.equal(state.error.value, '');
   assert.equal(state.enabled.value, true);
   assert.equal(calls, 1);
+});
+
+test('a prepared image is sent only with its original active recipient authorization', async t => {
+  const previousFetch = globalThis.fetch, requests = [];
+  globalThis.fetch = async (url, { body }) => {
+    requests.push({ url, body: JSON.parse(body) });
+    return Response.json({ status: 'submitted' });
+  };
+  const { state, sendScope, stop } = sendingFixture({ image: true });
+  t.after(() => { stop(); globalThis.fetch = previousFetch; });
+  const original = sendScope.value;
+  const image = { dataUrl: 'data:image/png;base64,fixture', fileName: 'fixture.png' };
+  sendScope.value = { ...original, contactId: 'fixture-new-friend', targetKey: 'fixture-new-target-key' };
+  assert.equal(await state.sendImage(image, original), false);
+  sendScope.value = { ...original, targetKey: 'fixture-rebound-target-key' };
+  assert.equal(await state.sendImage(image, original), false);
+  assert.equal(await state.sendImage(image, sendScope.value), true);
+  assert.equal(requests.length, 1);
+  assert.equal(requests[0].url, '/api/wechat/send/image');
+  assert.equal(requests[0].body.contactId, original.contactId);
+  assert.equal(requests[0].body.targetKey, 'fixture-rebound-target-key');
+  assert.equal(state.receiptScope.value.targetKey, 'fixture-rebound-target-key');
 });

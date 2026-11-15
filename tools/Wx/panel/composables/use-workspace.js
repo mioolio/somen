@@ -96,6 +96,6 @@ export function useWorkspace() {
   onBeforeUnmount(() => { disposed = true; controller?.abort(); requestVersion++; clearInterval(timer); });
   return {
     workspace, loading, busy, error, connected, canSend, bindingKey, refresh,
-    selectTarget: contact => change('/workspace/target', { contactId: contact.id }),
+    selectTarget: contact => change('/workspace/target', { contactId: contact.id, bindingKey: bindingKey.value }),
   };
 }

@@ -4,6 +4,8 @@
 
 | 方法 | 路径 | 参数 |
 | --- | --- | --- |
+| GET | `/workspace` | 返回当前工作账号、发送目标 `target`、绑定标识 `targetKey` 和能力 |
+| POST | `/workspace/target` | `{bindingKey,contactId}`，手动启用当前选中的可发送好友 |
 | GET | `/contacts` | 返回 `items` 与 `complete`；`refresh=1` 重新读取 |
 | GET | `/contacts/profile` | 查询参数 `contactId`；默认读已保存资料，`refresh=1` 重新读取 |
 | GET | `/chats` | 当前账号已加载的聊天对象、微信号、头像地址、分类 `kind` 和发送资格 `isSendTarget`；`refresh=1` 更新列表 |
@@ -15,7 +17,9 @@
 | POST | `/emoticons/chat/load` | `{id,automatic?}`，使用该条聊天记录的 `stickerLoadId`。自动补载串行处理，原生加载完成后返回 `{ready:true}` |
 | GET | `/emoticons/received` | 查询参数 `contactId`、`limit`（默认 50） |
 | POST | `/emoticons/add` | `{requestId,contactId,sourceId}`，sourceId 来自收到表情列表 |
-| POST | `/send/sticker` | `{requestId,emoticonId}`，只发送给工作页绑定的联系人 |
+| POST | `/send/text` | 发送范围与 `{requestId,content}` |
+| POST | `/send/image` | 发送范围与 `{requestId,dataUrl,fileName}` |
+| POST | `/send/emoticon` / `/send/sticker` | 发送范围与 `{requestId,emoticonId}` |
 | GET | `/moments` | 读取已保存的首页时间线；可选 `contactId` 读取指定好友相册 |
 | GET | `/moments/media` | 使用快照中的同源链接。图片支持 `preview` / `content`，视频支持 `video` 和单段 HTTP Range |
 | POST | `/moments/collect` | `{cursor:null}` 采集朋友圈首页；下一页使用上次的 `nextCursor`。可选 `contactId` 读取指定好友相册 |
@@ -28,7 +32,9 @@
 
 表情目录跟随工作账号，可直接查看收藏、默认表情和普通表情。朋友圈首页无需读取或选择好友。好友资料和收到表情 API 使用已读取的联系人。每次发送、收藏或互动使用独立小写 UUID 作为 `requestId`；相同请求编号与相同内容只执行一次。`submitted` 表示原生已受理或完成对应操作，`unknown` 不自动重试。表情 `sourceId` 绑定本次运行，服务重启后刷新来源列表。
 
-消息发送只允许绑定本机 `.local/wechat/send-test-contact.json` 预设的唯一好友内部标识。名单缺失、标识未读到或分类不符合时，发送保持关闭。网页只按授权标志提供发送入口。
+4.2.0.13 可以在 `/chats` 返回的普通好友中手动选择发送目标，行的 `isSendTarget` 表示可启用。仍使用单一发送目标的旧版沿用本机 `.local/wechat/send-test-contact.json`。
+
+每个发送请求都包含 `bindingKey`、`contactId`、`targetKey`。`bindingKey` 来自 `/chats/recent`，由工作 PID、进程创建时间和账号标识组成。`targetKey` 由启用目标的响应返回，重新绑定时更新。范围过期会拒绝发送。
 
 资料字段为 `username`（内部用户名）、`alias`（微信号）、`nickname`、`remark`、`country/province/city`、`avatar:{bigUrl,smallUrl,md5}`、`addedAt`（ISO）与 `addedDate`（上海日期）。客户端未提供的可选字段不编造；`collectedAt` 是本次采集时间。
 

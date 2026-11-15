@@ -6,7 +6,7 @@ function nativeSend(input,entry,isCancelled) {
  strings.writeByteArray(new Uint8Array(72));strings.add(64).writeU8(1);
  const keep={strings,correlation,handle,object,code:[],constructed:0};callbacks.set(input.requestId,keep);
  const result=new Promise(resolve=>{keep.resolve=resolve;});
- function finish(status,resultMessage) {if(entry.status!=='executing'&&entry.status!=='unknown')return;clearTimeout(keep.timer);entry.status=status;entry.completedAt=new Date().toISOString();entry.receipt={requestId:input.requestId,status,chatId:binding.chatId,sessionId:binding.sessionId,native:true,deliveryConfirmed:false,...(resultMessage?{resultMessage}:{})};if(status==='accepted')sendValidated=true;keep.resolve(entry.receipt);}
+ function finish(status,resultMessage) {if(entry.status!=='executing'&&entry.status!=='unknown')return;clearTimeout(keep.timer);entry.status=status;entry.completedAt=new Date().toISOString();entry.receipt={requestId:input.requestId,status,chatId:binding.chatId,sessionId:binding.sessionId,native:true,nativeEntryCalled:entry.nativeEntryCalled,deliveryConfirmed:false,...(resultMessage?{resultMessage}:{})};if(status==='accepted')sendValidated=true;keep.resolve(entry.receipt);}
  const invoke=new NativeCallback((_self,value)=>{
   try{const success=value.readU8()!==0;const hasMessage=value.add(0x28).readU8()!==0;finish(success?'accepted':'failed',hasMessage?text(value.add(8)):undefined);}catch(error){entry.error=String(error);finish('unknown');}
  },'void',['pointer','pointer'],'win64');
@@ -41,10 +41,10 @@ async function sendTextOperation(input,validation=false) {
  try{
   const pending=await queue(isCancelled=>{
    const task=currentTask();
-   try{const proof=lookup(binding.chatId,binding.displayName);if(isCancelled())throw Error('E_TASK_CANCELLED');if(proof.self!==binding.self||proof.chatId!==binding.chatId||!proof.displayNameMatches||proof.account!==binding.account)throw Error('E_ACCOUNT_OR_TARGET_CHANGED');return {promise:nativeSend(input,entry,isCancelled)};}finally{release(task);}
+   try{verifySendTarget(isCancelled);return {promise:nativeSend(input,entry,isCancelled)};}finally{release(task);}
   });
   return await pending.promise;
- }catch(error){entry.error=String(error);entry.status=entry.nativeEntryCalled||error.code==='E_TASK_STARTED_UNKNOWN'?'unknown':'failed';return {requestId:input.requestId,status:entry.status,chatId:binding.chatId,sessionId:binding.sessionId,native:true,error:entry.error};}
+ }catch(error){entry.error=String(error);entry.status=entry.nativeEntryCalled||error.code==='E_TASK_STARTED_UNKNOWN'?'unknown':'failed';return {requestId:input.requestId,status:entry.status,chatId:binding.chatId,sessionId:binding.sessionId,native:true,nativeEntryCalled:entry.nativeEntryCalled,error:entry.error};}
 }
 // Engineering-only one-shot proof. Never registered as an AI/model tool.
 // Enabling this flag is confined to filehelper and does not mark the binary validated.

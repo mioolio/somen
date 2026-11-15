@@ -8,7 +8,7 @@ export function createContactService({ workspace, store }) {
     async list({ refresh = false } = {}) {
       const cached = workspace.getState().contacts;
       if (!refresh && cached.length) return { items: cached, complete: false };
-      const state = await workspace.readContacts({ prepareTarget: false });
+      const state = await workspace.readContacts();
       return { items: state.contacts, complete: state.contactsComplete };
     },
     async profile(contactId, { refresh = false } = {}) {

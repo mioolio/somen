@@ -36,6 +36,26 @@ test('default sticker identifiers never enter the ordinary text-token send path'
     readEmoji: async () => ({ items: [emoji] }), readDefaults: async () => defaults });
   await assert.rejects(service.send({ requestId: 'fixture-sticker', emoticonId: game.id }), { code: 'EMOTICON_NOT_FOUND' });
   assert.equal(calls.length, 0);
-  await service.send({ requestId: 'fixture-emoji', emoticonId: emoji.id });
-  assert.deepEqual(calls, [{ requestId: 'fixture-emoji', content: emoji.token }]);
+  const sendScope = { bindingKey: 'fixture-binding', contactId: 'fixture-contact', targetKey: 'fixture-target' };
+  await service.send({ requestId: 'fixture-emoji', emoticonId: emoji.id, ...sendScope });
+  assert.deepEqual(calls, [{ requestId: 'fixture-emoji', content: emoji.token, ...sendScope }]);
+});
+
+test('switching native sessions rejects a pending catalog so old sticker identifiers cannot escape', async () => {
+  let current = { ...binding, pid: 1 };
+  let release;
+  const firstStickers = new Promise(resolve => { release = resolve; });
+  const nativeSticker = id => ({ items: [{ id, title: '收藏表情', kind: 'sticker', groupId: 'favorites' }] });
+  const service = createEmoticonService({ getBinding: () => current, sendToken() {}, readEmoji: async () => ({ items: [emoji] }),
+    readStickers: scope => scope.pid === 1 ? firstStickers : nativeSticker('fresh-fixture'), readDefaults: async () => defaults });
+  const pending = service.list();
+  current = { ...current, pid: 2 };
+  service.invalidate();
+  release(nativeSticker('old-fixture'));
+  await assert.rejects(pending, { code: 'WORKSPACE_BINDING_CHANGED' });
+  assert.equal(service.available(current.version), false);
+  const fresh = await service.list();
+  assert.ok(fresh.items.some(item => item.id === 'fresh-fixture'));
+  assert.ok(!fresh.items.some(item => item.id === 'old-fixture'));
+  assert.equal(service.available(current.version), true);
 });

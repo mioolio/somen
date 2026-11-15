@@ -14,7 +14,7 @@ import { publicWechatAlias } from './contact-alias.mjs';
 const residentOwners = new Set();
 
 /**
- * Boundary: one selected PID, one validated account and at most one recipient per runtime.
+ * Boundary: one selected PID, one validated account and one active send recipient at a time.
  * Attached scripts stay resident until the selected Weixin process exits.
  * Queue counters cannot prove that all native callback/vtable references are gone.
  * Unknown submission outcomes block further sends and are never automatically retried.
@@ -22,6 +22,7 @@ const residentOwners = new Set();
 export async function openNativeSession({ binding: requested, onEvent = () => {}, allowValidation = false }) {
   const binding = await requireBinding(requested, { allowValidation });
   const definition = await versionDefinition(binding.version);
+  const manualFriendTarget = definition.capabilities?.manualFriendTarget === true;
   const allowed = kind => definition.nativeValidation?.[kind] === true
     || (allowValidation === true && definition.staticAbiVerified?.[kind] === true);
   if (allowValidation) onEvent({ type: 'native.validation-mode', version: binding.version,
@@ -36,7 +37,7 @@ export async function openNativeSession({ binding: requested, onEvent = () => {}
   const generation = randomUUID();
   const scripts = new Map(), sourceLocations = new Map();
   const stickerIds = new Map(), stickerKeys = new Map(), stickerSources = new Map(), stickerSourceIds = new Map(), stickerPreviews = new Map();
-  const sendingCapabilities = () => ({ text: Boolean(recipient) && allowed('text'), image: Boolean(recipient) && allowed('image'),
+  const sendingCapabilities = () => ({ manualFriendTarget, text: Boolean(recipient) && allowed('text'), image: Boolean(recipient) && allowed('image'),
     sticker: Boolean(recipient) && allowed('sticker'), emojiSearch: false, emojiAdd: allowed('emojiAdd'),
     contactProfile: allowed('contactProfile'), receivedStickers: allowed('receivedStickers'), momentsRead: allowed('momentsRead'),
     momentsLike: allowed('momentsLike'), momentsComment: allowed('momentsComment'), momentsImage: allowed('momentsImage'),
@@ -117,11 +118,16 @@ export async function openNativeSession({ binding: requested, onEvent = () => {}
     throw error;
   }
   onEvent({ type: 'native.ready', version: binding.version });
+  function requireRecipient(contactId) {
+    if (!recipient || ((manualFriendTarget || contactId !== undefined) && recipient.id !== contactId)) {
+      throw Object.assign(new Error('发送联系人已变化，请重新打开并启用发送。'), { code: 'CONTACT_SCOPE', statusCode: 409, outcome: 'not-sent' });
+    }
+  }
   async function send(method, input, { idleChecked = false } = {}) {
     const kind = { sendText: 'text', sendImage: 'image', sendSticker: 'sticker' }[method];
     if (!allowed(kind)) throw Object.assign(new Error('当前版本此发送能力尚未验证。'), { code: 'NATIVE_SEND_UNVERIFIED', statusCode: 409, outcome: 'not-sent' });
     await requireLive();
-    if (!recipient) throw Object.assign(new Error('尚未绑定测试联系人。'), { code: 'TEST_TARGET_REQUIRED', statusCode: 409, outcome: 'not-sent' });
+    if (!recipient) throw Object.assign(new Error('尚未启用发送。'), { code: 'CONTACT_SCOPE', statusCode: 409, outcome: 'not-sent' });
     if (!idleChecked && !await waitIdle()) throw Object.assign(new Error('微信仍在处理上一项操作。'), { code: 'NATIVE_BUSY', statusCode: 409, outcome: 'not-sent' });
     onEvent({ type: 'native.send-start', kind, requestId: input.requestId });
     const result = await scripts.get('send').exports[method]({ ...input, to: recipient.id });
@@ -299,13 +305,21 @@ export async function openNativeSession({ binding: requested, onEvent = () => {}
     likeMoment: input => action('likeMoment', 'momentsLike', input),
     commentMoment: input => action('commentMoment', 'momentsComment', input),
     async bindTarget(target) {
+      const previous = recipient;
+      if (manualFriendTarget) recipient = null;
       await requireLive();
-      if (recipient && (recipient.id !== target.id || recipient.displayName !== target.displayName)) throw new Error('本运行只允许绑定一个测试联系人。');
+      const same = previous && previous.id === target.id && previous.displayName === target.displayName;
+      if (!manualFriendTarget && previous && !same) throw new Error('本运行只允许绑定一个测试联系人。');
       if (!contactsSnapshot) throw new Error('请先读取联系人。');
       const contact = contactsSnapshot.find(row => row.id === target.id && row.displayName === target.displayName);
       if (!contact || contact.id === binding.accountId || /@chatroom$/.test(contact.id) || /^gh_/.test(contact.id)
-        || ['weixin', 'newsapp', 'filehelper'].includes(contact.id)) throw new Error('测试联系人不在当前个人联系人快照中。');
-      if (recipient) return { bound: true, capabilities: sendingCapabilities() };
+        || ['weixin', 'newsapp', 'filehelper'].includes(contact.id) || (manualFriendTarget && contact.isFriend !== true)) {
+        throw new Error('请选择当前已读取的普通好友。');
+      }
+      if (same) {
+        recipient = previous;
+        return { bound: true, capabilities: sendingCapabilities() };
+      }
       if (!allowed('text') && !allowed('image') && !allowed('sticker')) throw Object.assign(new Error('当前版本发送适配尚未验证。'), { code: 'NATIVE_SEND_UNVERIFIED' });
       if (!await waitIdle()) throw new Error('微信读取尚未完成。');
       const sender = await load('send');
@@ -313,19 +327,27 @@ export async function openNativeSession({ binding: requested, onEvent = () => {}
         chatId: contact.id, sessionId: contact.id, displayName: contact.displayName,
         validatedBinarySha256: allowed('text') || allowed('image') || allowed('sticker') ? binding.dllSha256 : null,
         validatedImageBinarySha256: allowed('image') ? binding.dllSha256 : null });
-      if (!state.ready || !state.accountVerified || state.self !== binding.accountId || state.chatId !== contact.id) throw new Error('发送联系人绑定校验失败。');
+      if (!state.ready || !state.accountVerified || state.self !== binding.accountId || state.chatId !== contact.id
+        || (manualFriendTarget && (state.pid !== binding.pid || state.generation !== generation || state.sessionId !== contact.id))) {
+        throw new Error('发送联系人绑定校验失败。');
+      }
       recipient = { id: contact.id, displayName: contact.displayName };
       onEvent({ type: 'native.target-bound' });
       return { bound: true, capabilities: sendingCapabilities() };
     },
-    sendText({ requestId, content }) { return send('sendText', { requestId, text: content }); },
-    async sendImage({ requestId, path }) {
+    async sendText({ requestId, content, contactId }) {
+      requireRecipient(contactId);
+      return send('sendText', { requestId, text: content });
+    },
+    async sendImage({ requestId, path, contactId }) {
+      requireRecipient(contactId);
       if (!allowed('image')) throw Object.assign(new Error('当前版本图片发送尚未验证。'), { code: 'NATIVE_SEND_UNVERIFIED' });
       return sendPreparedImage({ requestId, path });
     },
-    sendSticker({ requestId, emoticonId }) {
+    async sendSticker({ requestId, emoticonId, contactId }) {
+      requireRecipient(contactId);
       const key = stickerKeys.get(emoticonId);
-      if (!key) return Promise.resolve({ status: 'failed', nativeEntryCalled: false, deliveryConfirmed: false, messageType: 47 });
+      if (!key) return { status: 'failed', nativeEntryCalled: false, deliveryConfirmed: false, messageType: 47 };
       return send('sendSticker', { requestId, key });
     },
     async status() {

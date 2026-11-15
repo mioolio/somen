@@ -13,16 +13,24 @@ const identity = { pid: 32100, startedAt: '2026-10-30T01:00:00.1234567Z' };
 const self = 'wxid_fixture_self';
 const contact = id => ({ id, displayName: `fixture-${id}`, isFriend: true });
 const current = { ...identity, role: 'main', status: 'identified', account: { id: self, verified: true }, version: '4.2.0.7', executablePath: 'C:\\fixture\\Weixin.exe', processName: 'Weixin.exe' };
+const bindingKey = ({ binding }) => `${binding.pid}:${binding.startedAt}:${binding.accountId}`;
+const bindTo = (service, contactId = 'fixture_alice') => service.bindTarget({ contactId, bindingKey: bindingKey(service.getState()) });
+const sendScope = state => ({ bindingKey: bindingKey(state), contactId: state.target.id, targetKey: state.targetKey });
+async function prepareSend(service) {
+  await service.readContacts();
+  return sendScope(await bindTo(service));
+}
 async function fixture(t, options = {}) {
   const directory = await mkdtemp(join(tmpdir(), 'somen-workspace-service-'));
-  const calls = { created: 0, sent: [], contacts: 0, disposed: 0, events: [], scans: 0 };
+  const calls = { created: 0, sent: [], targets: [], contacts: 0, disposed: 0, events: [], scans: 0 };
   let target = null;
   let rows = [contact('fixture_alice')];
-  let instance = current;
+  let instance = options.manualFriendTarget ? { ...current, version: '4.2.0.13' } : current;
   const failingTargets = new Set();
+  const capabilities = { ...(options.manualFriendTarget ? { manualFriendTarget: true } : {}) };
   const runtime = {
-    async contacts() { calls.contacts++; return { contacts: rows, complete: false }; },
-    async bindTarget(value) { if (failingTargets.has(value.id)) throw new Error('fixture bind failed'); target = value; return { bound: true, capabilities: { text: true, image: true } }; },
+    async contacts() { calls.contacts++; return { contacts: rows, capabilities, complete: false }; },
+    async bindTarget(value) { if (failingTargets.has(value.id)) throw new Error('fixture bind failed'); target = value; calls.targets.push(value.id); return { bound: true, capabilities: { ...capabilities, text: true, image: true } }; },
     async sendText(input) { calls.sent.push({ target: target?.id, input }); return { status: 'accepted', deliveryConfirmed: true }; },
     async sendImage(input) { calls.sent.push({ target: target?.id, input }); return { status: 'accepted', deliveryConfirmed: true }; },
     async dispose() { calls.disposed++; return { disposed: true }; },
@@ -50,10 +58,40 @@ test('one pinned friend is the only send target even when other contacts are lis
   ]);
   assert.equal(service.getState().target, null);
   for (const contactId of ['fixture_bob', 'gh_fixture', 'corp@openim']) {
-    await assert.rejects(service.bindTarget({ contactId }), { code: 'CONTACT_SCOPE' });
+    await assert.rejects(bindTo(service, contactId), { code: 'CONTACT_SCOPE' });
   }
-  assert.equal((await service.bindTarget({ contactId: 'fixture_alice' })).target.id, 'fixture_alice');
+  assert.equal((await bindTo(service)).target.id, 'fixture_alice');
   assert.equal(calls.sent.length, 0);
+});
+test('manual friend binding requires verified unique friends and rejects stale send scopes', async t => {
+  const { service, calls, rows } = await fixture(t, { manualFriendTarget: true });
+  await service.select(identity);
+  rows([contact('fixture_alice'), contact('fixture_bob'), contact('fixture_self@chatroom'), contact('gh_fixture'), contact('corp@openim'),
+    contact('fixture_duplicate'), contact('fixture_duplicate'), { ...contact('fixture_unknown'), isFriend: undefined }, { ...contact('fixture_other'), isFriend: false }]);
+  assert.deepEqual((await service.readConversations()).items.filter(row => row.isSendTarget).map(row => row.id), ['fixture_alice', 'fixture_bob']);
+  assert.deepEqual(calls.targets, []);
+  await assert.rejects(service.bindTarget({ contactId: 'fixture_bob', bindingKey: 'stale' }), { code: 'WORKSPACE_BINDING_CHANGED', outcome: 'not-sent' });
+  await assert.rejects(bindTo(service, 'fixture_unknown'), { code: 'CONTACT_SCOPE' });
+
+  const first = sendScope(await bindTo(service));
+  const second = sendScope(await bindTo(service, 'fixture_bob'));
+  await service.readContacts();
+  assert.deepEqual(sendScope(service.getState()), second);
+  assert.deepEqual(calls.targets, ['fixture_alice', 'fixture_bob']);
+  for (const send of [service.sendText, service.sendImage, service.sendSticker, service.sendEmoticon]) {
+    await assert.rejects(send({ ...first, requestId: 'stale-fixture' }), { code: 'CONTACT_SCOPE', outcome: 'not-sent' });
+    await assert.rejects(send({ ...second, targetKey: undefined, requestId: 'missing-fixture' }), { code: 'CONTACT_SCOPE', outcome: 'not-sent' });
+    await assert.rejects(send({ ...second, bindingKey: 'stale-process', requestId: 'old-process-fixture' }), { code: 'WORKSPACE_BINDING_CHANGED', outcome: 'not-sent' });
+  }
+  assert.equal(calls.sent.length, 0);
+  assert.equal((await service.sendText({ ...second, requestId: 'fixture-manual', content: 'fixture' })).status, 'sent');
+  assert.equal(calls.sent[0].target, 'fixture_bob');
+  assert.equal(calls.sent[0].input.contactId, 'fixture_bob');
+
+  const rebound = sendScope(await bindTo(service));
+  assert.notEqual(rebound.targetKey, first.targetKey);
+  await assert.rejects(service.sendText({ ...first, requestId: 'fixture-earlier-approval', content: 'fixture' }), { code: 'CONTACT_SCOPE' });
+  assert.equal(calls.sent.length, 1);
 });
 test('contact browsing does not prepare a sender and can open any listed profile', async t => {
   const { service, directory, calls, rows, runtime, failingTargets } = await fixture(t);
@@ -74,13 +112,13 @@ test('contact browsing does not prepare a sender and can open any listed profile
     assert.equal(profile.alias, alias);
     assert.deepEqual(await contacts.profile(contactId), profile);
   }
-  await assert.rejects(service.bindTarget({ contactId: 'fixture_bob' }), { code: 'CONTACT_SCOPE' });
+  await assert.rejects(bindTo(service, 'fixture_bob'), { code: 'CONTACT_SCOPE' });
   assert.equal(calls.sent.length, 0);
 
   rows([contact('fixture_alice')]);
   await contacts.list({ refresh: true });
   failingTargets.clear();
-  assert.equal((await service.bindTarget({ contactId: 'fixture_alice' })).capabilities.text, true);
+  assert.equal((await bindTo(service)).capabilities.text, true);
   await contacts.list({ refresh: true });
   assert.equal(service.getState().target.id, 'fixture_alice');
   assert.equal(service.getState().capabilities.text, true);
@@ -125,7 +163,7 @@ test('cached conversations bypass unrelated native work but remain scoped to the
   }
 
   instance({ ...current, account: { id: 'wxid_fixture_other', verified: true } });
-  await assert.rejects(service.bindTarget({ contactId: 'fixture_alice' }), { code: 'WORKSPACE_NOT_READY' });
+  await assert.rejects(bindTo(service), { code: 'WORKSPACE_NOT_READY' });
   await assert.rejects(service.readConversations(), { code: 'WORKSPACE_NOT_READY' });
   assert.equal(calls.contacts, 1);
 });
@@ -175,8 +213,8 @@ test('recent chats remember activity order for the selected account across proce
 });
 test('a repeated request id cannot submit native text twice or change its content', async t => {
   const { service, calls } = await fixture(t);
-  await service.select(identity); await service.readContacts();
-  const request = { requestId: 'fixture-once', content: 'fixture' };
+  await service.select(identity);
+  const request = { ...await prepareSend(service), requestId: 'fixture-once', content: 'fixture' };
   assert.equal((await service.sendText(request)).status, 'sent');
   assert.equal((await service.sendText(request)).status, 'sent');
   await assert.rejects(service.sendText({ ...request, content: 'different' }), { code: 'REQUEST_ID_CONFLICT' });
@@ -194,8 +232,8 @@ test('a known native preflight rejection keeps sending available and reserves th
     throw Object.assign(new Error('fixture native busy'), { code: 'NATIVE_BUSY', outcome: 'not-sent' });
   };
   await service.select(identity);
-  await service.readContacts();
-  const sticker = { requestId: 'fixture-busy-sticker', emoticonId: 'sticker:fixture' };
+  const scope = await prepareSend(service);
+  const sticker = { ...scope, requestId: 'fixture-busy-sticker', emoticonId: 'sticker:fixture' };
   await assert.rejects(service.sendSticker(sticker), { code: 'NATIVE_BUSY', outcome: 'not-sent' });
   assert.equal(service.getState().lastReceipt.status, 'failed');
   assert.equal(service.getState().capabilities.sticker, true);
@@ -205,7 +243,7 @@ test('a known native preflight rejection keeps sending available and reserves th
     return { status: 'submitted' };
   };
   assert.equal((await service.sendSticker({ ...sticker, requestId: 'fixture-later-sticker' })).status, 'submitted');
-  assert.equal((await service.sendText({ requestId: 'fixture-later-text', content: 'fixture' })).status, 'sent');
+  assert.equal((await service.sendText({ ...scope, requestId: 'fixture-later-text', content: 'fixture' })).status, 'sent');
   assert.equal(calls.sent.length, 2);
 });
 
@@ -224,38 +262,43 @@ test('a repeated native feature action reserves once and never repeats the opera
 
 test('each new send performs one fresh identity check immediately before native submission', async t => {
   const { service, calls, instance } = await fixture(t);
-  await service.select(identity); await service.readContacts();
+  await service.select(identity);
+  const scope = await prepareSend(service);
   const before = calls.scans;
-  await service.sendText({ requestId: 'fixture-one-fresh-scan', content: 'fixture' });
+  await service.sendText({ ...scope, requestId: 'fixture-one-fresh-scan', content: 'fixture' });
   assert.equal(calls.scans - before, 1);
   assert.equal(calls.sent.length, 1);
   instance({ ...current, startedAt: '2026-10-30T02:00:00.1234567Z' });
-  await assert.rejects(service.sendText({ requestId: 'fixture-reused-pid', content: 'fixture' }), { outcome: 'not-sent' });
+  await assert.rejects(service.sendText({ ...scope, requestId: 'fixture-reused-pid', content: 'fixture' }), { outcome: 'not-sent' });
   assert.equal(calls.sent.length, 1);
 });
 test('a failed rebind cannot expose a ready recipient or send to an old native target', async t => {
-  const { service, calls, rows, failingTargets } = await fixture(t);
-  await service.select(identity); await service.readContacts();
-  rows([{ ...contact('fixture_alice'), displayName: 'renamed fixture' }]); failingTargets.add('fixture_alice');
-  await assert.rejects(service.readContacts(), /fixture bind failed/);
+  const { service, calls, rows, failingTargets } = await fixture(t, { manualFriendTarget: true });
+  await service.select(identity);
+  rows([contact('fixture_alice'), contact('fixture_bob')]);
+  const scope = await prepareSend(service);
+  failingTargets.add('fixture_bob');
+  await assert.rejects(bindTo(service, 'fixture_bob'), /fixture bind failed/);
   assert.equal(service.getState().target, null);
+  assert.equal(service.getState().targetKey, null);
   assert.equal(service.getState().capabilities.text, false);
-  await assert.rejects(service.sendText({ requestId: 'fixture-after-bind-failure', content: 'fixture' }));
+  await assert.rejects(service.sendText({ ...scope, requestId: 'fixture-after-bind-failure', content: 'fixture' }), { code: 'CONTACT_SCOPE' });
   assert.equal(calls.sent.length, 0);
 });
 test('events from a disposed runtime cannot revoke a replacement workspace', async t => {
   const { service, calls, instance } = await fixture(t);
-  await service.select(identity); await service.readContacts();
+  await service.select(identity); await prepareSend(service);
   const previousEvent = calls.events[0];
   instance({ ...current, pid: current.pid + 1 });
-  await service.select({ ...identity, pid: identity.pid + 1 }); await service.readContacts();
+  await service.select({ ...identity, pid: identity.pid + 1 }); await prepareSend(service);
   previousEvent({ type: 'native.worker-exit', code: 0 });
   assert.equal(service.getState().capabilities.text, true);
 });
 for (const cleanup of ['legacy-retained', 'failed', 'rejected', 'unresponsive']) {
   test(`selection succeeds while previous native cleanup is ${cleanup}`, { timeout: 3000 }, async t => {
     const { service, runtime, instance, calls } = await fixture(t);
-    await service.select(identity); await service.readContacts();
+    await service.select(identity);
+    const scope = await prepareSend(service);
     const previousEvent = calls.events[0];
     runtime.dispose = () => {
       if (cleanup === 'failed') throw Object.assign(new Error('fixture cleanup failure'), { code: 'FIXTURE_IPC_FAILED' });
@@ -272,16 +315,17 @@ for (const cleanup of ['legacy-retained', 'failed', 'rejected', 'unresponsive'])
     assert.equal(next.diagnostics.retainedRuntimeCount, 1);
     previousEvent({ type: 'native.worker-exit', code: 1 });
     assert.equal(service.getState().status, 'active');
-    await assert.rejects(service.sendText({ requestId: 'fixture-after-switch', content: 'fixture' }));
+    await assert.rejects(service.sendText({ ...scope, requestId: 'fixture-after-switch', content: 'fixture' }), { code: 'WORKSPACE_BINDING_CHANGED' });
     assert.equal(calls.sent.length, 0);
   });
 }
 test('selecting the same active instance is idempotent and keeps its work context', async t => {
   const { service, calls } = await fixture(t);
-  await service.select(identity); await service.readContacts();
+  await service.select(identity); await prepareSend(service);
   const previous = service.getState();
   const selected = await service.select(identity);
   assert.deepEqual(selected.target, previous.target);
+  assert.equal(selected.targetKey, previous.targetKey);
   assert.equal(selected.capabilities.text, true);
   assert.equal(calls.created, 1);
   assert.equal(calls.disposed, 0);
@@ -289,9 +333,10 @@ test('selecting the same active instance is idempotent and keeps its work contex
 
 test('reselecting the same binding permits navigation without clearing an unknown send outcome', async t => {
   const { service, calls, runtime } = await fixture(t);
-  await service.select(identity); await service.readContacts();
+  await service.select(identity);
+  const scope = await prepareSend(service);
   runtime.sendText = async input => { calls.sent.push(input); return { status: 'unknown' }; };
-  await service.sendText({ requestId: 'fixture-unknown-once', content: 'fixture' });
+  await service.sendText({ ...scope, requestId: 'fixture-unknown-once', content: 'fixture' });
   const previous = service.getState();
   const selected = await service.select(identity);
   assert.equal(selected.status, 'error');
@@ -300,15 +345,17 @@ test('reselecting the same binding permits navigation without clearing an unknow
   assert.equal(selected.capabilities.text, false);
   assert.equal(calls.created, 1);
   assert.equal(calls.disposed, 0);
-  await assert.rejects(service.sendText({ requestId: 'fixture-unknown-again', content: 'fixture' }), { code: 'SEND_OUTCOME_UNKNOWN' });
+  await assert.rejects(service.sendText({ ...scope, requestId: 'fixture-unknown-again', content: 'fixture' }), { code: 'SEND_OUTCOME_UNKNOWN' });
+  await assert.rejects(bindTo(service), { code: 'SEND_OUTCOME_UNKNOWN' });
   assert.equal(calls.sent.length, 1);
 });
 
 test('switching away and back cannot clear an unknown result for that exact binding', async t => {
   const { service, calls, runtime, instance } = await fixture(t);
-  await service.select(identity); await service.readContacts();
+  await service.select(identity);
+  const scope = await prepareSend(service);
   runtime.sendText = async input => { calls.sent.push(input); return { status: 'unknown' }; };
-  await service.sendText({ requestId: 'fixture-unknown-before-switch', content: 'fixture' });
+  await service.sendText({ ...scope, requestId: 'fixture-unknown-before-switch', content: 'fixture' });
   const previous = service.getState().lastReceipt;
   instance({ ...current, pid: current.pid + 1 });
   assert.equal((await service.select({ ...identity, pid: identity.pid + 1 })).status, 'active');
@@ -319,28 +366,31 @@ test('switching away and back cannot clear an unknown result for that exact bind
   assert.deepEqual(selected.lastReceipt, previous);
   assert.equal(selected.target, null);
   await assert.rejects(service.readContacts(), { code: 'SEND_OUTCOME_UNKNOWN' });
-  await assert.rejects(service.sendText({ requestId: 'fixture-unknown-after-switch', content: 'fixture' }), { code: 'SEND_OUTCOME_UNKNOWN' });
+  await assert.rejects(service.sendText({ ...scope, requestId: 'fixture-unknown-after-switch', content: 'fixture' }), { code: 'SEND_OUTCOME_UNKNOWN' });
   assert.equal(calls.sent.length, 1);
   assert.equal(calls.created, 1);
 });
 
 test('reselecting a verified existing binding restores monitoring without replacing its native context', async t => {
   const { service, calls, instance } = await fixture(t);
-  await service.select(identity); await service.readContacts();
+  await service.select(identity);
+  const scope = await prepareSend(service);
   instance({ ...current, account: { ...current.account, verified: false } });
-  await assert.rejects(service.sendText({ requestId: 'fixture-identity-paused', content: 'fixture' }));
+  await assert.rejects(service.sendText({ ...scope, requestId: 'fixture-identity-paused', content: 'fixture' }));
   assert.equal(service.getState().status, 'lost');
   instance(current);
   const selected = await service.select(identity);
   assert.equal(selected.status, 'active');
-  assert.equal(selected.capabilities.text, true);
+  assert.equal(selected.capabilities.text, false);
+  assert.equal(selected.targetKey, null);
+  assert.notEqual((await bindTo(service)).targetKey, scope.targetKey);
   assert.equal(calls.created, 1);
   assert.equal(calls.disposed, 0);
   assert.equal(calls.sent.length, 0);
 });
 test('a quiesced native owner stays retained while selecting a different work instance', async t => {
   const { service, calls, runtime, instance } = await fixture(t);
-  await service.select(identity); await service.readContacts();
+  await service.select(identity); await prepareSend(service);
   const previousEvent = calls.events[0];
   runtime.dispose = async () => ({ disposed: false, retained: true, quiesced: true });
   instance({ ...current, pid: current.pid + 1 });
@@ -349,7 +399,7 @@ test('a quiesced native owner stays retained while selecting a different work in
   assert.equal(next.target, null);
   assert.equal(next.capabilities.text, false);
   assert.equal(next.diagnostics.retainedRuntimeCount, 1);
-  await service.readContacts();
+  await prepareSend(service);
   previousEvent({ type: 'native.detached' });
   assert.equal(service.getState().status, 'active');
   assert.equal(service.getState().capabilities.text, true);
@@ -371,7 +421,7 @@ test('shutdown during asynchronous runtime creation releases the late runtime wi
 });
 test('restoring monitoring never restores a sending target or attaches a native runtime', async t => {
   const { service, directory } = await fixture(t);
-  await service.select(identity); await service.readContacts(); await service.dispose();
+  await service.select(identity); await prepareSend(service); await service.dispose();
   let attachments = 0;
   const restored = createWorkspaceService({ directory, scan: async () => ({ instances: [{ ...current }] }),
     runtimeFactory: async () => { attachments++; throw new Error('must not attach'); } });

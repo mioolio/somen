@@ -5,10 +5,10 @@ import { searchCatalog } from '../emoticons/search-catalog.mjs';
 /** Boundary: cache full catalogs within the exact account binding and resolve text tokens; previews never grant type-47 sending. */
 export function createEmoticonService({ getBinding, sendToken,
   readEmoji = readBuiltinCatalog, readDefaults = readDefaultStickerCatalog, readStickers = async () => ({ items: [] }) }) {
-  let availableVersion = null, cached = null;
+  let availableScope = null, cached = null, catalogRevision = 0;
+  const scopeOf = binding => binding && JSON.stringify([binding.pid, binding.startedAt, binding.accountId, binding.version, binding.executablePath]);
   async function loadCatalog(binding) {
     const [emoji, defaults, stickers] = await Promise.allSettled([readEmoji({ binding, query: '' }), readDefaults(binding), readStickers(binding)]);
-    availableVersion = emoji.status === 'fulfilled' ? binding.version : null;
     const items = [], groups = [];
     const nativeItems = stickers.status === 'fulfilled' ? stickers.value.items.map(({ id, title, kind, groupId, defaultId, previewUrl }) =>
       ({ id, title, kind, groupId, ...(defaultId ? { defaultId } : {}), ...(previewUrl ? { previewUrl } : {}), sendable: true })) : [];
@@ -43,22 +43,29 @@ export function createEmoticonService({ getBinding, sendToken,
       ...(stickers.status === 'rejected' ? { message: '表情包读取失败，请刷新。' } : {}) };
   }
   return {
-    available: version => version != null && availableVersion === version,
-    invalidate() { cached = null; },
+    available: version => version != null && getBinding()?.version === version && availableScope === scopeOf(getBinding()),
+    invalidate() { cached = null; catalogRevision++; },
     async list(query = '', { refresh = false } = {}) {
       const binding = getBinding();
       if (!binding?.version || !binding.executablePath) return { items: [], supported: false, message: '先选择工作微信。' };
-      const scope = JSON.stringify([binding.pid, binding.startedAt, binding.accountId, binding.version, binding.executablePath]);
+      const scope = scopeOf(binding), revision = catalogRevision;
       if (refresh || cached?.scope !== scope) cached = { scope, result: loadCatalog(binding) };
-      const result = await cached.result;
+      const entry = cached;
+      const result = await entry.result;
+      if (revision !== catalogRevision || scopeOf(getBinding()) !== scope) {
+        throw Object.assign(new Error('表情目录已变化，请刷新。'), { code: 'WORKSPACE_BINDING_CHANGED', statusCode: 409 });
+      }
+      if (cached === entry) availableScope = result.groups.some(group => group.id === 'builtin-emoji') ? scope : null;
       return { ...result, items: searchCatalog(result.items, query) };
     },
     async send(input) {
       const binding = getBinding();
-      const catalog = await readEmoji({ binding, query: '' });
+      let catalog;
+      try { catalog = await readEmoji({ binding, query: '' }); }
+      catch (error) { error.outcome = 'not-sent'; throw error; }
       const item = catalog.items.find(entry => entry.id === input?.emoticonId && entry.kind === 'emoji');
       if (!item) throw Object.assign(new Error('表情不存在或尚未适配。'), { code: 'EMOTICON_NOT_FOUND', statusCode: 400, outcome: 'not-sent' });
-      return sendToken({ requestId: input.requestId, content: item.token });
+      return sendToken({ requestId: input.requestId, bindingKey: input.bindingKey, contactId: input.contactId, targetKey: input.targetKey, content: item.token });
     },
   };
 }

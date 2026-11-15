@@ -10,7 +10,7 @@ async function prepareImage(input){
  return await queue(isCancelled=>{
   const task=currentTask(),resource=Memory.alloc(32),empty=Memory.alloc(32),result=Memory.alloc(32);let constructed=0,returned=false;
   try{
-   const proof=lookup(binding.chatId,binding.displayName);if(isCancelled())throw Error('E_TASK_CANCELLED');if(proof.self!==binding.self||proof.chatId!==binding.chatId||!proof.displayNameMatches||proof.account!==binding.account)throw Error('E_ACCOUNT_OR_TARGET_CHANGED');
+   verifySendTarget(isCancelled);
    const ctor=fn(0x88ad0,'pointer',['pointer','pointer']);ctor(resource,Memory.allocUtf8String(input.imageResource));constructed=1;ctor(empty,Memory.allocUtf8String(''));constructed=2;
    if(isCancelled())throw Error('E_TASK_CANCELLED');verifyBoundAccount();
    fn(0xa60620,'pointer',['pointer','pointer','pointer'])(result,resource,empty);returned=true;
@@ -65,6 +65,6 @@ async function sendImage(input){
  validateRequest(input,'image');
  imageResources.get(input.imageResource).used=true;
  const entry={status:'executing',createdAt:new Date().toISOString(),nativeEntryCalled:false};requests.set(input.requestId,entry);
- try{return await queue(isCancelled=>{const task=currentTask();try{const proof=lookup(binding.chatId,binding.displayName);if(isCancelled())throw Error('E_TASK_CANCELLED');if(proof.self!==binding.self||proof.chatId!==binding.chatId||!proof.displayNameMatches||proof.account!==binding.account)throw Error('E_ACCOUNT_OR_TARGET_CHANGED');return nativeSendImage(input,entry,isCancelled);}finally{release(task);}});}
- catch(error){entry.error=String(error);entry.status=entry.nativeEntryCalled||error.code==='E_TASK_STARTED_UNKNOWN'?'unknown':'failed';if(entry.status==='unknown')imageRuntimeBlocked=true;return {requestId:input.requestId,status:entry.status,type:'image',chatId:binding.chatId,sessionId:binding.sessionId,native:true,error:entry.error};}
+ try{return await queue(isCancelled=>{const task=currentTask();try{verifySendTarget(isCancelled);return nativeSendImage(input,entry,isCancelled);}finally{release(task);}});}
+ catch(error){entry.error=String(error);entry.status=entry.nativeEntryCalled||error.code==='E_TASK_STARTED_UNKNOWN'?'unknown':'failed';if(entry.status==='unknown')imageRuntimeBlocked=true;return {requestId:input.requestId,status:entry.status,type:'image',chatId:binding.chatId,sessionId:binding.sessionId,native:true,nativeEntryCalled:entry.nativeEntryCalled,error:entry.error};}
 }

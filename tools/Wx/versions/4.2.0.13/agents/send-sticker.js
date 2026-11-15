@@ -75,7 +75,18 @@ function stickerObserveAcceptance() {
  Interceptor.flush();
 }
 async function sendSticker(input) {
- validateRequest(input, 'sticker'); stickerObserveAcceptance();
+ validateRequest(input, 'sticker');
+ try {
+  await queue(isCancelled => {
+   const task = currentTask();
+   try { verifySendTarget(isCancelled); }
+   finally { release(task); }
+  });
+ } catch {
+  // The contact proof runs before any observer, GUI slot or submission.
+  return { requestId: input.requestId, status: 'failed', nativeEntryCalled: false, deliveryConfirmed: false, messageType: 47 };
+ }
+ stickerObserveAcceptance();
  const entry = { requestId: input.requestId, status: 'executing', nativeEntryCalled: false, createdAt: new Date().toISOString(),
   observed: { calls: 0, type47: 0, target: 0, model: 0, accepted: false } };
  requests.set(input.requestId, entry); stickerPending.add(entry);

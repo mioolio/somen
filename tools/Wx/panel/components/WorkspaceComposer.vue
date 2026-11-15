@@ -1,7 +1,8 @@
 <script setup>
 /** 边界：文字和本地图片草稿；文件只在本页内存中，按一次点击发出一次发送事件。 */
 import { ref, computed, watch, onBeforeUnmount } from 'vue';
-const props = defineProps({ enabled: Boolean, busy: Boolean, capabilities: { type: Object, required: true }, receipt: Object, error: String });
+const props = defineProps({ enabled: Boolean, busy: Boolean, capabilities: { type: Object, required: true },
+  sendScope: { type: Object, required: true }, receipt: Object, error: String });
 const emit = defineEmits(['text', 'image', 'emoticons']);
 const mode = ref('text');
 const text = ref('');
@@ -33,7 +34,8 @@ function pickImage(event) {
 }
 async function submit() {
   if (!ready.value) return;
-  if (mode.value === 'text') { emit('text', text.value); return; }
+  const scope = props.sendScope;
+  if (mode.value === 'text') { emit('text', text.value, scope); return; }
   reading.value = true;
   const selected = file.value;
   try {
@@ -43,7 +45,7 @@ async function submit() {
       reader.onerror = () => reject(new Error('图片读取失败'));
       reader.readAsDataURL(selected);
     });
-    if (selected === file.value && props.enabled) emit('image', { dataUrl, fileName: selected.name });
+    if (selected === file.value && props.enabled) emit('image', { dataUrl, fileName: selected.name }, scope);
   } catch (failure) { fileError.value = failure.message; }
   finally { reading.value = false; }
 }
