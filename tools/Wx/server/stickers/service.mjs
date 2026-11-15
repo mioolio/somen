@@ -10,6 +10,9 @@ export function createStickerService({ workspace }) {
         } catch (error) { if (error.code === 'STICKER_PREVIEW_UNAVAILABLE') error.statusCode = 404; throw error; }
       });
     },
+    loadChat(id) {
+      return workspace.readNative(({ runtime }) => runtime.acquireChatSticker({ id }), { attach: false });
+    },
     add(input) {
       return workspace.nativeAction({ requestId: input.requestId, kind: 'emojiAdd', contactId: input.contactId,
         payload: input.sourceId }, ({ runtime }) => runtime.addSticker(input));

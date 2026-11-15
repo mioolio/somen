@@ -81,6 +81,7 @@ export async function createNativeRuntime({ binding, onEvent = () => {}, allowVa
     chatHistory: input => call('chatHistory', input),
     stickers: () => call('stickers'),
     stickerPreview: input => call('stickerPreview', input),
+    acquireChatSticker: input => call('acquireChatSticker', input),
     receivedStickers: input => call('receivedStickers', input),
     contactProfile: input => call('contactProfile', input),
     moments: input => call('moments', input),

@@ -18,6 +18,7 @@
       "moments-resource.js",
       "moments-download.js",
       "sticker-resource.js",
+      "chat-sticker-resource.js",
       "sticker-add.js"
     ],
     "send": [
@@ -33,6 +34,7 @@
   "nativeValidation": {
     "contacts": true,
     "receivedStickers": true,
+    "chatStickerAcquire": true,
     "contactProfile": true,
     "momentsRead": true,
     "momentsTimelineNetwork": true,
@@ -53,6 +55,7 @@
     "chatHistory": true,
     "contactProfile": true,
     "receivedStickers": true,
+    "chatStickerAcquire": true,
     "momentsRead": true,
     "momentsTimeline": true,
     "momentsImage": true,

@@ -112,6 +112,7 @@ async function history(input){
   verifyAccount();
   if(!result.messages.some(row=>row.stickerMd5))return;
   const root=currentAccountEmoticonRoot(), directories=stickerPreviewDirectories(root);
+  result.stickerCacheRoot=currentAccountStickerCacheRoot();
   for(const row of result.messages)if(row.stickerMd5)row.stickerPaths=chatStickerPaths(row.stickerMd5,root,directories);
  });
  historyValidated=true;return result;

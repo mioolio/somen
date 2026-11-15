@@ -9,7 +9,8 @@
 | GET | `/chats` | 当前账号已加载的聊天对象、微信号、头像地址、分类 `kind` 和发送资格 `isSendTarget`；`refresh=1` 更新列表 |
 | GET | `/chats/history` | 查询参数 `contactId`；下一页传上次的 `nextCursor` 为 `before` |
 | GET | `/emoticons` | 可选查询参数 `query`；默认复用目录，`refresh=1` 重新读取 |
-| GET | `/emoticons/preview` | 查询参数 `id`，来自目录的收藏表情 ID；返回真实图片 |
+| GET | `/emoticons/preview` | 查询参数 `id`，来自表情目录或聊天记录的预览地址。返回缓存图片 |
+| POST | `/emoticons/chat/load` | `{id}`，使用该条聊天记录的 `stickerLoadId`。原生加载完成后返回 `{ready:true}` |
 | GET | `/emoticons/received` | 查询参数 `contactId`、`limit`（默认 50） |
 | POST | `/emoticons/add` | `{requestId,contactId,sourceId}`，sourceId 来自收到表情列表 |
 | POST | `/send/sticker` | `{requestId,emoticonId}`，只发送给工作页绑定的联系人 |

@@ -104,6 +104,16 @@ test('initial chat list shares one read and refresh or instance switch reloads i
   assert.equal((await service.readConversations()).items[0].id, 'fixture_bob');
   assert.equal(calls.contacts, 3);
 });
+test('existing-only native reads wait for the normal workspace runtime', async t => {
+  const { service, calls, runtime } = await fixture(t);
+  await service.select(identity);
+  const useRuntime = ({ runtime: current }) => current;
+  await assert.rejects(service.readNative(useRuntime, { attach: false }), { code: 'WORKSPACE_RUNTIME_REQUIRED' });
+  assert.equal(calls.created, 0);
+  await service.readConversations();
+  assert.equal(await service.readNative(useRuntime, { attach: false }), runtime);
+  assert.equal(calls.created, 1);
+});
 test('recent chats remember activity order for the selected account across process changes', async t => {
   const { service, directory, instance, calls, rows } = await fixture(t);
   const store = createFeatureStore({ directory });

@@ -31,12 +31,12 @@ test('chat sticker XML registers a scoped preview and keeps only the approved ca
   await writeFile(path, gif);
 
   const previews = createChatStickerPreviews({ binding: { version: '4.2.0.13' }, generation: 'fixture-binding' });
-  const url = previews.register(md5, [path]);
+  const { stickerPreviewUrl: url } = previews.register({ md5, paths: [path] });
   const id = new URL(url, 'http://localhost').searchParams.get('id');
   assert.match(id, /^chat-sticker:[a-f0-9]{64}$/);
   assert.equal(id.includes(md5), false);
   assert.equal(previews.read(path), undefined);
-  assert.equal(previews.register(md5, [path]), url);
+  assert.equal(previews.register({ md5, paths: [path] }).stickerPreviewUrl, url);
   assert.deepEqual(await previews.read(id), { mimeType: 'image/gif', base64: gif.toString('base64') });
 });
 test('chat history prefers the full sticker and decodes its account thumbnail when the original is absent', async t => {
@@ -66,6 +66,35 @@ test('chat history prefers the full sticker and decodes its account thumbnail wh
   } finally { await unlink(full); }
   assert.deepEqual(await readStickerPreview(paths, decode, { animated: true }), { mimeType: 'image/png', base64: png.toString('base64') });
 });
+test('chat sticker recovery uses the exact registered message only after local cache misses', async t => {
+  const directory = await mkdtemp(join(tmpdir(), 'somen-sticker-recover-'));
+  const md5 = '0123456789abcdef0123456789abcdef';
+  const month = join(directory, '2026-11', 'Emoticon', '01');
+  const nativePath = join(month, md5);
+  await mkdir(month, { recursive: true });
+  t.after(async () => {
+    await unlink(nativePath);
+    for (const path of [month, join(directory, '2026-11', 'Emoticon'), join(directory, '2026-11'), directory]) await rmdir(path);
+  });
+  const original = { contactId: 'fixture-friend', serverId: '123', createTime: 1793800000, isSelf: false };
+  const acquired = [];
+  const previews = createChatStickerPreviews({ binding: { version: '4.2.0.13' }, generation: 'fixture-binding', async acquire(source) {
+    acquired.push(source);
+    await writeFile(nativePath, gif);
+    return { path: nativePath, prepared: true };
+  } });
+  const { stickerLoadId: wanted } = previews.register({ md5, cacheRoot: directory, source: original });
+  const { stickerLoadId: other } = previews.register({ md5, cacheRoot: directory, source: { ...original, serverId: '124' } });
+  assert.notEqual(wanted, other);
+  await assert.rejects(previews.read(wanted), { code: 'STICKER_PREVIEW_UNAVAILABLE' });
+  await assert.rejects(previews.load(nativePath), { code: 'STICKER_PREVIEW_UNAVAILABLE' });
+  assert.deepEqual(acquired, []);
+  assert.deepEqual(await previews.load(wanted), { ready: true });
+  assert.deepEqual(acquired, [original]);
+  assert.deepEqual(await previews.read(other), { mimeType: 'image/gif', base64: gif.toString('base64') });
+  assert.deepEqual(await previews.load(other), { ready: true });
+  assert.deepEqual(acquired, [original]);
+});
 test('preview HTTP serves raster bytes by opaque id and rejects a file path as an id', async () => {
   const router = createRouter(), calls = [];
   registerStickerRoutes(router.namespace('/api/wechat'), { workspace: {
@@ -84,4 +113,23 @@ test('preview HTTP serves raster bytes by opaque id and rejects a file path as a
   assert.equal(result.status, 200); assert.equal(result.headers['Content-Type'], 'image/gif'); assert.deepEqual(result.body, gif);
   assert.equal((await request('C:\\private\\image.gif')).status, 404);
   assert.deepEqual(calls, ['sticker:fixture', 'C:\\private\\image.gif']);
+});
+test('chat sticker loading forwards only an opaque id to the existing workspace runtime', async () => {
+  const router = createRouter();
+  const calls = [];
+  registerStickerRoutes(router.namespace('/api/wechat'), { workspace: {
+    readNative(operation, options) {
+      assert.deepEqual(options, { attach: false });
+      return operation({ runtime: { acquireChatSticker(input) { calls.push(input); return { ready: true }; } } });
+    },
+  } });
+  const request = {
+    method: 'POST', url: '/api/wechat/emoticons/chat/load', headers: { 'content-type': 'application/json' },
+    async *[Symbol.asyncIterator]() { yield Buffer.from(JSON.stringify({ id: 'chat-sticker:fixture', contactId: 'untrusted' })); },
+  };
+  const response = { writeHead(status) { this.status = status; }, end(body) { this.writableEnded = true; this.body = body; } };
+  await router.dispatch(request, response);
+  assert.equal(response.status, 200);
+  assert.deepEqual(JSON.parse(response.body), { ready: true });
+  assert.deepEqual(calls, [{ id: 'chat-sticker:fixture' }]);
 });

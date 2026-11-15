@@ -13,22 +13,33 @@ const stickerAddSources = new Map(), stickerAddOwners = new Set(), stickerAddJob
 let stickerAddQuery = null, stickerAddCaptureListener = null, stickerAddJobListener = null, stickerAddResultListener = null;
 let stickerAddPending = null;
 function stickerAddSourceKey(contactId, serverId) { return contactId + ':' + serverId; }
-function stickerAddQueryStart(contactId) {
- const query = { contactId, captured: 0, records: 0, parsed: 0, errors: 0 };
- stickerAddQuery = query;
+function stickerAddQueryStart(contactId, { serverId: messageId, sender = contactId } = {}) {
+ if (stickerAddQuery) throw Error('E_STICKER_CAPTURE_PENDING');
+ const query = { contactId, sender, messageId, captured: 0, records: 0, parsed: 0, errors: 0 };
  if (!stickerAddCaptureListener) {
-  stickerAddCaptureListener = Interceptor.attach(moduleVerified().base.add(0x6b087c0), {
+  const converter = moduleVerified().base.add(0x6b087c0);
+  const prefix = [0x55, 0x41, 0x57, 0x41, 0x56, 0x56, 0x57, 0x53, 0x48, 0x81, 0xec, 0xb8, 0, 0, 0, 0x48];
+  if (!Process.findRangeByAddress(converter)?.protection.includes('x') ||
+      !new Uint8Array(converter.readByteArray(prefix.length)).every((byte, index) => byte === prefix[index])) throw Error('E_PROLOGUE:6b087c0');
+  stickerAddCaptureListener = Interceptor.attach(converter, {
    onEnter(args) {
-    if (!stickerAddQuery || text(args[2]) !== binding.self || args[1].add(12).readU32() !== 47) return;
-    this.query = stickerAddQuery; this.record = args[1]; this.output = args[0];
+    const query = stickerAddQuery;
+    if (!query) return;
+    try {
+     const record = args[1];
+     if (record.add(12).readU32() !== 47) return;
+     const serverId = record.add(0x148).readU64().toString();
+     if ((query.messageId && serverId !== query.messageId) || text(args[2]) !== binding.self) return;
+     this.query = query; this.record = record; this.output = args[0]; this.serverId = serverId;
+    } catch { query.errors++; }
    },
    onLeave() {
-    if (!this.record) return;
+    if (!this.record || this.query !== stickerAddQuery) return;
     const query = this.query;
     try {
-     if (text(this.output.add(0x50)) !== query.contactId) return;
+     if (text(this.output.add(0x50)) !== query.sender) return;
+     const serverId = this.serverId;
      query.records++;
-     const serverId = this.record.add(0x148).readU64().toString();
      const key = stickerAddSourceKey(query.contactId, serverId);
      if (stickerAddSources.has(key)) return;
      // The standard converter has finished formatting/parsing the record, but
@@ -45,9 +56,14 @@ function stickerAddQueryStart(contactId) {
   });
   Interceptor.flush();
  }
+ stickerAddQuery = query;
  return query;
 }
-function stickerAddQueryEnd() { const query = stickerAddQuery; stickerAddQuery = null; return query; }
+function stickerAddQueryEnd() {
+ const { sender, messageId, ...capture } = stickerAddQuery;
+ stickerAddQuery = null;
+ return capture;
+}
 function stickerAddHasSource(contactId, serverId) { return stickerAddSources.has(stickerAddSourceKey(contactId, serverId)); }
 async function stickerAddSourceInfo(contactId, serverId) {
  const source = stickerAddSources.get(stickerAddSourceKey(contactId, serverId));

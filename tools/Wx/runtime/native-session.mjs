@@ -84,7 +84,8 @@ export async function openNativeSession({ binding: requested, onEvent = () => {}
   const waitIdle = () => waitForNativeIdle(scripts);
   let read, selfAvatarUrl;
   const decodeSticker = async bytes => Buffer.from(await read.exports.decodeStickerPreview(Array.from(bytes)));
-  const chatStickerPreviews = createChatStickerPreviews({ binding, generation, decode: decodeSticker });
+  const chatStickerPreviews = createChatStickerPreviews({ binding, generation, decode: decodeSticker,
+    acquire: source => read.exports.acquireChatSticker(source) });
   try {
     read = await load('contacts');
     const ready = await read.exports.prepare({ pid: binding.pid, generation, dllSha256: binding.dllSha256 });
@@ -175,9 +176,15 @@ export async function openNativeSession({ binding: requested, onEvent = () => {}
       if (result.pid !== binding.pid || result.self !== binding.accountId || result.generation !== generation || result.chatId !== contactId) {
         throw Object.assign(new Error('聊天记录归属校验失败。'), { code: 'CHAT_SCOPE_MISMATCH' });
       }
-      return result.messages.map(({ stickerMd5, stickerPaths, ...row }) => stickerMd5 ? {
-        ...row, stickerPreviewUrl: chatStickerPreviews.register(stickerMd5, stickerPaths),
-      } : row);
+      const canAcquire = allowed('chatStickerAcquire') && contactsSnapshot?.some(row => row.id === contactId && row.isFriend === true);
+      return result.messages.map(({ stickerMd5, stickerPaths, ...row }) => {
+        if (String(row.type) !== '47') return row;
+        const isSelf = row.senderUsername === binding.accountId;
+        const source = canAcquire && row.serverId !== '0' && (isSelf || row.senderUsername === contactId)
+          ? { contactId, serverId: row.serverId, createTime: Number(row.createTime), isSelf } : undefined;
+        if (!stickerMd5 && !source) return row;
+        return { ...row, ...chatStickerPreviews.register({ md5: stickerMd5, paths: stickerPaths, cacheRoot: result.stickerCacheRoot, source }) };
+      });
     },
     async stickers() {
       await requireLive();
@@ -199,6 +206,11 @@ export async function openNativeSession({ binding: requested, onEvent = () => {}
       if (!preview) throw Object.assign(new Error('请刷新表情目录。'), { code: 'STICKER_PREVIEW_UNAVAILABLE', statusCode: 404 });
       preview.pending ||= readStickerPreview(preview.paths, decodeSticker);
       return preview.pending;
+    },
+    async acquireChatSticker({ id }) {
+      if (!allowed('chatStickerAcquire')) throw Object.assign(new Error('当前版本暂不支持加载聊天表情包。'), { code: 'NATIVE_READ_UNVERIFIED', statusCode: 409 });
+      await requireLive();
+      return chatStickerPreviews.load(id);
     },
     async contactProfile({ contactId }) {
       await requireLive();

@@ -153,8 +153,10 @@ export function createWorkspaceService({ scan = async () => normalizeSnapshot(aw
       if (!binding) throw noSend('请先选择工作微信。');
       return operation({ binding: { ...binding }, contacts: [...contacts], conversations: conversationList?.items ?? [], target, runtime });
     },
-    readNative: operation => exclusive(async () => {
-      const current = await ensureRuntime();
+    readNative: (operation, { attach = true } = {}) => exclusive(async () => {
+      requireActive();
+      const current = attach ? await ensureRuntime() : runtime;
+      if (!current) throw noSend('请先打开聊天记录。', 'WORKSPACE_RUNTIME_REQUIRED');
       const result = await operation({ runtime: current, binding: { ...binding }, contacts: [...contacts], target });
       requireActive();
       return result;
