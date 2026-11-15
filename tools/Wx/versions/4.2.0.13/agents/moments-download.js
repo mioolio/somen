@@ -28,16 +28,17 @@ function momentsImageDownload(input) {
    const content = readable(item.add(0x300).readPointer(), 0x128, 'moment-download-content');
    const vector = content.add(0x118), media = momentsVector(vector, 'moment-download-media')[input.mediaIndex];
    if (!media || media.readU64().toString() !== input.postId || text(media.add(8), 256, 'moment-download-id') !== input.mediaId) throw Error('E_MOMENTS_IMAGE_SOURCE');
+   if (input.kind === 'video' && media.add(0x28).readU32() !== 6) throw Error('E_MOMENTS_MEDIA_TYPE');
    if (readable(media.add(0x3b0), 1, 'moment-download-extension').readU8() !== 0) throw Error('E_MOMENTS_IMAGE_UNSUPPORTED');
    fn(0x312bf80, 'pointer', ['pointer', 'pointer'])(registry.readPointer(), imageService);
    const borrowed = vector.readPointer().add(input.mediaIndex * 16), control = borrowed.add(8).readPointer();
    source.writePointer(media); source.add(8).writePointer(control);
    if (!control.isNull()) { momentsRetain(control); retained = true; }
    verifyAccount();
-   // UI 4162c90 -> 413e5e0 uses original type=2, scene=200. The native method
-   // consumes source and awaits its own task via coroutine yield/resume.
+   // UI 4162c90 uses image type 2 and scene 200; 589ed90 selects the
+   // video task at type 3, whose cache path is built at 6b8334a.
    transferred = true;
-   download(imageService.readPointer(), result, source, 2, 200);
+   download(imageService.readPointer(), result, source, input.kind === 'video' ? 3 : 2, 200);
    const buffer = result.readPointer(), byteLength = buffer.isNull() ? 0 : size(buffer).toNumber();
    verifyAccount();
    return { downloaded: byteLength > 0, byteLength };

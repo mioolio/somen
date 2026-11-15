@@ -22,7 +22,7 @@ function momentsImageSource(input) {
  if (!binding || runtimeBlocked) throw Error('E_READ_NOT_READY');
  if (typeof input?.contactId !== 'string' || !input.contactId) throw Error('E_MOMENTS_CONTACT');
  if (!/^\d{1,20}$/.test(String(input.postId)) || !Number.isInteger(input.mediaIndex) || input.mediaIndex < 0) throw Error('E_MOMENTS_IMAGE_SOURCE');
- if (input.kind !== 'preview' && input.kind !== 'content') throw Error('E_MOMENTS_IMAGE_SOURCE');
+ if (!['preview', 'content', 'video'].includes(input.kind)) throw Error('E_MOMENTS_IMAGE_SOURCE');
  return queue(() => {
   verifyAccount();
   const buildPath = fn(0x444b940, 'pointer', ['pointer', 'pointer', 'uint32', 'bool']);
@@ -41,13 +41,14 @@ function momentsImageSource(input) {
    const content = readable(item.add(0x300).readPointer(), 0x128, 'moment-image-content');
    const vector = content.add(0x118), media = momentsVector(vector, 'moment-image-media')[input.mediaIndex];
    if (!media || media.readU64().toString() !== input.postId || text(media.add(8), 256, 'moment-image-id') !== input.mediaId) throw Error('E_MOMENTS_IMAGE_SOURCE');
+   if (input.kind === 'video' && media.add(0x28).readU32() !== 6) throw Error('E_MOMENTS_MEDIA_TYPE');
    // The extension branch calls 444d7b0 without forwarding the no-mkdir flag.
    if (readable(media.add(0x3b0), 1, 'moment-image-extension').readU8() !== 0) throw Error('E_MOMENTS_IMAGE_UNSUPPORTED');
    const borrowed = vector.readPointer().add(input.mediaIndex * 16), control = borrowed.add(8).readPointer();
    source.writePointer(media); source.add(8).writePointer(control);
    momentsRetain(control);
    // 444b940 consumes this extra shared owner. R9=0 selects path lookup without mkdir.
-   buildPath(path, source, input.kind === 'preview' ? 6 : 2, 0); pathConstructed = true;
+   buildPath(path, source, input.kind === 'preview' ? 6 : input.kind === 'video' ? 3 : 2, 0); pathConstructed = true;
    const length = path.add(16).readU64().toNumber(), capacity = path.add(24).readU64().toNumber();
    const pathData = capacity < 8 ? path : readable(path.readPointer(), (length + 1) * 2, 'moment-image-path');
    const value = pathData.readUtf16String(length);

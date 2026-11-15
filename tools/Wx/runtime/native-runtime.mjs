@@ -81,6 +81,7 @@ export async function createNativeRuntime({ binding, onEvent = () => {}, allowVa
     receivedStickers: input => call('receivedStickers', input),
     contactProfile: input => call('contactProfile', input),
     moments: input => call('moments', input),
+    momentsDetail: input => call('momentsDetail', input),
     momentsImage(input) {
       // Start the timeout when this native image read begins, not while it waits behind another image.
       const result = imageQueue.then(() => call('momentsImage', input));

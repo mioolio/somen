@@ -14,9 +14,11 @@
 | POST | `/emoticons/add` | `{requestId,contactId,sourceId}`，sourceId 来自收到表情列表 |
 | POST | `/send/sticker` | `{requestId,emoticonId}`，只发送给工作页绑定的联系人 |
 | GET | `/moments` | 读取已保存的首页时间线；可选 `contactId` 读取指定好友相册 |
-| GET | `/moments/media` | 使用快照中的同源链接；`size` 为 `preview` 或 `content` |
+| GET | `/moments/media` | 使用快照中的同源链接。图片支持 `preview` / `content`，视频支持 `video` 和单段 HTTP Range |
 | POST | `/moments/collect` | `{cursor:null}` 采集朋友圈首页；下一页使用上次的 `nextCursor`。可选 `contactId` 读取指定好友相册 |
 | POST | `/moments/like` | `{requestId,contactId,postId}`，postId 来自采集结果 |
+| POST | `/moments/check-like` | `{postId}`，只读核对点赞列表及当前账号状态 |
+| POST | `/moments/check-deletion` | `{postId}`，只读核对留痕中的动态。明确收到删除状态才标为已删除 |
 | POST | `/moments/comment` | `{requestId,contactId,postId,content}`，普通文字评论 |
 | GET | `/diagnostics` | 当前进程跟踪状态、最近的错误日志及匹配的 Windows 故障证据 |
 | GET / POST | `/settings` | 读取或修改本地留痕设置。修改参数 `{traceEnabled}`，默认为 `true` |
@@ -31,8 +33,8 @@
 
 朋友圈返回 `items`、`nextCursor`、`hasMore` 和原生状态。动态包含 `postId/author/authorName/createdAt/text`、媒体 URL/原生类型/尺寸、赞与评论及 `interactionSupported`。媒体的 `previewUrl/contentUrl` 为同源图片入口，页面显示缩略图并支持点击大图；`kind:image` 表示该网页出口只提供验证过的图片，`nativeType` 保留原值。ID 保持十进制字符串，日期统一 ISO。普通动态支持点赞和文字评论；扩展动态使用微信另一条原生路线，当前以 `interactionSupported:false` 标明。
 
-媒体在图片请求时才读取，JSON 不等待解码。先读取已有缓存；缺失时调用微信原生图片服务获取大图，缩略图缺失时从同一大图生成 240×240 预览。当前 10 条动态的 28 张图片、56 个缩略/大图端点均已实际验证成功，结果缓存在 `.local/`。原生路径与解码凭据只进入私有 worker，不返回 HTTP、不保存密钥。请求失败时显示简短提示。
+媒体按需读取，动态列表请求不等待解码。图片先读取缓存，缺失时使用微信原生服务获取大图并生成预览。视频单独读取已识别的 MP4，支持按字节分段播放，当前单文件上限 32 MiB。原生路径与解码凭据只进入私有 worker，不经 HTTP 返回。留痕开启时媒体与动态快照按账号保存在 `.local/`。
 
-采集读取当前账号可见的朋友圈首页和本地缓存，网络不可用时使用本地页。响应保留 `localItemCount/nativeItemCount/nativeStatus`。资料、快照、媒体与账本只保存在 `.local/`，错误日志不含账号、联系人 ID 或正文。
+采集读取当前账号可见的朋友圈首页和本地缓存，网络不可用时使用本地页。响应保留 `localItemCount/nativeItemCount/nativeStatus`。点赞已提交后只读查一次动态详情，当前账号出现在点赞者中时显示“已点赞”。动态因分页或权限暂未出现时保留旧快照，只有微信明确返回删除信息才在作者名字旁标记。错误日志不含账号、联系人 ID 或正文。
 
 工作页集成好友资料、聊天记录和共享表情。朋友圈和设置各有页面。表情发送在工作页执行。表情添加先走微信原生资源准备，文件就绪后才进入添加；未准备完成或超时不会在后台继续添加。点赞、评论只按明确请求执行。

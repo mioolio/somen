@@ -136,9 +136,9 @@ export async function openNativeSession({ binding: requested, onEvent = () => {}
       throw error;
     }
   }
-  const cachedMomentImage = async input => readMomentsImage(await read.exports.momentsImageSource(input));
+  const cachedMomentImage = async input => readMomentsImage(await read.exports.momentsImageSource(input), { video: input.kind === 'video' });
   async function originalMomentImage(input) {
-    const original = { ...input, kind: 'content' };
+    const original = { ...input, kind: input.kind === 'video' ? 'video' : 'content' };
     try { return await cachedMomentImage(original); }
     catch (error) { if (error.code !== 'MOMENTS_IMAGE_NOT_CACHED' || !allowed('momentsDownload')) throw error; }
     const result = await read.exports.momentsImageDownload(original);
@@ -202,11 +202,11 @@ export async function openNativeSession({ binding: requested, onEvent = () => {}
       return read.exports.momentsImageDownload(input);
     },
     async momentsImage(input) {
-      if (!allowed('momentsImage')) throw Object.assign(new Error('当前版本朋友圈图片读取尚未验证。'), { code: 'NATIVE_READ_UNVERIFIED' });
+      if (!allowed(input.kind === 'video' ? 'momentsVideo' : 'momentsImage')) throw Object.assign(new Error('当前版本朋友圈媒体读取尚未验证。'), { code: 'NATIVE_READ_UNVERIFIED' });
       if (detached || blocked || quiesced) throw Object.assign(new Error('原生运行已停止。'), { code: 'NATIVE_RUNTIME_BLOCKED' });
       if (input.kind === 'preview') {
         try { return await cachedMomentImage(input); }
-        catch (error) { if (error.code !== 'MOMENTS_IMAGE_NOT_CACHED') throw error; }
+        catch (error) { if (input.previewOnly || error.code !== 'MOMENTS_IMAGE_NOT_CACHED') throw error; }
         return createMomentsPreview(await originalMomentImage(input));
       }
       return originalMomentImage(input);
@@ -216,13 +216,23 @@ export async function openNativeSession({ binding: requested, onEvent = () => {}
       if (!allowed('momentsRead') || (!contactId && definition.capabilities?.momentsTimeline !== true)) throw Object.assign(new Error('当前版本尚未适配此朋友圈读取方式。'), { code: 'NATIVE_READ_UNVERIFIED' });
       if (contactId && !contactsSnapshot?.some(row => row.id === contactId)) throw Object.assign(new Error('请先读取并选择好友。'), { code: 'CONTACT_REQUIRED' });
       const result = await read.exports.moments({ contactId, cursor, networkTimeline: allowed('momentsTimelineNetwork') });
-      const names = new Map((contactsSnapshot || []).map(contact => [contact.id, contact.displayName]));
+      const authors = new Map((contactsSnapshot || []).map(contact => [contact.id, contact]));
       const social = rows => rows.map(row => ({ ...row, content: row.text, createdAt: new Date(row.createdAt * 1000).toISOString(),
-        authorName: row.authorName || names.get(row.author) || row.author }));
+        authorName: row.authorName || authors.get(row.author)?.displayName || row.author }));
       return { ...result, items: result.items.map(row => ({ ...row, createdAt: new Date(row.createdAt * 1000).toISOString(),
-        authorName: names.get(row.author) || row.author,
-        ...(row.likes ? { likes: social(row.likes), likedBySelf: row.likes.some(like => like.author === binding.accountId) } : {}),
+        authorName: authors.get(row.author)?.displayName || row.author, avatarUrl: authors.get(row.author)?.avatarUrl,
+        ...(row.likes ? {
+          likes: social(row.likes).map(like => ({ ...like, isSelf: like.author === binding.accountId })),
+          likedBySelf: row.likes.some(like => like.author === binding.accountId),
+        } : {}),
         ...(row.comments ? { comments: social(row.comments) } : {}) })) };
+    },
+    async momentsDetail(input) {
+      await requireLive();
+      if (!allowed('momentsDetail')) throw Object.assign(new Error('当前版本尚未适配朋友圈详情。'), { code: 'NATIVE_READ_UNVERIFIED', statusCode: 409 });
+      const result = await read.exports.momentsDetail(input);
+      if (!result.available) return result;
+      return { ...result, likes: result.likes.map(like => ({ ...like, isSelf: like.author === binding.accountId })) };
     },
     async receivedStickers({ contactId, limit = 50 }) {
       await requireLive();

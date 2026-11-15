@@ -1,13 +1,19 @@
-import { readFile } from 'node:fs/promises';
+import { readFile, stat } from 'node:fs/promises';
 import { decodeMomentsImage } from './moments-image-codec.mjs';
 import { renderWxgfPreview } from './wxgf-preview.mjs';
 import sharp from 'sharp';
 
 /** Boundary: read one native-selected SNS cache file inside the private worker;
  * decode it without persisting account credentials or exposing its path. */
-export async function readMomentsImage(source) {
+export async function readMomentsImage(source, { video = false } = {}) {
   try {
-    let bytes = decodeMomentsImage(await readFile(source.path), source);
+    if (video && (await stat(source.path)).size > 32 * 1024 * 1024) throw new Error('MOMENTS_VIDEO_TOO_LARGE');
+    let bytes = await readFile(source.path);
+    if (bytes.subarray(0, 6).toString('hex') === '070856320807') bytes = decodeMomentsImage(bytes, source);
+    if (video) {
+      if (bytes.toString('ascii', 4, 8) === 'ftyp') return { mimeType: 'video/mp4', base64: bytes.toString('base64') };
+      throw new Error('MOMENTS_VIDEO_FORMAT');
+    }
     if (bytes.toString('ascii', 0, 4) === 'wxgf') bytes = await renderWxgfPreview(bytes);
     const mimeType = bytes.subarray(0, 8).toString('hex') === '89504e470d0a1a0a' ? 'image/png'
       : ['GIF87a', 'GIF89a'].includes(bytes.toString('ascii', 0, 6)) ? 'image/gif'
