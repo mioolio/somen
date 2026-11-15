@@ -3,6 +3,7 @@
 import { computed, onBeforeUnmount, onMounted, ref, shallowRef } from 'vue';
 import { workspaceRequest } from '../../api/workspace.js';
 import { formatTime } from '../../utils/format.js';
+import WechatPage from '../../components/WechatPage.vue';
 import './diagnostics.css';
 
 const diagnostics = shallowRef({ events: [], logStatus: null, tracking: null });
@@ -78,51 +79,57 @@ onBeforeUnmount(() => { clearInterval(timer); lifetime.abort(); });
 </script>
 
 <template>
-  <div class="wx-diagnostics">
-    <header class="wx-diagnostics-heading"><h1>故障跟踪</h1><button type="button" class="button button-secondary" :disabled="loading" @click="refresh">{{ loading ? '读取中' : '刷新' }}</button></header>
-    <p v-if="error" class="wx-diagnostics-error" role="alert">{{ error }}</p>
-    <section v-if="tracking" class="wx-tracking surface" aria-label="当前跟踪">
-      <div class="wx-tracking-status" :data-status="tracking.status"><strong>{{ trackingStatus[tracking.status] }}</strong></div>
-      <dl v-if="tracking.pid" class="wx-tracking-meta">
-        <div><dt>PID</dt><dd>{{ tracking.pid }}</dd></div>
-        <div v-if="tracking.version"><dt>版本</dt><dd>{{ tracking.version }}</dd></div>
-        <div v-if="tracking.lastCheckedAt"><dt>最近检测</dt><dd>{{ displayTime(tracking.lastCheckedAt) }}</dd></div>
-        <div v-if="tracking.exitObservedAt"><dt>发现中断</dt><dd>{{ displayTime(tracking.exitObservedAt) }}</dd></div>
-      </dl>
-      <p v-if="tracking.reason?.message">{{ tracking.reason.message }}</p>
-      <p v-if="windowsStatus[tracking.crashQuery.status]" class="wx-tracking-windows">{{ windowsStatus[tracking.crashQuery.status] }}</p>
-    </section>
-    <section class="wx-diagnostics-records surface" :aria-busy="loading">
-      <h2>错误记录</h2>
-      <div v-if="diagnostics.logStatus && !diagnostics.logStatus.available" class="wx-diagnostics-status unavailable">日志不可写</div>
-      <ol v-if="events.length" class="wx-diagnostics-list">
-        <li v-for="(event, index) in events" :key="`${event.at}-${index}`">
-          <time>{{ displayTime(event.time || event.at) }}</time>
-          <div class="wx-diagnostics-event">
-            <strong>{{ labels[event.type] || event.type }}</strong>
-            <dl>
-              <div v-if="event.pid"><dt>PID</dt><dd>{{ event.pid }}</dd></div>
-              <div v-if="event.version"><dt>版本</dt><dd>{{ event.version }}</dd></div>
-              <div v-if="event.faultModule"><dt>模块</dt><dd><code>{{ event.faultModule }}</code></dd></div>
-              <div v-if="event.code || event.errorCode"><dt>{{ event.type === 'workspace.crash.event' || event.errorCode ? '异常码' : '代码' }}</dt><dd><code>{{ event.code || event.errorCode }}</code></dd></div>
-              <div v-if="event.faultOffset"><dt>偏移</dt><dd><code>{{ event.faultOffset }}</code></dd></div>
-              <div v-if="event.eventId"><dt>Windows 事件</dt><dd>{{ event.eventId }}</dd></div>
-              <div v-if="event.exitCode != null"><dt>退出码</dt><dd><code>{{ event.exitCode }}</code></dd></div>
-              <div v-if="event.agent"><dt>原生脚本</dt><dd><code>{{ event.agent }}<template v-if="event.lineNumber">:{{ event.lineNumber }}<template v-if="event.columnNumber">:{{ event.columnNumber }}</template></template></code></dd></div>
-              <div v-if="event.agentSha256" class="wx-diagnostics-wide"><dt>脚本散列</dt><dd><code>{{ event.agentSha256 }}</code></dd></div>
-              <div v-if="event.nativeCode != null"><dt>原生码</dt><dd><code>{{ event.nativeCode }}</code></dd></div>
-              <div v-if="event.operation || event.kind"><dt>操作</dt><dd>{{ operation(event.operation || event.kind) }}</dd></div>
-              <div v-if="event.status"><dt>结果</dt><dd>{{ status(event.status) }}</dd></div>
-              <div v-if="event.phase"><dt>阶段</dt><dd>{{ phase(event.phase) }}</dd></div>
-              <div v-if="event.reason"><dt>断开状态</dt><dd><code>{{ event.reason }}</code></dd></div>
-              <div v-if="event.crashed"><dt>进程</dt><dd>意外退出</dd></div>
-              <div v-if="event.frames?.length" class="wx-diagnostics-wide"><dt>代码位置</dt><dd><code>{{ event.frames.join(' · ') }}</code></dd></div>
-              <div v-if="event.lastOperation" class="wx-diagnostics-wide"><dt>故障前最近操作</dt><dd>{{ operation(event.lastOperation) }}<span v-if="event.lastOperationStatus"> · {{ status(event.lastOperationStatus) }}</span><time v-if="event.lastOperationAt"> · {{ formatTime(event.lastOperationAt, true) }}</time></dd></div>
-            </dl>
-          </div>
-        </li>
-      </ol>
-      <p v-else class="wx-diagnostics-empty">{{ loading ? '加载中' : '暂无错误' }}</p>
-    </section>
-  </div>
+  <WechatPage title="故障跟踪">
+    <template #actions>
+      <button type="button" class="wx-text-button" :disabled="loading" @click="refresh">{{ loading ? '读取中' : '刷新' }}</button>
+    </template>
+    <div class="wx-page-scroll">
+      <div class="wx-page-pad">
+        <p v-if="error" class="wx-diagnostics-error" role="alert">{{ error }}</p>
+        <section v-if="tracking" class="wx-tracking surface" aria-label="当前跟踪">
+          <div class="wx-tracking-status" :data-status="tracking.status"><strong>{{ trackingStatus[tracking.status] }}</strong></div>
+          <dl v-if="tracking.pid" class="wx-tracking-meta">
+            <div><dt>PID</dt><dd>{{ tracking.pid }}</dd></div>
+            <div v-if="tracking.version"><dt>版本</dt><dd>{{ tracking.version }}</dd></div>
+            <div v-if="tracking.lastCheckedAt"><dt>最近检测</dt><dd>{{ displayTime(tracking.lastCheckedAt) }}</dd></div>
+            <div v-if="tracking.exitObservedAt"><dt>发现中断</dt><dd>{{ displayTime(tracking.exitObservedAt) }}</dd></div>
+          </dl>
+          <p v-if="tracking.reason?.message">{{ tracking.reason.message }}</p>
+          <p v-if="windowsStatus[tracking.crashQuery.status]" class="wx-tracking-windows">{{ windowsStatus[tracking.crashQuery.status] }}</p>
+        </section>
+        <section class="wx-diagnostics-records surface" :aria-busy="loading">
+          <h2>错误记录</h2>
+          <div v-if="diagnostics.logStatus && !diagnostics.logStatus.available" class="wx-diagnostics-status unavailable">日志不可写</div>
+          <ol v-if="events.length" class="wx-diagnostics-list">
+            <li v-for="(event, index) in events" :key="`${event.at}-${index}`">
+              <time>{{ displayTime(event.time || event.at) }}</time>
+              <div class="wx-diagnostics-event">
+                <strong>{{ labels[event.type] || event.type }}</strong>
+                <dl>
+                  <div v-if="event.pid"><dt>PID</dt><dd>{{ event.pid }}</dd></div>
+                  <div v-if="event.version"><dt>版本</dt><dd>{{ event.version }}</dd></div>
+                  <div v-if="event.faultModule"><dt>模块</dt><dd><code>{{ event.faultModule }}</code></dd></div>
+                  <div v-if="event.code || event.errorCode"><dt>{{ event.type === 'workspace.crash.event' || event.errorCode ? '异常码' : '代码' }}</dt><dd><code>{{ event.code || event.errorCode }}</code></dd></div>
+                  <div v-if="event.faultOffset"><dt>偏移</dt><dd><code>{{ event.faultOffset }}</code></dd></div>
+                  <div v-if="event.eventId"><dt>Windows 事件</dt><dd>{{ event.eventId }}</dd></div>
+                  <div v-if="event.exitCode != null"><dt>退出码</dt><dd><code>{{ event.exitCode }}</code></dd></div>
+                  <div v-if="event.agent"><dt>原生脚本</dt><dd><code>{{ event.agent }}<template v-if="event.lineNumber">:{{ event.lineNumber }}<template v-if="event.columnNumber">:{{ event.columnNumber }}</template></template></code></dd></div>
+                  <div v-if="event.agentSha256" class="wx-diagnostics-wide"><dt>脚本散列</dt><dd><code>{{ event.agentSha256 }}</code></dd></div>
+                  <div v-if="event.nativeCode != null"><dt>原生码</dt><dd><code>{{ event.nativeCode }}</code></dd></div>
+                  <div v-if="event.operation || event.kind"><dt>操作</dt><dd>{{ operation(event.operation || event.kind) }}</dd></div>
+                  <div v-if="event.status"><dt>结果</dt><dd>{{ status(event.status) }}</dd></div>
+                  <div v-if="event.phase"><dt>阶段</dt><dd>{{ phase(event.phase) }}</dd></div>
+                  <div v-if="event.reason"><dt>断开状态</dt><dd><code>{{ event.reason }}</code></dd></div>
+                  <div v-if="event.crashed"><dt>进程</dt><dd>意外退出</dd></div>
+                  <div v-if="event.frames?.length" class="wx-diagnostics-wide"><dt>代码位置</dt><dd><code>{{ event.frames.join(' · ') }}</code></dd></div>
+                  <div v-if="event.lastOperation" class="wx-diagnostics-wide"><dt>故障前最近操作</dt><dd>{{ operation(event.lastOperation) }}<span v-if="event.lastOperationStatus"> · {{ status(event.lastOperationStatus) }}</span><time v-if="event.lastOperationAt"> · {{ formatTime(event.lastOperationAt, true) }}</time></dd></div>
+                </dl>
+              </div>
+            </li>
+          </ol>
+          <p v-else class="wx-diagnostics-empty">{{ loading ? '加载中' : '暂无错误' }}</p>
+        </section>
+      </div>
+    </div>
+  </WechatPage>
 </template>

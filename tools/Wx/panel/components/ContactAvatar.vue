@@ -16,6 +16,6 @@ watch(() => props.src, () => { failed.value = false; });
 </template>
 
 <style scoped>
-.wx-contact-avatar { display: grid; place-items: center; flex: none; width: 40px; height: 40px; overflow: hidden; border-radius: 5px; background: #e5ebe6; color: #6f8174; }
+.wx-contact-avatar { display: grid; place-items: center; flex: none; width: 40px; height: 40px; overflow: hidden; border-radius: 5px; background: var(--color-hover); color: var(--color-muted); }
 .wx-contact-avatar img { width: 100%; height: 100%; object-fit: cover; }
 </style>

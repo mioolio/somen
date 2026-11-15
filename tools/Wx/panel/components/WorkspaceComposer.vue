@@ -62,11 +62,11 @@ onBeforeUnmount(clearImage);
     </div>
     <template v-if="capability">
       <textarea v-if="mode === 'text'" v-model="text" class="wx-work-message" aria-label="消息" placeholder="消息" :disabled="busy" maxlength="1024"></textarea>
-      <div v-else class="wx-work-image-draft"><input ref="fileInput" type="file" accept="image/png,image/jpeg,image/gif,image/webp,image/bmp" class="sr-only" aria-label="选择图片" :disabled="busy" @change="pickImage" /><div v-if="file" class="wx-work-image-preview"><img :src="preview" :alt="file.name" /><span>{{ file.name }}</span><button type="button" class="wx-work-text-button" :disabled="busy" @click="clearImage">移除图片</button></div><button v-else type="button" class="wx-work-image-pick" :disabled="busy" @click="fileInput?.click()">选择图片</button></div>
+      <div v-else class="wx-work-image-draft"><input ref="fileInput" type="file" accept="image/png,image/jpeg,image/gif,image/webp,image/bmp" class="sr-only" aria-label="选择图片" :disabled="busy" @change="pickImage" /><div v-if="file" class="wx-work-image-preview"><img :src="preview" :alt="file.name" /><span>{{ file.name }}</span><button type="button" class="wx-text-button" :disabled="busy" @click="clearImage">移除图片</button></div><button v-else type="button" class="wx-work-image-pick" :disabled="busy" @click="fileInput?.click()">选择图片</button></div>
     </template>
     <p v-else class="wx-work-empty">{{ mode === 'text' ? '文字发送暂不可用' : '图片发送暂不可用' }}</p>
     <p v-if="fileError || error" class="wx-work-error" role="alert">{{ fileError || error }}</p>
     <p v-else-if="mode === 'text' && textInvalid" class="wx-work-error" role="alert">文字上限为 1024 UTF-8 字节</p>
-    <div class="wx-work-compose-footer"><span class="wx-work-receipt" aria-live="polite">{{ receiptLabel }}</span><button class="button wx-work-send" type="button" :disabled="!ready" @click="submit">{{ busy ? '发送中' : '发送' }}</button></div>
+    <div class="wx-work-compose-footer"><span class="wx-work-receipt" aria-live="polite">{{ receiptLabel }}</span><button class="button button-primary" type="button" :disabled="!ready" @click="submit">{{ busy ? '发送中' : '发送' }}</button></div>
   </section>
 </template>

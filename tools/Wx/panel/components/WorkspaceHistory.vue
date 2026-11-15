@@ -66,9 +66,9 @@ onBeforeUnmount(() => { clearInterval(timer); controller?.abort(); });
 <template>
   <section class="wx-work-history" aria-label="聊天记录" :aria-busy="loading">
     <div class="wx-work-history-controls">
-      <button type="button" class="wx-work-text-button" aria-label="刷新聊天记录" :disabled="loading" @click="load([null])">刷新</button>
-      <button v-if="cursors.length > 1 || next !== null" type="button" class="wx-work-text-button" :disabled="loading || next === null" @click="load([...cursors, next])">更早</button>
-      <button v-if="cursors.length > 1" type="button" class="wx-work-text-button" :disabled="loading" @click="load(cursors.slice(0, -1))">上一页</button>
+      <button type="button" class="wx-text-button" aria-label="刷新聊天记录" :disabled="loading" @click="load([null])">刷新</button>
+      <button v-if="cursors.length > 1 || next !== null" type="button" class="wx-text-button" :disabled="loading || next === null" @click="load([...cursors, next])">更早</button>
+      <button v-if="cursors.length > 1" type="button" class="wx-text-button" :disabled="loading" @click="load(cursors.slice(0, -1))">上一页</button>
     </div>
     <div ref="viewport" class="wx-work-history-viewport" tabindex="0" aria-label="消息">
       <p v-if="error" class="wx-work-error" role="alert">{{ error }}</p>

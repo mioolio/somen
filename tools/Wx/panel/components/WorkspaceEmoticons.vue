@@ -26,7 +26,7 @@ const tiles = computed(() => items.value.map(item => ({ ...item, previewUrl: saf
   <section class="wx-work-emoticons">
     <div class="wx-work-section-title">
       <h2>{{ title }}</h2>
-      <button class="wx-work-text-button" type="button" aria-label="刷新表情" :disabled="loading || !bindingKey" @click="load({ refresh: true })">刷新</button>
+      <button class="wx-text-button" type="button" aria-label="刷新表情" :disabled="loading || !bindingKey" @click="load({ refresh: true })">刷新</button>
     </div>
     <div class="wx-work-emoticon-controls"><label class="wx-work-search"><input v-model="query" type="search" placeholder="搜索表情" aria-label="搜索表情" :disabled="!supported && !items.length" /></label><div v-if="groups.length" class="wx-work-tabs" role="tablist" aria-label="表情分组"><button role="tab" :aria-selected="!groupId" :class="{ selected: !groupId }" @click="groupId = ''">全部</button><button v-for="group in groups" :key="group.id" role="tab" :aria-selected="groupId === group.id" :class="{ selected: groupId === group.id }" @click="groupId = group.id">{{ group.label }}</button></div></div>
     <div v-if="tiles.length" class="wx-work-emoticon-grid">
@@ -40,6 +40,6 @@ const tiles = computed(() => items.value.map(item => ({ ...item, previewUrl: saf
       </div>
     </div>
     <p v-else class="wx-work-empty" :role="loading ? 'status' : undefined">{{ loading ? '加载中' : error || message || (supported ? '暂无表情' : bindingKey ? '表情暂不可用' : '请先选择工作微信') }}</p>
-    <dialog ref="previewDialog" class="wx-work-emoticon-dialog"><img v-if="preview" :src="preview.previewUrl" :alt="preview.title || '表情'" /><button class="wx-work-text-button" type="button" @click="previewDialog.close()">关闭</button></dialog>
+    <dialog ref="previewDialog" class="wx-work-emoticon-dialog"><img v-if="preview" :src="preview.previewUrl" :alt="preview.title || '表情'" /><button class="wx-text-button" type="button" @click="previewDialog.close()">关闭</button></dialog>
   </section>
 </template>

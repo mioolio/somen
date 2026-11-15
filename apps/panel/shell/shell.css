@@ -16,18 +16,35 @@
 .host-failures { display: inline-block; text-align: left; color: #64748b; font-size: 12px; line-height: 1.8; padding: 0 20px; margin-bottom: 22px; }
 @media (min-width: 1600px) { .main-content { padding-top: 48px; } }
 @media (max-width: 1050px) { .sidebar { width: 205px; padding-left: 14px; padding-right: 14px; } .workspace-body { width: calc(100% - 205px); margin-left: 205px; } .sidebar-footer { margin-left: -14px; margin-right: -14px; padding-left: 22px; padding-right: 22px; } .topbar { padding: 0 26px; } .main-content { padding: 30px 26px; } }
+.workspace-desk {
+  height: 100dvh;
+  min-height: 0;
+  overflow: hidden;
+  color: var(--color-text);
+  background: var(--color-background);
+}
+.workspace-desk .sidebar { background: var(--color-sidebar); }
+.workspace-desk .platform-group-title, .workspace-desk .platform-link, .workspace-desk .platform-module-link,
+.workspace-desk .nav-label, .workspace-desk .nav-empty, .workspace-desk .sidebar-footer { color: var(--color-muted); }
+.workspace-desk .platform-group-title:hover, .workspace-desk .platform-link:hover, .workspace-desk .platform-module-link:hover { background: var(--color-hover); }
+.workspace-desk .platform-group-title.is-current, .workspace-desk .sidebar-footer:hover, .workspace-desk .sidebar-footer.router-link-active { color: var(--color-primary); }
+.workspace-desk .platform-module-link.is-active, .workspace-desk .platform-link.is-active { color: var(--color-primary); background: var(--color-accent-surface); }
+.workspace-desk .workspace-body { flex: 1; min-height: 0; min-width: 0; }
+.workspace-desk .main-content { display: flex; flex-direction: column; min-height: 0; padding: 0; max-width: none; }
+.workspace-desk .button { min-height: 34px; padding-inline: 12px; border-radius: var(--radius); }
+.workspace-desk .button-primary { color: var(--color-primary); background: var(--color-accent-surface); box-shadow: none; }
+.workspace-desk .button-primary:hover:not(:disabled) { background: var(--color-selection); }
+.workspace-desk .button-secondary { color: var(--color-text); background: var(--color-surface); }
+.workspace-desk .button-secondary:hover:not(:disabled) { background: var(--color-hover); }
+.workspace-desk :focus-visible { outline-color: var(--color-focus); }
 @media (min-width: 761px) {
-  .workspace-desk .sidebar { width: 164px; background: #e9ebed; padding: 20px 12px 0; }
-  .workspace-desk .brand { font-size: 14px; gap: 8px; padding: 0 3px; }
-  .workspace-desk .brand-mark { width: 34px; height: 34px; box-shadow: none; background: #119965; }
+  .workspace-desk .sidebar { width: 164px; padding: 20px 12px 0; }
+  .workspace-desk .brand { font-size: 14px; min-height: 34px; padding: 0 12px; }
   .workspace-desk .workspace-body { width: calc(100% - 164px); margin-left: 164px; }
   .workspace-desk .platform-nav { margin-top: 24px; }
   .workspace-desk .platform-module-list { margin-left: 12px; }
-  .workspace-desk .platform-module-link.is-active { color: #087f53; background: #def3e7; }
-  .workspace-desk .nav-active-dot { background: #149c67; }
   .workspace-desk .sidebar-footer { margin-inline: -12px; padding-inline: 16px; }
 }
-.workspace-desk .main-content { padding: 0; max-width: none; }
 @media (max-width: 760px) {
   .sidebar { position: static; width: 100%; padding: 18px 20px 12px; border-right: 0; border-bottom: 1px solid var(--color-border); }
   .workspace { flex-direction: column; }
@@ -38,4 +55,12 @@
   .topbar { min-height: 55px; padding: 12px 22px; }
   .main-content { padding: 25px 20px 34px; }
   .host-empty { margin-top: 10px; padding: 55px 20px; }
+  .workspace-desk .sidebar { display: grid; grid-template-columns: minmax(0, 1fr) auto; padding: 10px 12px 6px; }
+  .workspace-desk .brand { min-height: 30px; grid-column: 1; grid-row: 1; }
+  .workspace-desk .sidebar-footer { margin: 0; padding: 0 4px; align-self: center; grid-column: 2; grid-row: 1; }
+  .workspace-desk .platform-nav { grid-column: 1 / -1; margin-top: 6px; max-height: 32dvh; overflow: auto; gap: 6px; }
+  .workspace-desk .platform-group-title { padding: 5px 8px; }
+  .workspace-desk .platform-module-list { display: flex; flex-wrap: wrap; gap: 3px; margin: 0; }
+  .workspace-desk .platform-module-list li { margin: 0; }
+  .workspace-desk .platform-module-link { padding: 7px 8px; }
 }

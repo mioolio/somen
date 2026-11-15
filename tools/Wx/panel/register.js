@@ -7,6 +7,7 @@ export default {
   id: 'wechat',
   label: '微信',
   path: '/wechat',
+  layout: 'desk',
   settings: '/wechat/settings',
   icon: MessagesSquare,
   navigation: [

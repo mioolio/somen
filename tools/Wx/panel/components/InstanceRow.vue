@@ -1,7 +1,7 @@
 <script setup>
 /** 边界：呈现单个实例与选择按钮；仅发出选择事件，不绑定账号或读取联系人。 */
 import { computed } from 'vue';
-import { UserRound, ChevronDown, Check, CircleHelp, Layers } from 'lucide-vue-next';
+import { ChevronDown } from 'lucide-vue-next';
 import { formatTime } from '../utils/format.js';
 const props = defineProps({ instance: { type: Object, required: true }, selectionBusy: Boolean, selecting: Boolean, working: Boolean });
 defineEmits(['select']);
@@ -18,13 +18,10 @@ const selectable = computed(() => props.instance.role === 'main' && props.instan
   <details class="instance-disclosure">
     <summary class="instance-summary">
       <div class="instance-identity">
-        <span :class="['account-avatar', { identified }]"><UserRound :size="20" :stroke-width="1.7" /></span>
         <div class="identity-copy">
           <div class="account-name" :title="instance.account?.id">{{ identified ? instance.account.id : '—' }}</div>
           <div class="account-status">
-            <span :class="['status-badge', { identified, ambiguous: instance.status === 'ambiguous' }]">
-              <Check v-if="identified" :size="11" /><CircleHelp v-else :size="11" />{{ statusLabel }}
-            </span>
+            <span :class="['status-badge', { identified }]">{{ statusLabel }}</span>
             <span v-if="instance.role !== 'main'" class="role-badge">客户端待确认</span>
           </div>
         </div>
@@ -35,7 +32,7 @@ const selectable = computed(() => props.instance.role === 'main' && props.instan
       </div>
       <div class="instance-version">
         <span>{{ instance.version || '—' }}</span>
-        <span class="process-count"><Layers :size="12" />{{ processes.length }} 个进程</span>
+        <span class="process-count">{{ processes.length }} 个进程</span>
       </div>
       <span class="row-expand"><span>详情</span><ChevronDown :size="15" /></span>
     </summary>

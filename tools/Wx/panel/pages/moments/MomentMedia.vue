@@ -20,7 +20,7 @@ function open(item) {
         <p v-if="failed.has(item.contentUrl)" class="wx-moment-video">视频暂不可用</p>
         <video v-else-if="openedVideos.has(item.contentUrl)" :src="item.contentUrl" :poster="item.posterUrl" controls preload="metadata"
           @error="failed.add(item.contentUrl)" />
-        <button v-else type="button" class="button button-secondary wx-moment-video" @click="openedVideos.add(item.contentUrl)">
+        <button v-else type="button" class="wx-moment-video" @click="openedVideos.add(item.contentUrl)">
           <img v-if="item.posterUrl && !failed.has(item.posterUrl)" :src="item.posterUrl" alt="" loading="lazy" decoding="async" @error="failed.add(item.posterUrl)" />
           <span>加载视频</span>
         </button>
@@ -29,8 +29,10 @@ function open(item) {
     </template>
   </div>
   <dialog ref="viewer" class="wx-moment-viewer" aria-label="图片" @click="viewer.close()">
-    <button class="wx-moment-viewer-close" aria-label="关闭图片" @click="viewer.close()">×</button>
     <p v-if="largeFailed">图片暂不可用</p><img v-else-if="selected" :src="selected.contentUrl || selected.previewUrl" :alt="selected.title || '图片'" @error="largeFailed = true" />
-    <a v-if="selected && !largeFailed" class="wx-moment-original" :href="selected.contentUrl || selected.previewUrl" target="_blank" rel="noreferrer" @click.stop>原图</a>
+    <footer class="wx-moment-viewer-actions" @click.stop>
+      <a v-if="selected && !largeFailed" class="wx-text-button" :href="selected.contentUrl || selected.previewUrl" target="_blank" rel="noreferrer">原图</a>
+      <button type="button" class="wx-text-button" @click="viewer.close()">关闭</button>
+    </footer>
   </dialog>
 </template>

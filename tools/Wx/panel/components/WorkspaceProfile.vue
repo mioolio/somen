@@ -51,7 +51,7 @@ onBeforeUnmount(() => controller?.abort());
       <div><dt>地区</dt><dd>{{ region || '—' }}</dd></div>
       <div><dt>添加时间</dt><dd>{{ profile.addedDate || '—' }}</dd></div>
     </dl>
-    <button v-if="chat.isFriend" class="wx-work-text-button wx-work-profile-refresh" type="button" :disabled="loading" @click="load(true)">刷新资料</button>
+    <button v-if="chat.isFriend" class="wx-text-button wx-work-profile-refresh" type="button" :disabled="loading" @click="load(true)">刷新资料</button>
   </section>
 </template>
 
@@ -62,8 +62,8 @@ onBeforeUnmount(() => controller?.abort());
 .wx-work-profile-summary .wx-contact-avatar { width: 64px; height: 64px; }
 .wx-work-profile-summary h2 { font-size: 20px; overflow-wrap: anywhere; }
 .wx-work-profile-account { margin-top: 6px; color: var(--color-muted); font-size: 13px; overflow-wrap: anywhere; }
-.wx-work-profile dl { margin: 24px 0 0; border-top: 1px solid #e3e6e3; }
-.wx-work-profile dl > div { display: grid; grid-template-columns: 5em minmax(0, 1fr); gap: 10px; padding: 11px 0; border-bottom: 1px solid #e3e6e3; font-size: 14px; }
+.wx-work-profile dl { margin: 24px 0 0; border-top: 1px solid var(--wx-border); }
+.wx-work-profile dl > div { display: grid; grid-template-columns: 5em minmax(0, 1fr); gap: 10px; padding: 11px 0; border-bottom: 1px solid var(--wx-border); font-size: 14px; }
 .wx-work-profile dt { color: var(--color-muted); }
 .wx-work-profile dd { margin: 0; overflow-wrap: anywhere; }
 .wx-work-profile-refresh { margin-top: 14px; }

@@ -1,0 +1,49 @@
+/* 边界：微信页面共享布局、标题与文字控件。业务分栏和内容由各页定义。 */
+.wx-page {
+  --wx-border: var(--color-border);
+  --wx-green: var(--color-primary);
+  --wx-page-padding: 16px;
+  display: grid;
+  flex: 1;
+  grid-template-columns: minmax(0, 1fr);
+  min-width: 0;
+  min-height: 0;
+  overflow: hidden;
+  background: var(--color-background);
+}
+.wx-page-split { grid-template-columns: minmax(210px, 28%) minmax(0, 1fr); }
+.wx-page-content { display: flex; flex-direction: column; min-width: 0; min-height: 0; }
+.wx-page-heading {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 12px;
+  min-height: 54px;
+  padding: 10px var(--wx-page-padding);
+  border-bottom: 1px solid var(--wx-border);
+}
+.wx-page-heading h1 { min-width: 0; overflow: hidden; font-size: 17px; text-overflow: ellipsis; white-space: nowrap; }
+.wx-page-scroll { flex: 1; min-height: 0; overflow: auto; }
+.wx-page-pad { width: min(100%, 1120px); margin-inline: auto; padding: var(--wx-page-padding); }
+.wx-text-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+  min-height: 28px;
+  padding: 2px 6px;
+  border: 0;
+  border-radius: 4px;
+  background: transparent;
+  color: var(--wx-green);
+  font-size: 13px;
+  white-space: nowrap;
+}
+.wx-text-button:hover:not(:disabled) { background: var(--color-hover); }
+@media (max-width: 900px) {
+  .wx-page-split { grid-template-columns: minmax(170px, 30%) minmax(0, 1fr); }
+}
+@media (max-width: 680px) {
+  .wx-page { --wx-page-padding: 12px; }
+  .wx-page-heading { min-height: 52px; }
+}

@@ -29,14 +29,14 @@ watch(term, () => { searchChoices.value = {}; });
 <template>
   <aside class="wx-work-contacts" aria-label="聊天与联系人" :aria-busy="loading">
     <header class="wx-work-contact-heading">
-      <button type="button" class="wx-work-text-button" :aria-expanded="!collapsed" aria-controls="wx-work-contact-pane" @click="collapsed = !collapsed">{{ collapsed ? '展开联系人' : '折叠联系人' }}</button>
+      <button type="button" class="wx-text-button" :aria-expanded="!collapsed" aria-controls="wx-work-contact-pane" @click="collapsed = !collapsed">{{ collapsed ? '展开联系人' : '折叠联系人' }}</button>
     </header>
     <div v-show="!collapsed" id="wx-work-contact-pane" class="wx-work-contact-pane">
       <div class="wx-work-contact-toolbar">
         <label class="wx-work-search">
           <input v-model="query" type="search" aria-label="搜索联系人" placeholder="搜索" />
         </label>
-        <button type="button" class="wx-work-text-button" :disabled="loading" aria-label="刷新联系人" @click="$emit('refresh')">刷新</button>
+        <button type="button" class="wx-text-button" :disabled="loading" aria-label="刷新联系人" @click="$emit('refresh')">刷新</button>
       </div>
       <p v-if="error" class="wx-work-error" role="alert">{{ error }}</p>
       <p v-if="!groups.length && !error" class="wx-work-empty" role="status">{{ loading ? '读取联系人中' : chats.length ? '无匹配联系人' : '暂无联系人' }}</p>
@@ -57,6 +57,6 @@ watch(term, () => { searchChoices.value = {}; });
         </section>
       </div>
     </div>
-    <footer class="wx-work-contact-footer"><button type="button" class="wx-work-text-button" :disabled="!catalogAvailable" @click="$emit('catalog')">表情包</button></footer>
+    <footer class="wx-work-contact-footer"><button type="button" class="wx-text-button" :disabled="!catalogAvailable" @click="$emit('catalog')">表情包</button></footer>
   </aside>
 </template>

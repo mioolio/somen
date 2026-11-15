@@ -4,5 +4,5 @@ export default {
   alias: ['/wechat/chats', '/wechat/contacts', '/wechat/emoticons'],
   name: 'wechat.workspace',
   component: () => import('./WorkspacePage.vue'),
-  meta: { title: '工作', layout: 'desk' },
+  meta: { title: '工作' },
 };
