@@ -1,14 +1,15 @@
 <script setup>
 /** 边界：单个会话的聊天分页和已留存的撤回原文，不改动微信消息。 */
-import { nextTick, onBeforeUnmount, onMounted, ref, shallowRef, watch } from 'vue';
+import { computed, nextTick, onBeforeUnmount, onMounted, ref, shallowRef, watch } from 'vue';
 import { workspaceRequest } from '../api/workspace.js';
+import { hasChatEmoji, loadChatEmoji } from '../utils/chat-emoji.js';
 import ContactAvatar from './ContactAvatar.vue';
 import WorkspaceChatContent from './WorkspaceChatContent.vue';
 import '../styles/workspace-history.css';
 
 const props = defineProps({
   chat: { type: Object, required: true },
-  bindingKey: { type: String, required: true },
+  bindingKey: { type: String, required: true }, version: String,
   active: Boolean, sendRevision: Number, selfAvatarUrl: String,
 });
 const messages = shallowRef([]);
@@ -19,6 +20,16 @@ const cursors = shallowRef([null]);
 const next = ref(null);
 const truncatedTimestamp = ref(null);
 const previewRetry = ref(0);
+const knownEmoji = shallowRef(null);
+const emptyEmoji = new Map();
+const emojiIndex = computed(() => {
+  const known = knownEmoji.value;
+  return known && known.version === props.version ? known.index : emptyEmoji;
+});
+const needsEmoji = computed(() => messages.value.some(message => {
+  const shown = message.recalled ? message.recalledMessage : message;
+  return shown && hasChatEmoji(shown);
+}));
 const showingArchive = ref(false);
 const date = new Intl.DateTimeFormat('zh-CN', { dateStyle: 'medium', timeStyle: 'short', timeZone: 'Asia/Shanghai' });
 let controller;
@@ -77,6 +88,15 @@ async function refresh() {
 }
 
 watch(() => props.sendRevision, () => { if (cursors.value.length === 1) void load([null], true); });
+watch([() => props.version, needsEmoji, previewRetry], async ([version, needed], _, onCleanup) => {
+  if (!version || !needed || knownEmoji.value?.version === version) return;
+  let current = true;
+  onCleanup(() => { current = false; });
+  try {
+    const index = await loadChatEmoji(version);
+    if (current) knownEmoji.value = { version, index };
+  } catch { /* Keep the original text if verified resources are unavailable. */ }
+});
 onMounted(() => {
   void load([null], false, true);
   timer = setInterval(() => {
@@ -109,7 +129,8 @@ onBeforeUnmount(() => { clearInterval(timer); controller?.abort(); });
               <time>{{ date.format(Number(message.createTime) * 1000) }}</time>
             </div>
             <p v-if="message.recalled" class="wx-work-chat-recall">消息已撤回</p>
-            <WorkspaceChatContent v-if="!message.recalled || message.recalledMessage" :message="message.recalled ? message.recalledMessage : message" :preview-retry="previewRetry" />
+            <WorkspaceChatContent v-if="!message.recalled || message.recalledMessage" :message="message.recalled ? message.recalledMessage : message"
+              :preview-retry="previewRetry" :emoji-index="emojiIndex" />
           </div>
         </li>
       </ol>

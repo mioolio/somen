@@ -105,7 +105,7 @@ watch([() => route.path, bindingKey], ([path, key]) => {
             <button v-if="listMode === 'contacts'" type="button" class="wx-text-button wx-work-conversation-action" @click="openConversation(current.id)">打开聊天</button>
             <button v-else type="button" class="wx-text-button wx-work-conversation-action" @click="listMode = 'contacts'">资料</button>
           </header>
-          <WorkspaceHistory v-if="listMode === 'recent'" :key="`chat:${bindingKey}:${current.id}`" :chat="current" :binding-key="bindingKey" :self-avatar-url="selfAvatarUrl"
+          <WorkspaceHistory v-if="listMode === 'recent'" :key="`chat:${bindingKey}:${current.id}`" :chat="current" :binding-key="bindingKey" :version="workspace.binding.version" :self-avatar-url="selfAvatarUrl"
             :active="active && !sending && !busy" :send-revision="sendRevision" />
           <WorkspaceProfile v-else :key="`profile:${bindingKey}:${current.id}`" :chat="current" />
           <WorkspaceComposer v-if="ownConversation" v-show="listMode === 'recent'" :key="`${bindingKey}:${current.id}`" :enabled="enabled" :busy="sending || busy"

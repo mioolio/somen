@@ -8,6 +8,7 @@ import { createTargetLifetime } from './target-lifetime.mjs';
 import { readStickerPreview } from './sticker-preview.mjs';
 import { createChatStickerPreviews } from './chat-sticker-previews.mjs';
 import { createChatImagePreviews, unavailableChatImage } from './chat-image-previews.mjs';
+import { readNativeChatImage } from './native-chat-image.mjs';
 import { acquireMomentsMedia } from './moments-image.mjs';
 import { publicWechatAlias } from './contact-alias.mjs';
 
@@ -85,6 +86,7 @@ export async function openNativeSession({ binding: requested, onEvent = () => {}
   }
   const waitIdle = () => waitForNativeIdle(scripts);
   let read, selfAvatarUrl;
+  const hasNativeChatImage = definition.capabilities?.chatImageNative === true;
   const decodeSticker = async bytes => Buffer.from(await read.exports.decodeStickerPreview(Array.from(bytes)));
   const chatStickerPreviews = createChatStickerPreviews({ binding, generation, decode: decodeSticker,
     async acquire(source) {
@@ -93,6 +95,10 @@ export async function openNativeSession({ binding: requested, onEvent = () => {}
     } });
   let imageCacheReader;
   const chatImagePreviews = createChatImagePreviews({ generation, async read(source) {
+    if (hasNativeChatImage) {
+      await requireLive();
+      return readNativeChatImage(await read.exports.chatImageResource(source));
+    }
     imageCacheReader ||= import(`../versions/${binding.version}/chat-image-cache.mjs`).then(({ createChatImageCacheReader }) =>
       createChatImageCacheReader(async () => {
         await requireLive();
@@ -188,9 +194,11 @@ export async function openNativeSession({ binding: requested, onEvent = () => {}
       }
       const canAcquire = allowed('chatStickerAcquire') && contactsSnapshot?.some(row => row.id === contactId && row.isFriend === true);
       return result.messages.map(({ stickerMd5, stickerPaths, stickerGame, imageMd5, imageThumbMd5, imageSize, imageThumbSize, ...row }) => {
-        if (definition.capabilities?.chatImageCache && String(row.type) === '3' && (imageMd5 || imageThumbMd5)) {
+        const nativeImage = hasNativeChatImage && Boolean(row.senderUsername) && /^[1-9]\d{0,19}$/.test(row.serverId);
+        const cachedImage = !hasNativeChatImage && definition.capabilities?.chatImageCache && (imageMd5 || imageThumbMd5);
+        if (String(row.type) === '3' && (nativeImage || cachedImage)) {
           const imagePreviewUrl = chatImagePreviews.register({ contactId, serverId: row.serverId, createTime: Number(row.createTime),
-            imageMd5, imageThumbMd5, imageSize, imageThumbSize });
+            senderUsername: row.senderUsername, imageMd5, imageThumbMd5, imageSize, imageThumbSize });
           return { ...row, imagePreviewUrl };
         }
         if (String(row.type) !== '47') return row;

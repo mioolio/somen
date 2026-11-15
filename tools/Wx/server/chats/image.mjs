@@ -9,7 +9,8 @@ export function registerChatImageRoute(router, workspace) {
     if (workspace.readSnapshot(value => value.runtime) !== runtime) throw unavailable();
     const bytes = Buffer.from(media.base64, 'base64');
     response.writeHead(200, { 'Content-Type': media.mimeType, 'Content-Length': bytes.length,
-      'Cache-Control': 'no-store', 'X-Content-Type-Options': 'nosniff' });
+      'Cache-Control': 'no-store', 'X-Content-Type-Options': 'nosniff',
+      ...(media.source && { 'X-Somen-Media-Source': media.source }) });
     response.end(bytes);
   });
 }

@@ -8,13 +8,20 @@ export async function readStickerPreview(paths, decode = async bytes => bytes, {
     try {
       let bytes = await readFile(path);
       if (!imageType(bytes) && bytes.toString('ascii', 0, 4) !== 'wxgf') bytes = await decode(bytes);
-      if (bytes.toString('ascii', 0, 4) === 'wxgf') bytes = await (animated ? renderWxgfSticker(bytes) : renderWxgfPreview(bytes));
-      const mimeType = imageType(bytes);
-      if (mimeType) return { mimeType, base64: bytes.toString('base64') };
+      const media = await encodeRasterPreview(bytes, { animated });
+      if (media) return media;
     } catch { /* Another native cache candidate may still be readable. */ }
   }
   throw unavailable();
 }
+
+/** Boundary: prepare decoded raster bytes for the worker response. */
+export async function encodeRasterPreview(bytes, { animated = false } = {}) {
+  if (bytes.toString('ascii', 0, 4) === 'wxgf') bytes = await (animated ? renderWxgfSticker(bytes) : renderWxgfPreview(bytes));
+  const mimeType = imageType(bytes);
+  return mimeType ? { mimeType, base64: bytes.toString('base64') } : null;
+}
+
 function imageType(bytes) {
   return bytes.subarray(0, 8).toString('hex') === '89504e470d0a1a0a' ? 'image/png'
         : ['GIF87a', 'GIF89a'].includes(bytes.toString('ascii', 0, 6)) ? 'image/gif'

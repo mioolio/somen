@@ -1,21 +1,29 @@
 <script setup>
 /** 边界：呈现单条消息及预览，按需补载当前可见的表情包。 */
-import { onBeforeUnmount, ref, watch } from 'vue';
+import { computed, onBeforeUnmount, ref, watch } from 'vue';
 import { workspaceRequest } from '../api/workspace.js';
+import { splitChatEmoji } from '../utils/chat-emoji.js';
 import { queueAutomaticChatSticker } from '../utils/chat-sticker-queue.js';
 import WorkspaceChatImage from './WorkspaceChatImage.vue';
 
-const props = defineProps({ message: { type: Object, required: true }, previewRetry: Number });
+const props = defineProps({ message: { type: Object, required: true }, previewRetry: Number, emojiIndex: { type: Map, required: true } });
 const failedUrl = ref('');
+const failedEmoji = ref(new Set());
 const loading = ref(false);
 const error = ref('');
 const placeholder = ref(null);
 const controller = new AbortController();
 let automaticId, visible = false;
 const types = { 3: '图片暂不可用', 34: '语音', 43: '视频', 47: '表情包暂不可用', 48: '位置', 49: '分享', 10000: '系统消息' };
+const parts = computed(() => {
+  const { type, content } = props.message;
+  const text = (String(type) === '47' && content) || types[type] || content || '消息';
+  return String(type) === '1' ? splitChatEmoji(text, props.emojiIndex) : [{ text }];
+});
 
 watch(() => props.previewRetry, () => {
   failedUrl.value = '';
+  failedEmoji.value.clear();
   error.value = '';
 });
 watch(placeholder, (element, _, onCleanup) => {
@@ -61,5 +69,9 @@ async function loadSticker(automatic = false) {
     </button>
     <p v-if="error" class="wx-work-error" role="alert">{{ error }}</p>
   </div>
-  <p v-else class="wx-work-chat-content">{{ (String(message.type) === '47' && message.content) || types[message.type] || message.content || '消息' }}</p>
+  <p v-else class="wx-work-chat-content"><template v-for="(part, index) in parts" :key="index">
+    <img v-if="part.src && !failedEmoji.has(part.src)" class="wx-work-chat-emoji" :src="part.src" :alt="part.text"
+      width="20" height="20" loading="lazy" decoding="async" @error="failedEmoji.add(part.src)" />
+    <template v-else>{{ part.text }}</template>
+  </template></p>
 </template>
