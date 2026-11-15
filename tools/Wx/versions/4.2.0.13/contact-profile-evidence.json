@@ -19,6 +19,17 @@
       "schemaOffsetInstructionRva": "0xf73cfd",
       "nameRva": "0x9285a40"
     },
+    "isFriend": {
+      "offset": "0x6c",
+      "type": "bit 0 of Contact.flag",
+      "schemaOffsetInstructionRva": "0xf73dc3",
+      "nameRva": "0x9285a5c",
+      "callServiceRva": "0x5736790",
+      "contactLookupInstructionRva": "0x573681b",
+      "testInstructionRva": "0x57368af",
+      "rejectsIfClear": "Cannot start a call with a non-friend contact",
+      "failureMessageRva": "0x9b343e8"
+    },
     "remark": {
       "offset": "0x78",
       "type": "MSVC UTF-8 string",

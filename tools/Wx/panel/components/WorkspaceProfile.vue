@@ -1,7 +1,6 @@
 <script setup>
 /** 边界：按需展示所选会话的头像、公开微信号和好友资料，不显示内部用户名。 */
 import { computed, onBeforeUnmount, onMounted, ref, shallowRef } from 'vue';
-import { RefreshCw } from 'lucide-vue-next';
 import ContactAvatar from './ContactAvatar.vue';
 import { workspaceRequest } from '../api/workspace.js';
 
@@ -43,9 +42,6 @@ onBeforeUnmount(() => controller?.abort());
         <h2>{{ chat.displayName }}</h2>
         <p v-if="chat.isFriend" class="wx-work-profile-account">微信号 {{ profile?.alias || chat.alias || '未取得' }}</p>
       </div>
-      <button v-if="chat.isFriend" type="button" class="wx-work-icon-button" :disabled="loading" aria-label="刷新好友资料" title="刷新好友资料" @click="load(true)">
-        <RefreshCw :size="16" :class="{ spinning: loading }" />
-      </button>
     </div>
     <p v-if="error" class="wx-work-error" role="alert">{{ error }}</p>
     <p v-if="loading && !profile" class="wx-work-empty" role="status">读取资料中</p>
@@ -55,6 +51,7 @@ onBeforeUnmount(() => controller?.abort());
       <div><dt>地区</dt><dd>{{ region || '—' }}</dd></div>
       <div><dt>添加时间</dt><dd>{{ profile.addedDate || '—' }}</dd></div>
     </dl>
+    <button v-if="chat.isFriend" class="wx-work-text-button wx-work-profile-refresh" type="button" :disabled="loading" @click="load(true)">刷新资料</button>
   </section>
 </template>
 
@@ -69,5 +66,6 @@ onBeforeUnmount(() => controller?.abort());
 .wx-work-profile dl > div { display: grid; grid-template-columns: 5em minmax(0, 1fr); gap: 10px; padding: 11px 0; border-bottom: 1px solid #e3e6e3; font-size: 14px; }
 .wx-work-profile dt { color: var(--color-muted); }
 .wx-work-profile dd { margin: 0; overflow-wrap: anywhere; }
+.wx-work-profile-refresh { margin-top: 14px; }
 @media (max-width: 560px) { .wx-work-profile-summary .wx-contact-avatar { width: 48px; height: 48px; } }
 </style>

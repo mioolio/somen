@@ -212,9 +212,11 @@ function cachedContacts() {
     throw Error('E_CONTACTS_IDENTITY');
    ids.add(username);
    const type = value.add(4).readU32(), alias = string(value.add(0x28), maxNameBytes);
+   // The native calling service rejects non-friends when Contact+0x6c bit 0 is clear.
+   const isFriend = Boolean(value.add(0x6c).readU8() & 1);
    const remark = string(value.add(0x78), maxNameBytes), nickname = string(value.add(0xd8), maxNameBytes);
    const avatarUrl = string(value.add(0x158), maxNameBytes) || string(value.add(0x138), maxNameBytes);
-   rows.push({username, type, nickname, remark, alias, avatarUrl, displayName: remark || nickname || '（未命名）'});
+   rows.push({username, type, isFriend, nickname, remark, alias, avatarUrl, displayName: remark || nickname || '（未命名）'});
    previous = node;
    node = next;
   }

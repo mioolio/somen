@@ -31,9 +31,9 @@
 .wx-work-emoticon-send { border: 0; background: none; padding: 2px 6px; color: var(--color-primary); font-size: 11px; }
 .wx-work-emoticon-send:disabled { opacity: .5; cursor: default; }
 .wx-work-emoticon-item img { width: 50px; height: 50px; object-fit: contain; }
-.wx-work-emoticon-dialog { position: fixed; inset: 0; margin: auto; max-width: min(90vw, 560px); max-height: 90vh; overflow: auto; padding: 38px 24px 24px; border: 1px solid var(--color-border); border-radius: 14px; background: #fff; }
+.wx-work-emoticon-dialog { position: fixed; inset: 0; margin: auto; max-width: min(90vw, 560px); max-height: 90vh; overflow: auto; padding: 16px; border: 1px solid var(--color-border); border-radius: 8px; background: #fff; }
 .wx-work-emoticon-dialog::backdrop { background: #18223870; }
-.wx-work-emoticon-dialog > button { position: absolute; top: 10px; right: 10px; }
+.wx-work-emoticon-dialog > button { margin-top: 8px; }
 .wx-work-emoticon-dialog > img { display: block; width: min(68vw, 380px); max-height: 70vh; object-fit: contain; }
 .wx-work-emoticon-item small { max-width: 100%; font-size: 11px; text-overflow: ellipsis; white-space: nowrap; overflow: hidden; }
 .wx-work-emoji-text { font-size: 32px; line-height: 1.5; }

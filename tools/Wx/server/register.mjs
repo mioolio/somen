@@ -8,6 +8,7 @@ import { registerStickerRoutes } from './stickers/register.mjs';
 import { registerMomentsRoutes } from './moments/register.mjs';
 import { registerChatRoutes } from './chats/register.mjs';
 import { openSettings, registerSettingsRoutes } from './settings.mjs';
+import { readTestContact } from './contact-scope.mjs';
 
 /** Boundary: this platform owns /api/wechat only; no central route table is modified. */
 export async function register({ router, onDispose }) {
@@ -15,8 +16,8 @@ export async function register({ router, onDispose }) {
   router.get('/instances', () => service.scan());
   onDispose(() => service.dispose());
   const directory = fileURLToPath(new URL('../../../.local/wechat/', import.meta.url));
-  const settings = await openSettings(directory);
-  const workspace = createWorkspaceService({ directory, scan: () => service.scan({ fresh: true }) });
+  const [settings, testContactId] = await Promise.all([openSettings(directory), readTestContact(directory)]);
+  const workspace = createWorkspaceService({ directory, testContactId, scan: () => service.scan({ fresh: true }) });
   // Restore starts alongside panel discovery. The first state read shares this attempt.
   registerWorkspaceRoutes(router, workspace, workspace.restore());
   registerSettingsRoutes(router, settings);

@@ -156,7 +156,7 @@ export async function openNativeSession({ binding: requested, onEvent = () => {}
         throw Object.assign(new Error('联系人快照未通过校验。'), { code: 'CONTACT_SNAPSHOT_INVALID' });
       }
       contactsSnapshot = result.contacts.map(row => ({ id: row.username, displayName: row.displayName, nickname: row.nickname, remark: row.remark,
-        alias: row.alias === row.username ? '' : row.alias, avatarUrl: row.avatarUrl || '', type: row.type }));
+        alias: row.alias === row.username ? '' : row.alias, avatarUrl: row.avatarUrl || '', isFriend: row.isFriend, type: row.type }));
       onEvent({ type: 'native.contacts-read', count: contactsSnapshot.length });
       return { contacts: contactsSnapshot, complete: false, source: 'loaded-contact-cache', scannedAt: new Date().toISOString(), capabilities: sendingCapabilities() };
     },

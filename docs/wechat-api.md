@@ -6,7 +6,7 @@
 | --- | --- | --- |
 | GET | `/contacts` | 返回 `items` 与 `complete`；`refresh=1` 重新读取 |
 | GET | `/contacts/profile` | 查询参数 `contactId`；默认读已保存资料，`refresh=1` 重新读取 |
-| GET | `/chats` | 当前账号已加载的聊天对象，含群聊、好友标志、微信号和头像地址；`refresh=1` 更新列表 |
+| GET | `/chats` | 当前账号已加载的聊天对象、微信号、头像地址、分类 `kind` 和发送资格 `isSendTarget`；`refresh=1` 更新列表 |
 | GET | `/chats/history` | 查询参数 `contactId`；下一页传上次的 `nextCursor` 为 `before` |
 | GET | `/emoticons` | 可选查询参数 `query`；默认复用目录，`refresh=1` 重新读取 |
 | GET | `/emoticons/preview` | 查询参数 `id`，来自目录的收藏表情 ID；返回真实图片 |
@@ -18,10 +18,12 @@
 | POST | `/moments/collect` | `{cursor:null}` 采集朋友圈首页；下一页使用上次的 `nextCursor`。可选 `contactId` 读取指定好友相册 |
 | POST | `/moments/like` | `{requestId,contactId,postId}`，postId 来自采集结果 |
 | POST | `/moments/comment` | `{requestId,contactId,postId,content}`，普通文字评论 |
-| GET | `/diagnostics` | 最近的错误日志，包含异常退出和崩溃定位 |
+| GET | `/diagnostics` | 当前进程跟踪状态、最近的错误日志及匹配的 Windows 故障证据 |
 | GET / POST | `/settings` | 读取或修改本地留痕设置。修改参数 `{traceEnabled}`，默认为 `true` |
 
 表情目录跟随工作账号，可直接查看收藏、默认表情和普通表情。朋友圈首页无需读取或选择好友。好友资料和收到表情 API 使用已读取的联系人。每次发送、收藏或互动使用独立小写 UUID 作为 `requestId`；相同请求编号与相同内容只执行一次。`submitted` 表示原生已受理或完成对应操作，`unknown` 不自动重试。表情 `sourceId` 绑定本次运行，服务重启后刷新来源列表。
+
+消息发送只允许绑定本机 `.local/wechat/send-test-contact.json` 预设的唯一好友内部标识。名单缺失、标识未读到或分类不符合时，发送保持关闭。网页只按授权标志提供发送入口。
 
 资料字段为 `username`（内部用户名）、`alias`（微信号）、`nickname`、`remark`、`country/province/city`、`avatar:{bigUrl,smallUrl,md5}`、`addedAt`（ISO）与 `addedDate`（上海日期）。客户端未提供的可选字段不编造；`collectedAt` 是本次采集时间。
 

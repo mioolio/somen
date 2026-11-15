@@ -1,7 +1,6 @@
 /* 边界：工作页聊天记录布局与消息气泡。 */
 .wx-work-history { display: flex; flex-direction: column; flex: 1; min-height: 0; }
 .wx-work-history-controls { display: flex; align-items: center; gap: 10px; padding: 4px 14px; }
-.wx-work-history-refresh { margin-left: auto; }
 .wx-work-history-viewport { flex: 1; min-height: 0; overflow: auto; padding: 0 16px 16px; }
 .wx-work-history-viewport:focus-visible { outline: 2px solid #83cfa8; outline-offset: -2px; }
 .wx-work-chat-messages { display: grid; gap: 18px; margin: 0; padding: 8px 0; list-style: none; }

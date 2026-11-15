@@ -5,7 +5,7 @@ import { createNativeRuntime } from '../runtime/native-runtime.mjs';
 import { createRuntimeRetirement } from '../runtime/runtime-retirement.mjs';
 import { scanWindowsProcesses } from './probe.mjs';
 import { normalizeSnapshot } from './normalize-snapshot.mjs';
-import { individualContacts } from './contact-scope.mjs';
+import { contactKind } from './contact-scope.mjs';
 import { createSendJournal } from './send-journal.mjs';
 import { stageImageUpload } from './image-upload.mjs';
 import { createEmoticonService } from './emoticon-service.mjs';
@@ -19,10 +19,11 @@ import { createWorkspacePauses } from './workspace-pauses.mjs';
  */
 export function createWorkspaceService({ scan = async () => normalizeSnapshot(await scanWindowsProcesses()),
   runtimeFactory = createNativeRuntime,
+  testContactId = null,
   directory = fileURLToPath(new URL('../../../.local/wechat/', import.meta.url)),
 } = {}) {
   let binding = null, runtime = null, contacts = [], target = null, blocked = false, lastReceipt = null;
-  let conversationList;
+  let conversationList, authorizedRecipient;
   let runtimeCapabilities = {};
   const runtimeScopes = new WeakMap();
   const pauses = createWorkspacePauses();
@@ -68,12 +69,15 @@ export function createWorkspaceService({ scan = async () => normalizeSnapshot(aw
   async function collectContacts() {
     const result = await (await ensureRuntime()).contacts();
     requireActive();
-    contacts = individualContacts(result.contacts, binding.accountId);
-    const friends = new Set(contacts.map(row => row.id));
-    conversationList = { items: result.contacts.map(row => ({ ...row, isFriend: friends.has(row.id) })), complete: result.complete === true };
-    if (contacts.length === 1 && target?.id === contacts[0].id && target.displayName === contacts[0].displayName) {
+    const rows = result.contacts.map(row => ({ row, kind: contactKind(row, binding.accountId) }));
+    contacts = rows.filter(({ kind }) => kind === 'friend').map(({ row }) => row);
+    const candidates = contacts.filter(row => row.id === testContactId);
+    authorizedRecipient = candidates.length === 1 ? candidates[0] : undefined;
+    conversationList = { items: rows.map(({ row, kind }) => ({ ...row, kind, isFriend: kind === 'friend',
+      isSendTarget: row === authorizedRecipient })), complete: result.complete === true };
+    if (target && authorizedRecipient?.id === target.id && authorizedRecipient.displayName === target.displayName) {
       runtimeCapabilities = { ...runtimeCapabilities, ...result.capabilities };
-      target = contacts[0];
+      target = authorizedRecipient;
     } else {
       runtimeCapabilities = result.capabilities || {};
       target = null;
@@ -104,7 +108,7 @@ export function createWorkspaceService({ scan = async () => normalizeSnapshot(aw
     // Validate current state before preparation; perform the fresh OS identity
     // check once, immediately before native submission after durable reservation.
     requireActive();
-    if (!target || !runtime) throw noSend('请先读取并绑定唯一联系人。');
+    if (!target || !runtime || target.id !== authorizedRecipient?.id) throw noSend('请先启用指定测试联系人的发送。', 'CONTACT_SCOPE');
     if (runtimeCapabilities[kind] !== true) throw noSend('当前版本尚未验证此发送能力。', 'CAPABILITY_UNAVAILABLE');
     if (kind === 'text' && (typeof input.content !== 'string' || !input.content.trim() || input.content.includes('\0')
       || !input.content.isWellFormed() || Buffer.byteLength(input.content, 'utf8') > 1024)) throw noSend('文字须为 1–1024 UTF-8 字节。', 'INVALID_TEXT');
@@ -212,7 +216,7 @@ export function createWorkspaceService({ scan = async () => normalizeSnapshot(aw
       const previous = runtime;
       pauses.remember(binding, { blocked, lastReceipt });
       runtimeRevision++;
-      runtime = null; runtimeCapabilities = {}; contacts = []; target = null; conversationList = undefined;
+      runtime = null; runtimeCapabilities = {}; contacts = []; target = null; conversationList = undefined; authorizedRecipient = undefined;
       retiredRuntimes.retire(previous, previous ? runtimeScopes.get(previous) : undefined);
       binding = next;
       ({ blocked, lastReceipt } = pauses.restore(binding));
@@ -221,24 +225,23 @@ export function createWorkspaceService({ scan = async () => normalizeSnapshot(aw
     }),
     readContacts: ({ prepareTarget = true } = {}) => exclusive(async () => {
       const result = await collectContacts();
-      if (prepareTarget && contacts.length === 1) {
+      if (prepareTarget && authorizedRecipient) {
         target = null;
-        const prepared = await runtime.bindTarget(contacts[0]);
+        const prepared = await runtime.bindTarget(authorizedRecipient);
         runtimeCapabilities = prepared.capabilities || {};
         await active();
-        target = contacts[0];
+        target = authorizedRecipient;
       }
       await monitor.recordEvent('contacts.loaded', { count: contacts.length });
       return { ...getState(), contactsComplete: result.complete === true };
     }),
     bindTarget: input => exclusive(async () => {
       await active();
-      // User authorization in this phase is limited to the sole individual contact.
-      if (contacts.length !== 1 || contacts[0].id !== input.contactId) throw noSend('当前仅允许唯一联系人测试。', 'CONTACT_SCOPE');
-      const prepared = await (await ensureRuntime()).bindTarget(contacts[0]);
+      if (!authorizedRecipient || authorizedRecipient.id !== input.contactId) throw noSend('当前仅允许指定测试联系人。', 'CONTACT_SCOPE');
+      const prepared = await (await ensureRuntime()).bindTarget(authorizedRecipient);
       await active();
       runtimeCapabilities = prepared.capabilities || {};
-      target = contacts[0];
+      target = authorizedRecipient;
       return getState();
     }),
     sendText: input => exclusive(() => send('text', input)),

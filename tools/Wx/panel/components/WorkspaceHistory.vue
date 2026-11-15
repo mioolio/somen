@@ -1,7 +1,6 @@
 <script setup>
 /** 边界：单个会话的聊天分页和已留存的撤回原文，不改动微信消息。 */
 import { nextTick, onBeforeUnmount, onMounted, ref, shallowRef, watch } from 'vue';
-import { ChevronLeft, ChevronRight, RefreshCw } from 'lucide-vue-next';
 import { workspaceRequest } from '../api/workspace.js';
 import ContactAvatar from './ContactAvatar.vue';
 import '../styles/workspace-history.css';
@@ -67,9 +66,9 @@ onBeforeUnmount(() => { clearInterval(timer); controller?.abort(); });
 <template>
   <section class="wx-work-history" aria-label="聊天记录" :aria-busy="loading">
     <div class="wx-work-history-controls">
-      <button v-if="cursors.length > 1 || next !== null" type="button" class="wx-work-text-button" :disabled="loading || next === null" @click="load([...cursors, next])"><ChevronLeft :size="15" />更早</button>
-      <button v-if="cursors.length > 1" type="button" class="wx-work-text-button" :disabled="loading" @click="load(cursors.slice(0, -1))">上一页<ChevronRight :size="15" /></button>
-      <button type="button" class="wx-work-icon-button wx-work-history-refresh" aria-label="刷新聊天记录" title="刷新聊天记录" :disabled="loading" @click="load([null])"><RefreshCw :size="15" :class="{ spinning: loading }" /></button>
+      <button type="button" class="wx-work-text-button" aria-label="刷新聊天记录" :disabled="loading" @click="load([null])">刷新</button>
+      <button v-if="cursors.length > 1 || next !== null" type="button" class="wx-work-text-button" :disabled="loading || next === null" @click="load([...cursors, next])">更早</button>
+      <button v-if="cursors.length > 1" type="button" class="wx-work-text-button" :disabled="loading" @click="load(cursors.slice(0, -1))">上一页</button>
     </div>
     <div ref="viewport" class="wx-work-history-viewport" tabindex="0" aria-label="消息">
       <p v-if="error" class="wx-work-error" role="alert">{{ error }}</p>

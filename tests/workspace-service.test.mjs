@@ -9,7 +9,7 @@ import { createContactService } from '../tools/Wx/server/contacts/service.mjs';
 /** Boundary: workspace authorization and lifecycle tests use only synthetic scans and native doubles, never Weixin. */
 const identity = { pid: 32100, startedAt: '2026-10-30T01:00:00.1234567Z' };
 const self = 'wxid_fixture_self';
-const contact = id => ({ id, displayName: `fixture-${id}` });
+const contact = id => ({ id, displayName: `fixture-${id}`, isFriend: true });
 const current = { ...identity, role: 'main', status: 'identified', account: { id: self, verified: true }, version: '4.2.0.7', executablePath: 'C:\\fixture\\Weixin.exe', processName: 'Weixin.exe' };
 async function fixture(t, options = {}) {
   const directory = await mkdtemp(join(tmpdir(), 'somen-workspace-service-'));
@@ -25,7 +25,8 @@ async function fixture(t, options = {}) {
     async sendImage(input) { calls.sent.push({ target: target?.id, input }); return { status: 'accepted', deliveryConfirmed: true }; },
     async dispose() { calls.disposed++; return { disposed: true }; },
   };
-  const service = createWorkspaceService({ directory, scan: async () => { calls.scans++; return { instances: [{ ...instance }] }; },
+  const service = createWorkspaceService({ directory, testContactId: options.testContactId ?? 'fixture_alice',
+    scan: async () => { calls.scans++; return { instances: [{ ...instance }] }; },
     runtimeFactory: async input => { calls.created++; calls.events.push(input.onEvent); return options.factory ? options.factory(input, runtime) : runtime; } });
   t.after(async () => {
     await service.dispose();
@@ -35,14 +36,21 @@ async function fixture(t, options = {}) {
   });
   return { service, directory, calls, runtime, rows: value => { rows = value; }, instance: value => { instance = value; }, failingTargets };
 }
-test('only the sole personal contact can become a send target', async t => {
+test('one pinned friend is the only send target even when other contacts are listed', async t => {
   const { service, calls, rows } = await fixture(t);
   await service.select(identity);
   await assert.rejects(service.sendText({ requestId: 'fixture-no-target', content: 'fixture' }), { outcome: 'not-sent' });
-  rows([contact('fixture_alice'), contact('fixture_bob')]);
-  await service.readContacts();
+  rows([contact('fixture_alice'), contact('fixture_bob'), contact('gh_fixture'), contact('corp@openim'),
+    { ...contact('fixture_unknown'), isFriend: false }, contact('group@im.chatroom')]);
+  const { items } = await service.readConversations();
+  assert.deepEqual(items.map(row => [row.kind, row.isSendTarget]), [
+    ['friend', true], ['friend', false], ['official', false], ['enterprise', false], ['other', false], ['group', false],
+  ]);
   assert.equal(service.getState().target, null);
-  await assert.rejects(service.bindTarget({ contactId: 'fixture_alice' }), { code: 'CONTACT_SCOPE' });
+  for (const contactId of ['fixture_bob', 'gh_fixture', 'corp@openim']) {
+    await assert.rejects(service.bindTarget({ contactId }), { code: 'CONTACT_SCOPE' });
+  }
+  assert.equal((await service.bindTarget({ contactId: 'fixture_alice' })).target.id, 'fixture_alice');
   assert.equal(calls.sent.length, 0);
 });
 test('contact browsing does not prepare a sender and can open any listed profile', async t => {
@@ -59,8 +67,8 @@ test('contact browsing does not prepare a sender and can open any listed profile
   await contacts.list({ refresh: true });
   for (const contactId of ['fixture_alice', 'fixture_bob']) {
     assert.equal((await contacts.profile(contactId, { refresh: true })).username, contactId);
-    await assert.rejects(service.bindTarget({ contactId }), { code: 'CONTACT_SCOPE' });
   }
+  await assert.rejects(service.bindTarget({ contactId: 'fixture_bob' }), { code: 'CONTACT_SCOPE' });
   assert.equal(calls.sent.length, 0);
 
   rows([contact('fixture_alice')]);
@@ -124,10 +132,10 @@ test('each new send performs one fresh identity check immediately before native 
   await assert.rejects(service.sendText({ requestId: 'fixture-reused-pid', content: 'fixture' }), { outcome: 'not-sent' });
   assert.equal(calls.sent.length, 1);
 });
-test('a failed target replacement cannot expose a ready recipient or send to the old one', async t => {
+test('a failed rebind cannot expose a ready recipient or send to an old native target', async t => {
   const { service, calls, rows, failingTargets } = await fixture(t);
   await service.select(identity); await service.readContacts();
-  rows([contact('fixture_bob')]); failingTargets.add('fixture_bob');
+  rows([{ ...contact('fixture_alice'), displayName: 'renamed fixture' }]); failingTargets.add('fixture_alice');
   await assert.rejects(service.readContacts(), /fixture bind failed/);
   assert.equal(service.getState().target, null);
   assert.equal(service.getState().capabilities.text, false);
