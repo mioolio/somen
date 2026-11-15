@@ -29,25 +29,23 @@ onMounted(load);
 
 <template>
   <WechatPage title="设置">
-    <div class="wx-page-scroll">
-      <div class="wx-page-pad wx-settings">
-        <div class="surface wx-settings-panel">
-          <label v-if="settings" class="wx-settings-row">
-            <span><strong>留痕记录</strong><small>在本机保存已读取的消息和朋友圈，用于查看撤回或删除前的内容。</small></span>
-            <input type="checkbox" role="switch" :checked="settings.traceEnabled" :disabled="busy" @change="toggle" />
-          </label>
-          <p v-else-if="busy" class="wx-settings-row" role="status">读取中</p>
-          <button v-else class="wx-text-button" type="button" @click="load">重试</button>
-          <RouterLink to="/wechat/diagnostics" class="wx-settings-row"><span>故障跟踪</span><ChevronRight :size="16" /></RouterLink>
-          <p v-if="error" class="wx-settings-error" role="alert">{{ error }}</p>
-        </div>
+    <div class="wx-settings">
+      <div class="surface wx-settings-panel">
+        <label v-if="settings" class="wx-settings-row">
+          <span><strong>留痕记录</strong><small>在本机保存已读取的消息和朋友圈，用于查看撤回或删除前的内容。</small></span>
+          <input type="checkbox" role="switch" :checked="settings.traceEnabled" :disabled="busy" @change="toggle" />
+        </label>
+        <p v-else-if="busy" class="wx-settings-row" role="status">读取中</p>
+        <button v-else class="wx-text-button" type="button" @click="load">重试</button>
+        <RouterLink to="/wechat/diagnostics" class="wx-settings-row"><span>故障跟踪</span><ChevronRight :size="16" /></RouterLink>
+        <p v-if="error" class="wx-settings-error" role="alert">{{ error }}</p>
       </div>
     </div>
   </WechatPage>
 </template>
 
 <style scoped>
-.wx-settings { width: min(100%, 720px); }
+.wx-settings { max-width: 640px; }
 .wx-settings-panel { padding: 0 18px; }
 .wx-settings-row { display: flex; min-height: 63px; align-items: center; justify-content: space-between; margin: 0; padding-block: 12px; gap: 14px; }
 .wx-settings-row + .wx-settings-row { border-top: 1px solid var(--color-border); }

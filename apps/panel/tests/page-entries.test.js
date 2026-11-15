@@ -14,7 +14,6 @@ test('the WeChat registration discovers its pages and lazy-loads their component
   });
   t.after(() => vite.close());
   const { default: registration } = await vite.ssrLoadModule(fileURLToPath(new URL('../../../tools/Wx/panel/register.js', import.meta.url)));
-  assert.equal(registration.layout, 'desk');
   const routes = new Set(registration.routes.map(route => route.path));
   for (const { path } of registration.navigation) assert.ok(routes.has(path));
   assert.ok(routes.has(registration.settings));

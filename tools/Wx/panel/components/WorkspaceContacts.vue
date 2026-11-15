@@ -27,9 +27,10 @@ watch(term, () => { searchChoices.value = {}; });
 </script>
 
 <template>
-  <aside class="wx-work-contacts" aria-label="聊天与联系人" :aria-busy="loading">
-    <header class="wx-work-contact-heading">
-      <button type="button" class="wx-text-button" :aria-expanded="!collapsed" aria-controls="wx-work-contact-pane" @click="collapsed = !collapsed">{{ collapsed ? '展开联系人' : '折叠联系人' }}</button>
+  <aside class="wx-work-contacts surface" aria-label="聊天与联系人" :aria-busy="loading">
+    <header class="wx-work-section-title wx-work-contact-heading">
+      <h2>联系人</h2>
+      <button type="button" class="wx-text-button" :aria-expanded="!collapsed" aria-controls="wx-work-contact-pane" @click="collapsed = !collapsed">{{ collapsed ? '展开' : '折叠' }}</button>
     </header>
     <div v-show="!collapsed" id="wx-work-contact-pane" class="wx-work-contact-pane">
       <div class="wx-work-contact-toolbar">

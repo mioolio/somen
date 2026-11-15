@@ -1,58 +1,40 @@
-/* 边界：朋友圈时间线、媒体和互动；页面框架由 WechatPage 提供。 */
-.wx-moments-scroll:focus-visible { outline-offset: -3px; }
-.wx-moments-feed { width: min(100%, 760px); }
-.wx-moments-more { display: flex; margin: 14px auto 0; }
-.wx-moments-empty { padding: 24px 0; text-align: center; }
-.wx-moments-empty, .wx-moments-receipt { color: var(--color-muted); font-size: 13px; }
-.wx-moments-error { color: var(--color-danger); font-size: 13px; }
-.wx-moments-feed > p + p { margin-top: 8px; }
-.wx-moment-card {
-  display: grid;
-  grid-template-columns: auto minmax(0, 1fr);
-  gap: 12px;
-  padding: 18px 0;
-  border-bottom: 1px solid var(--wx-border);
-}
-.wx-moment-content { display: grid; min-width: 0; gap: 8px; }
-.wx-moment-byline { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 4px 12px; }
-.wx-moment-author { display: flex; align-items: baseline; flex-wrap: wrap; gap: 4px 8px; min-width: 0; overflow-wrap: anywhere; }
-.wx-moment-author strong { font-size: 14px; font-weight: 650; }
-.wx-moment-deleted, .wx-moment-byline time { color: var(--color-muted); font-size: 12px; }
-.wx-moment-text { white-space: pre-wrap; overflow-wrap: anywhere; font-size: 14px; line-height: 1.65; }
-.wx-moment-media { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; width: min(100%, 456px); }
+/* 边界：朋友圈沿用历史动态卡片，媒体和互动布局只影响本页。 */
+.wx-moments-page { display: grid; gap: 20px; max-width: 1000px; }
+.wx-moments-page .wx-page-heading { margin-bottom: 0; }
+.wx-moments-page .wx-page-heading h1 { font-size: 24px; letter-spacing: normal; }
+.wx-moments-page .wx-page-heading p { color: var(--color-muted); font-size: 13px; margin-top: 6px; }
+.wx-moments-more { justify-self: center; }
+.wx-moments-list { display: grid; min-width: 0; gap: 18px; }
+.wx-moment-card { display: grid; grid-template-columns: minmax(0, 1fr); min-width: 0; padding: 24px; gap: 16px; }
+.wx-moment-byline { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px 16px; }
+.wx-moment-author { display: flex; flex: 1; align-items: baseline; flex-wrap: wrap; gap: 4px 8px; min-width: 0; overflow-wrap: anywhere; }
+.wx-moment-deleted { color: var(--color-muted); font-size: 12px; }
+.wx-moment-byline time { color: var(--color-muted); font-size: 13px; }
+.wx-moment-text { white-space: pre-wrap; overflow-wrap: anywhere; line-height: 1.7; }
+.wx-moment-media { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; max-width: 600px; }
 .wx-moment-media > * { min-width: 0; overflow-wrap: anywhere; }
-.wx-moment-media img, .wx-moment-media video { display: block; width: 100%; border-radius: var(--radius); }
-.wx-moment-media img { height: 100%; object-fit: cover; }
-.wx-moment-media video { background: #26332c; }
-.wx-moment-image, .wx-moment-video { padding: 0; border: 0; border-radius: var(--radius); overflow: hidden; background: var(--color-panel); color: var(--color-muted); font-size: 12px; }
+.wx-moment-media img, .wx-moment-media video { display: block; width: 100%; max-height: 260px; border-radius: 10px; object-fit: cover; }
+.wx-moment-media video { background: #182238; }
+.wx-moment-image, .wx-moment-video { padding: 0; border: 0; border-radius: 10px; overflow: hidden; background: var(--color-panel); color: var(--color-muted); font-size: 13px; }
 .wx-moment-image { aspect-ratio: 1; cursor: zoom-in; }
+.wx-moment-image img { height: 100%; }
 .wx-moment-image:disabled { cursor: default; }
-.wx-moment-video { display: grid; place-items: center; min-height: 64px; }
+.wx-moment-video { display: grid; place-items: center; min-height: 80px; }
 .wx-moment-video img, .wx-moment-video span { grid-area: 1 / 1; }
-.wx-moment-video span { z-index: 1; padding: 3px 8px; border-radius: 4px; background: var(--color-surface); color: var(--wx-green); }
-.wx-moment-viewer { padding: 0; border: 1px solid var(--wx-border); border-radius: var(--radius); color: inherit; background: var(--color-surface); }
-.wx-moment-viewer::backdrop { background: #000a; }
+.wx-moment-video span { z-index: 1; padding: 3px 8px; border-radius: 4px; background: var(--color-surface); color: var(--color-secondary); }
+.wx-moment-viewer { padding: 0; border: 1px solid var(--color-border); border-radius: 12px; color: inherit; background: var(--color-surface); }
+.wx-moment-viewer::backdrop { background: #101828d9; }
 .wx-moment-viewer > img { display: block; max-width: calc(100vw - 32px); max-height: 78dvh; object-fit: contain; }
 .wx-moment-viewer > p { padding: 24px; color: var(--color-muted); }
 .wx-moment-viewer-actions { display: flex; justify-content: flex-end; gap: 8px; padding: 8px 12px; }
-.wx-moment-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; }
-.wx-moment-comment { flex: 1 1 180px; display: flex; align-items: center; min-width: 0; gap: 6px; }
-.wx-moment-comment input {
-  flex: 1;
-  min-width: 0;
-  height: 32px;
-  padding: 0 9px;
-  border: 1px solid var(--wx-border);
-  border-radius: var(--radius);
-  background: var(--color-surface);
-  color: inherit;
-  font-size: 13px;
-}
-.wx-moment-replies { padding: 8px 10px; border-radius: var(--radius); background: var(--color-panel); color: var(--color-muted); font-size: 13px; line-height: 1.6; overflow-wrap: anywhere; }
-.wx-moment-comments { list-style: none; margin: 0; padding: 0; }
-.wx-moment-replies p + .wx-moment-comments { margin-top: 3px; }
-@media (max-width: 480px) {
-  .wx-moment-card { gap: 9px; padding-block: 14px; }
-  .wx-moment-card > .wx-contact-avatar { width: 34px; height: 34px; }
+.wx-moment-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
+.wx-moment-comment { flex: 1 1 180px; display: flex; align-items: center; min-width: 0; gap: 10px; }
+.wx-moment-comment input { flex: 1; min-width: 0; padding: 10px 12px; border: 1px solid var(--color-border); border-radius: 8px; background: var(--color-surface); color: inherit; font: inherit; }
+.wx-moment-likes, .wx-moment-comments { color: var(--color-secondary); font-size: 14px; line-height: 1.6; overflow-wrap: anywhere; }
+.wx-moment-comments { display: grid; gap: 8px; list-style: none; margin: 0; padding: 0; }
+.wx-moments-empty, .wx-moments-receipt { color: var(--color-muted); }
+.wx-moments-error { color: var(--color-danger); }
+@media (max-width: 600px) {
+  .wx-moment-card { padding: 16px; }
   .wx-moment-media { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }

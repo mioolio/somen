@@ -1,19 +1,56 @@
 /* 边界：全局设计变量；不依赖平台选择器，插件可使用这些公开令牌。 */
 :root {
   font-family: Inter, "Segoe UI", "Microsoft YaHei", sans-serif;
-  color: #25334a;
-  background: #f6f8fc;
+  color-scheme: light;
+  color: var(--color-text);
+  background: var(--color-background);
   font-synthesis: none;
   text-rendering: optimizeLegibility;
   -webkit-font-smoothing: antialiased;
   --color-primary: #3971ee;
   --color-primary-dark: #285dd0;
+  --color-on-primary: #fff;
+  --color-primary-shadow: #3971ee20;
   --color-text: #25334a;
   --color-muted: #64748b;
+  --color-secondary: #55647b;
   --color-border: #e8edf4;
   --color-surface: #fff;
   --color-background: #f6f8fc;
+  --color-topbar: #ffffffb0;
+  --color-panel: #fafbfd;
+  --color-hover: #f4f7fb;
+  --color-accent-surface: #edf3ff;
+  --color-selection: #edf3ff;
+  --color-focus: #3971ee80;
+  --color-danger: #8a603f;
+  --color-alert: #fff7f2;
   --color-green: #299873;
   --radius: 14px;
   --shadow: 0 3px 16px #23395804;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    color-scheme: dark;
+    --color-primary: #91b5ff;
+    --color-primary-dark: #adcaff;
+    --color-on-primary: #172541;
+    --color-primary-shadow: #0000;
+    --color-text: #e5ecf7;
+    --color-muted: #a7b5cb;
+    --color-secondary: #c3cfe0;
+    --color-border: #344159;
+    --color-surface: #222c3d;
+    --color-background: #192333;
+    --color-topbar: #222c3dbf;
+    --color-panel: #1e2a3c;
+    --color-hover: #2b384d;
+    --color-accent-surface: #2b4061;
+    --color-selection: #2b4061;
+    --color-focus: #91b5ff;
+    --color-danger: #f0b69c;
+    --color-alert: #3d2c2b;
+    --color-green: #83cbb1;
+    --shadow: none;
+  }
 }

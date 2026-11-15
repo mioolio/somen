@@ -124,28 +124,26 @@ async function checkDeletion(post) {
 </script>
 
 <template>
-  <WechatPage title="朋友圈">
+  <WechatPage title="朋友圈" class="wx-moments-page">
+    <template #subtitle>
+      <p v-if="snapshot.source === 'native-timeline-cache'">微信本地缓存</p>
+    </template>
     <template #actions>
-      <button type="button" class="wx-text-button" :disabled="workspace.status !== 'active' || busy" @click="collect()">
+      <button type="button" class="button button-primary" :disabled="workspace.status !== 'active' || busy" @click="collect()">
         {{ collecting ? '采集中' : '采集' }}
       </button>
     </template>
-    <div class="wx-page-scroll wx-moments-scroll" :aria-busy="busy || loading" tabindex="0" aria-label="朋友圈动态">
-      <div class="wx-page-pad wx-moments-feed">
-        <p v-if="error || workspaceError" class="wx-moments-error" role="alert">{{ error || workspaceError }}</p>
-        <p v-if="receipt" class="wx-moments-receipt" role="status">{{ receipt.status === 'submitted' ? '已提交' : receipt.status === 'failed' ? '未提交' : '结果未知' }}</p>
-        <p v-if="snapshot.source === 'native-timeline-cache'" class="wx-moments-receipt">微信本地缓存</p>
-        <div v-if="snapshot.items.length">
-          <MomentCard v-for="post in snapshot.items" :key="post.postId" :post="post" :busy="busy || uncertain"
-            :author="authors.get(post.author)"
-            :can-check-deletion="snapshot.traceEnabled && post.archived && !post.deleted && workspace.status === 'active'"
-            :can-like="canInteract(post, 'momentsLike')" :can-comment="canInteract(post, 'momentsComment')"
-            @like="interact('like', post)" @check-like="checkLike(post)" @check-deletion="checkDeletion(post)"
-            @comment="(content, complete) => interact('comment', post, content, complete)" />
-        </div>
-        <p v-else class="wx-moments-empty" role="status">{{ busy || loading ? '读取中' : bindingKey ? '暂无记录' : '请先选择工作微信' }}</p>
-        <button v-if="snapshot.nextCursor" type="button" class="wx-text-button wx-moments-more" :disabled="workspace.status !== 'active' || busy" @click="collect(snapshot.nextCursor)">加载更多</button>
-      </div>
+    <p v-if="error || workspaceError" class="wx-moments-error" role="alert">{{ error || workspaceError }}</p>
+    <p v-if="receipt" class="wx-moments-receipt" role="status">{{ receipt.status === 'submitted' ? '已提交' : receipt.status === 'failed' ? '未提交' : '结果未知' }}</p>
+    <div v-if="snapshot.items.length" class="wx-moments-list" :aria-busy="busy || loading">
+      <MomentCard v-for="post in snapshot.items" :key="post.postId" :post="post" :busy="busy || uncertain"
+        :author="authors.get(post.author)"
+        :can-check-deletion="snapshot.traceEnabled && post.archived && !post.deleted && workspace.status === 'active'"
+        :can-like="canInteract(post, 'momentsLike')" :can-comment="canInteract(post, 'momentsComment')"
+        @like="interact('like', post)" @check-like="checkLike(post)" @check-deletion="checkDeletion(post)"
+        @comment="(content, complete) => interact('comment', post, content, complete)" />
     </div>
+    <p v-else class="wx-moments-empty" role="status">{{ busy || loading ? '读取中' : bindingKey ? '暂无记录' : '请先选择工作微信' }}</p>
+    <button v-if="snapshot.nextCursor" type="button" class="button button-secondary wx-moments-more" :disabled="workspace.status !== 'active' || busy" @click="collect(snapshot.nextCursor)">加载更多</button>
   </WechatPage>
 </template>

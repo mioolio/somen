@@ -62,8 +62,8 @@ onBeforeUnmount(() => controller?.abort());
 .wx-work-profile-summary .wx-contact-avatar { width: 64px; height: 64px; }
 .wx-work-profile-summary h2 { font-size: 20px; overflow-wrap: anywhere; }
 .wx-work-profile-account { margin-top: 6px; color: var(--color-muted); font-size: 13px; overflow-wrap: anywhere; }
-.wx-work-profile dl { margin: 24px 0 0; border-top: 1px solid var(--wx-border); }
-.wx-work-profile dl > div { display: grid; grid-template-columns: 5em minmax(0, 1fr); gap: 10px; padding: 11px 0; border-bottom: 1px solid var(--wx-border); font-size: 14px; }
+.wx-work-profile dl { margin: 24px 0 0; border-top: 1px solid var(--color-border); }
+.wx-work-profile dl > div { display: grid; grid-template-columns: 5em minmax(0, 1fr); gap: 10px; padding: 11px 0; border-bottom: 1px solid var(--color-border); font-size: 14px; }
 .wx-work-profile dt { color: var(--color-muted); }
 .wx-work-profile dd { margin: 0; overflow-wrap: anywhere; }
 .wx-work-profile-refresh { margin-top: 14px; }
