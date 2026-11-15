@@ -3,11 +3,12 @@
 import { nextTick, onBeforeUnmount, onMounted, ref, shallowRef, watch } from 'vue';
 import { workspaceRequest } from '../api/workspace.js';
 import ContactAvatar from './ContactAvatar.vue';
+import WorkspaceChatContent from './WorkspaceChatContent.vue';
 import '../styles/workspace-history.css';
 
 const props = defineProps({
   chat: { type: Object, required: true },
-  active: Boolean, sendRevision: Number,
+  active: Boolean, sendRevision: Number, selfAvatarUrl: String,
 });
 const messages = shallowRef([]);
 const viewport = ref(null);
@@ -17,8 +18,6 @@ const cursors = shallowRef([null]);
 const next = ref(null);
 const truncatedTimestamp = ref(null);
 const date = new Intl.DateTimeFormat('zh-CN', { dateStyle: 'medium', timeStyle: 'short', timeZone: 'Asia/Shanghai' });
-const types = { 3: '图片', 34: '语音', 43: '视频', 47: '表情', 48: '位置', 49: '分享', 10000: '系统消息' };
-const messageText = message => types[message.type] || message.content || '消息';
 let controller;
 let pending = false;
 let timer;
@@ -76,17 +75,14 @@ onBeforeUnmount(() => { clearInterval(timer); controller?.abort(); });
       <p v-if="!messages.length && !error" class="wx-work-empty" role="status">{{ loading ? '读取聊天记录中' : '暂无消息' }}</p>
       <ol v-if="messages.length" class="wx-work-chat-messages">
         <li v-for="(message, index) in messages" :key="`${message.serverId}-${index}`" :class="{ own: message.isSelf, recalled: message.recalled }">
-          <ContactAvatar v-if="!message.isSelf && !message.recalled" :src="message.senderUsername === chat.id ? chat.avatarUrl : undefined" />
+          <ContactAvatar v-if="!message.recalled" :src="message.isSelf ? selfAvatarUrl : message.senderUsername === chat.id ? chat.avatarUrl : undefined" />
           <div class="wx-work-chat-item">
             <div class="wx-work-chat-meta">
               <span v-if="!message.isSelf && message.senderName && message.senderName !== message.senderUsername">{{ message.senderName }}</span>
               <time>{{ date.format(Number(message.createTime) * 1000) }}</time>
             </div>
-            <template v-if="message.recalled">
-              <p class="wx-work-chat-recall">消息已撤回</p>
-              <p v-if="message.recalledMessage" class="wx-work-chat-content">{{ messageText(message.recalledMessage) }}</p>
-            </template>
-            <p v-else class="wx-work-chat-content">{{ messageText(message) }}</p>
+            <p v-if="message.recalled" class="wx-work-chat-recall">消息已撤回</p>
+            <WorkspaceChatContent v-if="!message.recalled || message.recalledMessage" :message="message.recalled ? message.recalledMessage : message" />
           </div>
         </li>
       </ol>

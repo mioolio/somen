@@ -73,8 +73,9 @@ export function createWorkspaceService({ scan = async () => normalizeSnapshot(aw
     contacts = rows.filter(({ kind }) => kind === 'friend').map(({ row }) => row);
     const candidates = contacts.filter(row => row.id === testContactId);
     authorizedRecipient = candidates.length === 1 ? candidates[0] : undefined;
-    conversationList = { items: rows.map(({ row, kind }) => ({ ...row, kind, isFriend: kind === 'friend',
-      isSendTarget: row === authorizedRecipient })), complete: result.complete === true };
+    conversationList = { accountId: binding.accountId, selfAvatarUrl: result.selfAvatarUrl || '',
+      items: rows.map(({ row, kind }) => ({ ...row, kind, isFriend: kind === 'friend', isSendTarget: row === authorizedRecipient })),
+      complete: result.complete === true };
     if (target && authorizedRecipient?.id === target.id && authorizedRecipient.displayName === target.displayName) {
       runtimeCapabilities = { ...runtimeCapabilities, ...result.capabilities };
       target = authorizedRecipient;
@@ -150,7 +151,7 @@ export function createWorkspaceService({ scan = async () => normalizeSnapshot(aw
     // Saved data needs only its selected account scope, not a native attach or OS scan.
     readSnapshot(operation) {
       if (!binding) throw noSend('请先选择工作微信。');
-      return operation({ binding: { ...binding }, contacts: [...contacts], target, runtime });
+      return operation({ binding: { ...binding }, contacts: [...contacts], conversations: conversationList?.items ?? [], target, runtime });
     },
     readNative: operation => exclusive(async () => {
       const current = await ensureRuntime();

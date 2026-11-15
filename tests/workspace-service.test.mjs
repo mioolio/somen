@@ -6,6 +6,7 @@ import { dirname, join, resolve } from 'node:path';
 import { createWorkspaceService } from '../tools/Wx/server/workspace-service.mjs';
 import { createContactService } from '../tools/Wx/server/contacts/service.mjs';
 import { createFeatureStore } from '../tools/Wx/server/feature-store.mjs';
+import { registerRecentChats } from '../tools/Wx/server/chats/recent.mjs';
 
 /** Boundary: workspace authorization and lifecycle tests use only synthetic scans and native doubles, never Weixin. */
 const identity = { pid: 32100, startedAt: '2026-10-30T01:00:00.1234567Z' };
@@ -102,6 +103,29 @@ test('initial chat list shares one read and refresh or instance switch reloads i
   rows([contact('fixture_bob')]);
   assert.equal((await service.readConversations()).items[0].id, 'fixture_bob');
   assert.equal(calls.contacts, 3);
+});
+test('recent chats remember activity order for the selected account across process changes', async t => {
+  const { service, directory, instance, calls, rows } = await fixture(t);
+  const store = createFeatureStore({ directory });
+  let post;
+  const recent = registerRecentChats({ post: (_path, handler) => { post = handler; } }, { workspace: service, store });
+  const touch = (contactId, key = `${identity.pid}:${identity.startedAt}:${self}`) => post({ readJson: async () => ({ contactId, bindingKey: key }) });
+  await service.select(identity);
+  rows([contact('fixture_alice'), contact('fixture_bob')]);
+  await service.readConversations();
+  await assert.rejects(touch('fixture_unknown'), { code: 'RECENT_CHAT_REQUIRED' });
+  await Promise.all([touch('fixture_alice'), touch('fixture_bob')]);
+  assert.deepEqual(await recent.list({ accountId: self }), ['fixture_bob', 'fixture_alice']);
+  assert.deepEqual((await touch('fixture_alice')).recentIds, ['fixture_alice', 'fixture_bob']);
+
+  const next = { ...identity, pid: identity.pid + 1 };
+  instance({ ...current, ...next });
+  await service.select(next);
+  await service.readConversations();
+  await assert.rejects(touch('fixture_bob'), { code: 'RECENT_CHAT_REQUIRED' });
+  assert.deepEqual(await recent.list({ accountId: self }), ['fixture_alice', 'fixture_bob']);
+  assert.deepEqual(await recent.list({ accountId: 'wxid_fixture_other' }), []);
+  assert.equal(calls.sent.length, 0);
 });
 test('a repeated request id cannot submit native text twice or change its content', async t => {
   const { service, calls } = await fixture(t);

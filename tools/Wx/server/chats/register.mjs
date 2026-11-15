@@ -1,10 +1,13 @@
 import { createChatArchive } from './archive.mjs';
 
 /** Boundary: read local chat history for the selected account, independent of the sending recipient. */
-export function registerChatRoutes(router, workspace, directory, settings) {
+export function registerChatRoutes(router, workspace, directory, settings, recents) {
   const archive = createChatArchive(directory);
   const pageSize = 50;
-  router.get('/chats', ({ url }) => workspace.readConversations({ refresh: url.searchParams.get('refresh') === '1' }));
+  router.get('/chats', async ({ url }) => {
+    const { accountId, ...result } = await workspace.readConversations({ refresh: url.searchParams.get('refresh') === '1' });
+    return { ...result, recentIds: await recents.list({ accountId }) };
+  });
   router.get('/chats/history', async ({ url }) => {
     const contactId = url.searchParams.get('contactId');
     const end = url.searchParams.get('before');

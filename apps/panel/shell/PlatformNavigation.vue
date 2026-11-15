@@ -20,7 +20,6 @@ function isCurrent(platform, item) {
     <button type="button" class="platform-menu-title" :aria-expanded="platformsExpanded" aria-controls="platform-groups"
       @click="platformsExpanded = !platformsExpanded">
       <span>平台</span>
-      <span class="platform-toggle-action">{{ platformsExpanded ? '折叠' : '展开' }}</span>
     </button>
     <div v-show="platformsExpanded" id="platform-groups" class="platform-groups">
       <div v-for="platform in platforms" :key="platform.id" class="platform-group">
@@ -28,7 +27,6 @@ function isCurrent(platform, item) {
           <button type="button" class="platform-group-title" :class="{ 'is-current': activePlatform?.id === platform.id }"
             :aria-expanded="isExpanded(platform)" :aria-controls="sectionId(platform)" @click="toggle(platform)">
             <span class="navigation-text">{{ platform.label }}</span>
-            <span class="platform-toggle-action">{{ isExpanded(platform) ? '折叠' : '展开' }}</span>
           </button>
           <ul v-show="isExpanded(platform)" :id="sectionId(platform)" class="platform-module-list" :aria-label="`${platform.label}模块`">
             <li v-for="item in platform.navigation" :key="item.id || item.path">

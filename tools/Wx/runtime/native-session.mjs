@@ -6,6 +6,7 @@ import { waitForNativeIdle } from './native-idle.mjs';
 import { retainNativeOwner } from './resident-owner.mjs';
 import { createTargetLifetime } from './target-lifetime.mjs';
 import { readStickerPreview } from './sticker-preview.mjs';
+import { createChatStickerPreviews } from './chat-sticker-previews.mjs';
 import { readMomentsImage, createMomentsPreview } from './moments-image.mjs';
 import { publicWechatAlias } from './contact-alias.mjs';
 
@@ -81,13 +82,16 @@ export async function openNativeSession({ binding: requested, onEvent = () => {}
     return current;
   }
   const waitIdle = () => waitForNativeIdle(scripts);
-  let read;
+  let read, selfAvatarUrl;
+  const decodeSticker = async bytes => Buffer.from(await read.exports.decodeStickerPreview(Array.from(bytes)));
+  const chatStickerPreviews = createChatStickerPreviews({ binding, generation, decode: decodeSticker });
   try {
     read = await load('contacts');
     const ready = await read.exports.prepare({ pid: binding.pid, generation, dllSha256: binding.dllSha256 });
     if (ready.self !== binding.accountId || ready.generation !== generation || !ready.accountVerified) {
       throw Object.assign(new Error('当前账号与所选工作微信不一致。'), { code: 'WORK_ACCOUNT_CHANGED' });
     }
+    selfAvatarUrl = ready.selfAvatarUrl;
     // Recheck the process creation time after attach, closing the PID reuse gap.
     await requireBinding(binding, { allowValidation });
   } catch (error) {
@@ -159,7 +163,7 @@ export async function openNativeSession({ binding: requested, onEvent = () => {}
       contactsSnapshot = result.contacts.map(row => ({ id: row.username, displayName: row.displayName, nickname: row.nickname, remark: row.remark,
         alias: publicWechatAlias(row.alias), avatarUrl: row.avatarUrl || '', isFriend: row.isFriend, type: row.type }));
       onEvent({ type: 'native.contacts-read', count: contactsSnapshot.length });
-      return { contacts: contactsSnapshot, complete: false, source: 'loaded-contact-cache', scannedAt: new Date().toISOString(), capabilities: sendingCapabilities() };
+      return { contacts: contactsSnapshot, selfAvatarUrl, complete: false, source: 'loaded-contact-cache', scannedAt: new Date().toISOString(), capabilities: sendingCapabilities() };
     },
     async chatHistory({ contactId, limit, endTime }) {
       await requireLive();
@@ -171,7 +175,9 @@ export async function openNativeSession({ binding: requested, onEvent = () => {}
       if (result.pid !== binding.pid || result.self !== binding.accountId || result.generation !== generation || result.chatId !== contactId) {
         throw Object.assign(new Error('聊天记录归属校验失败。'), { code: 'CHAT_SCOPE_MISMATCH' });
       }
-      return result.messages;
+      return result.messages.map(({ stickerMd5, stickerPaths, ...row }) => stickerMd5 ? {
+        ...row, stickerPreviewUrl: chatStickerPreviews.register(stickerMd5, stickerPaths),
+      } : row);
     },
     async stickers() {
       await requireLive();
@@ -186,9 +192,12 @@ export async function openNativeSession({ binding: requested, onEvent = () => {}
       }) };
     },
     stickerPreview({ id }) {
-      if (detached || blocked || quiesced || !stickerPreviews.has(id)) throw Object.assign(new Error('请刷新表情目录。'), { code: 'STICKER_PREVIEW_UNAVAILABLE', statusCode: 404 });
+      if (detached || blocked || quiesced) throw Object.assign(new Error('表情包预览暂不可用。'), { code: 'STICKER_PREVIEW_UNAVAILABLE', statusCode: 404 });
+      const chatPreview = chatStickerPreviews.read(id);
+      if (chatPreview) return chatPreview;
       const preview = stickerPreviews.get(id);
-      preview.pending ||= readStickerPreview(preview.paths, async bytes => Buffer.from(await read.exports.decodeStickerPreview(Array.from(bytes))));
+      if (!preview) throw Object.assign(new Error('请刷新表情目录。'), { code: 'STICKER_PREVIEW_UNAVAILABLE', statusCode: 404 });
+      preview.pending ||= readStickerPreview(preview.paths, decodeSticker);
       return preview.pending;
     },
     async contactProfile({ contactId }) {

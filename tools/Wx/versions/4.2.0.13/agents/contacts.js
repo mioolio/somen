@@ -280,10 +280,11 @@ function selfContact(owner,self){
   if(service.readPointer().isNull())throw Error('E_ACCOUNT_CONTACT_SERVICE');
   fn(0x10544e0,'pointer',['pointer','pointer','pointer'])(service.readPointer(),contact,username);
   if(contact.readPointer().isNull())return {displayName:'（当前账号）',nameAvailable:false};
-  const p=readable(contact.readPointer(),0xf8);
+  const p=readable(contact.readPointer(),0x178);
   if(contact.add(8).readPointer().isNull()||text(p.add(8),256)!==self)throw Error('E_SELF_CONTACT_IDENTITY');
   const nickname=text(p.add(0xd8)),remark=text(p.add(0x78));
-  return {displayName:nickname||remark||'（当前账号）',nameAvailable:Boolean(nickname||remark)};
+  const avatarUrl=text(p.add(0x158))||text(p.add(0x138));
+  return {displayName:nickname||remark||'（当前账号）',nameAvailable:Boolean(nickname||remark),avatarUrl};
  }finally{try{if(constructed)fn(0x2010,'void',['pointer'])(username);}finally{releaseMany([contact,service,registry]);}}
 }
 function accountData(allowNewBinding=false){
@@ -321,7 +322,7 @@ async function establishBinding(config,recover){
   const proof=await queue(()=>accountData(true));
   binding={pid:Process.id,generation:config.generation,...proof};bindingRevision++;
  }finally{rebinding=false;}
- return inspect();
+ return {...inspect(),selfAvatarUrl:binding.avatarUrl||''};
 }
 async function rebind(config){return establishBinding(config,true);}
 async function account(){if(!binding||runtimeBlocked)throw Error('E_READ_NOT_READY');const proof=await queue(()=>accountData());return {pid:Process.id,generation:binding.generation,bindingRevision,source:'reverse-native',scope:'current-account',self:proof.self,displayName:proof.displayName,nameAvailable:proof.nameAvailable,accountVerified:true,automaticMessagesSent:0};}

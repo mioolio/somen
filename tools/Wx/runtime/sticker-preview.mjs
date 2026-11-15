@@ -1,17 +1,17 @@
 import { readFile } from 'node:fs/promises';
-import { renderWxgfPreview } from './wxgf-preview.mjs';
+import { renderWxgfPreview, renderWxgfSticker } from './wxgf-preview.mjs';
 
 /** Boundary: read existing native-issued sticker cache candidates; no downloads,
  * writes or HTTP paths. Only raster image bytes leave the private runtime. */
-export async function readStickerPreview(paths, decode = async bytes => bytes) {
+export async function readStickerPreview(paths, decode = async bytes => bytes, { animated = false } = {}) {
   for (const path of paths) {
     try {
       let bytes = await readFile(path);
       if (!imageType(bytes) && bytes.toString('ascii', 0, 4) !== 'wxgf') bytes = await decode(bytes);
-      if (bytes.toString('ascii', 0, 4) === 'wxgf') bytes = await renderWxgfPreview(bytes);
+      if (bytes.toString('ascii', 0, 4) === 'wxgf') bytes = await (animated ? renderWxgfSticker(bytes) : renderWxgfPreview(bytes));
       const mimeType = imageType(bytes);
       if (mimeType) return { mimeType, base64: bytes.toString('base64') };
-    } catch (error) { if (!['ENOENT', 'ENOTDIR'].includes(error.code)) throw unavailable(); }
+    } catch { /* Another native cache candidate may still be readable. */ }
   }
   throw unavailable();
 }

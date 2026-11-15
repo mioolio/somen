@@ -21,13 +21,15 @@ test('chat pages preserve same-second rows and recover only matching archived re
   let traceEnabled = true;
   const settings = { get: () => ({ traceEnabled }) };
   const workspace = {
-    readConversations: async () => ({ items: (await runtime.contacts()).contacts }),
+    readConversations: async () => ({ accountId: binding.accountId, items: (await runtime.contacts()).contacts }),
     readNative: operation => operation({ binding, runtime }),
   };
-  const close = registerChatRoutes(router, workspace, directory, settings);
+  const close = registerChatRoutes(router, workspace, directory, settings, {
+    list: async ({ accountId }) => accountId === 'account-a' ? [chatId] : [],
+  });
   const history = (before = null) => routes.get('/chats/history')({ url: new URL(`http://localhost/?contactId=${chatId}${before === null ? '' : `&before=${before}`}`) });
   try {
-    assert.deepEqual(await routes.get('/chats')({ url: new URL('http://localhost/') }), { items: [{ id: chatId, displayName: '测试群' }] });
+    assert.deepEqual(await routes.get('/chats')({ url: new URL('http://localhost/') }), { items: [{ id: chatId, displayName: '测试群' }], recentIds: [chatId] });
     const first = await history();
     assert.equal(first.items.length, 48);
     assert.equal(first.nextCursor, 100);

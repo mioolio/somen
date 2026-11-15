@@ -7,6 +7,7 @@ import { registerContactRoutes } from './contacts/register.mjs';
 import { registerStickerRoutes } from './stickers/register.mjs';
 import { registerMomentsRoutes } from './moments/register.mjs';
 import { registerChatRoutes } from './chats/register.mjs';
+import { registerRecentChats } from './chats/recent.mjs';
 import { openSettings, registerSettingsRoutes } from './settings.mjs';
 import { readTestContact } from './contact-scope.mjs';
 
@@ -25,6 +26,7 @@ export async function register({ router, onDispose }) {
   registerContactRoutes(router, context);
   registerStickerRoutes(router, context);
   registerMomentsRoutes(router, context);
-  onDispose(registerChatRoutes(router, workspace, directory, settings));
+  const recents = registerRecentChats(router, context);
+  onDispose(registerChatRoutes(router, workspace, directory, settings, recents));
   onDispose(() => workspace.dispose());
 }

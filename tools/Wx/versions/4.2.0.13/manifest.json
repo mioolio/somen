@@ -10,6 +10,7 @@
       "account-path.js",
       "sticker-catalog.js",
       "contact-profile.js",
+      "chat-sticker.js",
       "chat-history.js",
       "received-stickers.js",
       "moments.js",

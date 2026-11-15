@@ -40,6 +40,11 @@ function decodeHistory(value,input){
    const row={serverId,type,createTime,senderUsername};
    if(!input.stickersOnly){
     row.content=flag(p.add(0x48))?text(p.add(0x28),262144,'content'):'';
+    if(type==='47'){
+     const source=flag(p.add(0xb8))?text(p.add(0x98),262144,'sticker-source'):'';
+     row.stickerMd5=chatStickerMd5(source)||chatStickerMd5(row.content);
+     row.content='';
+    }
     if(type==='10002'){
      const sourceRecall=flag(p.add(0xb8))?historyRecall(text(p.add(0x98),262144,'recall-source')):null;
      const contentRecall=historyRecall(row.content);
@@ -102,7 +107,14 @@ async function history(input){
     (!knownContacts.has(input.to)&&input.to!==binding.self))throw Error('E_HISTORY_TARGET');
  if(input.endTime!==undefined&&(!Number.isInteger(input.endTime)||input.endTime<0||input.endTime>0xffffffff))throw Error('E_HISTORY_TIME');
  const pending=await queue(isCancelled=>({promise:nativeHistory(input,isCancelled)}));
- const result=await pending.promise;if(runtimeBlocked)throw Error('E_READ_NOT_READY');await queue(()=>verifyAccount());historyValidated=true;return result;
+ const result=await pending.promise;if(runtimeBlocked)throw Error('E_READ_NOT_READY');
+ await queue(()=>{
+  verifyAccount();
+  if(!result.messages.some(row=>row.stickerMd5))return;
+  const directories=stickerPreviewDirectories();
+  for(const row of result.messages)if(row.stickerMd5)row.stickerPaths=chatStickerPaths(row.stickerMd5,directories);
+ });
+ historyValidated=true;return result;
 }
 
 rpc.exports.chatHistory = input => readRequest(() => history({ to: input?.contactId, limit: input?.limit, endTime: input?.endTime }));

@@ -1,7 +1,7 @@
 import { spawn } from 'node:child_process';
 import { createRequire } from 'node:module';
 
-/** Boundary: one still preview from existing WXGF HEVC bytes, using the bundled
+/** Boundary: still preview or animated sticker from existing WXGF HEVC bytes, using the bundled
  * Windows decoder through memory pipes. No files, URLs or native worker changes. */
 const require = createRequire(import.meta.url);
 export function extractWxgfFrame(bytes) {
@@ -19,11 +19,17 @@ export function extractWxgfFrame(bytes) {
   return largest;
 }
 export function renderWxgfPreview(bytes) {
+  return renderWxgf(bytes, ['-frames:v', '1', '-threads', '1', '-c:v', 'png', '-f', 'image2pipe']);
+}
+export function renderWxgfSticker(bytes) {
+  return renderWxgf(bytes, ['-threads', '1', '-c:v', 'gif', '-loop', '0', '-f', 'gif']);
+}
+function renderWxgf(bytes, output) {
   const stream = extractWxgfFrame(bytes);
   return new Promise((resolve, reject) => {
     const child = spawn(require.resolve('@ffmpeg-installer/win32-x64/ffmpeg.exe'),
       ['-hide_banner', '-loglevel', 'error', '-threads', '1', '-protocol_whitelist', 'pipe', '-f', 'hevc', '-i', 'pipe:0',
-        '-frames:v', '1', '-threads', '1', '-c:v', 'png', '-f', 'image2pipe', 'pipe:1'],
+        ...output, 'pipe:1'],
       { windowsHide: true, stdio: ['pipe', 'pipe', 'ignore'] });
     const chunks = [];
     child.on('error', () => reject(decodeError()));
@@ -33,4 +39,4 @@ export function renderWxgfPreview(bytes) {
     child.stdin.end(stream);
   });
 }
-function decodeError() { return Object.assign(new Error('表情静态预览解码失败。'), { code: 'IMAGE_PREVIEW_DECODE_FAILED' }); }
+function decodeError() { return Object.assign(new Error('表情预览解码失败。'), { code: 'IMAGE_PREVIEW_DECODE_FAILED' }); }
