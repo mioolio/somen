@@ -48,6 +48,7 @@ function decodeHistory(value,input){
     if(type==='47'){
      const source=flag(p.add(0xb8))?text(p.add(0x98),262144,'sticker-source'):'';
      row.stickerMd5=chatStickerMd5(source)||chatStickerMd5(row.content);
+     row.stickerGame=chatStickerGame(source)||chatStickerGame(row.content);
      row.content='';
     }
     if(type==='10002'){

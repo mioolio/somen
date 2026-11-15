@@ -1,4 +1,4 @@
-/** 边界：串行处理可见消息的自动表情包补载，手动操作不进入此队列。 */
+/** 边界：串行调度自动表情包补载，开始时由消息组件重新确认可见性。 */
 const waiting = [];
 let active = false;
 
@@ -13,7 +13,6 @@ function advance() {
 }
 
 export function queueAutomaticChatSticker(run) {
-  if (waiting.length >= 3) return Promise.resolve(false);
   return new Promise((resolve, reject) => {
     waiting.push({ run, resolve, reject });
     advance();

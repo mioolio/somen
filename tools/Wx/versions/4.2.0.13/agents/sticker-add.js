@@ -1,6 +1,6 @@
 /** Boundary: 4.2.0.13 received-message models and native favorite addition.
- * History records are borrowed only during the converter; the native DTO factory
- * creates independent shared owners. Sources, stages and observers stay resident.
+ * History records are borrowed inside the query; the native DTO factory
+ * creates independent shared owners. Native model owners and async job observers stay resident.
  * The host maps an opaque sourceId to contactId/serverId; no MD5 or pointer input. */
 Object.assign(PREFIX, {
  '23a7a00': '55 41 56 56 57 53 48 81 ec a0 01 00 00 48 8d ac 24 80 00 00 00 48 c7 85',
@@ -14,6 +14,28 @@ let stickerAddQuery = null, stickerAddCaptureListener = null, stickerAddJobListe
 let stickerAddHistoryInvocation = null;
 let stickerAddPending = null;
 function stickerAddSourceKey(contactId, serverId) { return contactId + ':' + serverId; }
+function stickerHistoryCaptureSite() {
+ const base = moduleVerified().base;
+ // The converter preserves rdi (typed input), r14 (record) and rbx (account).
+ // At 56e613c both vector append branches have completed. 56e611c advances
+ // end by 0xc0; 56e6136 grows the same rbp+0x278 vector and imports this DTO.
+ const sites = [
+  { rva: 0x56e5fb8, bytes: '90 48 8b 95 80 02 00 00 48 3b 95 88 02 00 00 0f 84 63 01 00 00', output: context => context.r13 },
+  { rva: 0x56e613c, bytes: '80 bd f8 01 00 00 01 75 45 48 8b 85 f0 01 00 00 48 83 f8 10', output(context) {
+   const { begin, count } = vector(context.rbp.add(0x278), 0xc0, 200, 'sticker-history-messages');
+   return count ? begin.add((count - 1) * 0xc0) : null;
+  } },
+ ];
+ for (const site of sites) {
+  const address = base.add(site.rva), expected = site.bytes.split(' ').map(byte => parseInt(byte, 16));
+  if (!Process.findRangeByAddress(address)?.protection.includes('x')) continue;
+  const actual = new Uint8Array(address.readByteArray(expected.length));
+  if (actual.length === expected.length && actual.every((byte, index) => byte === expected[index])) {
+   return { address, output: site.output };
+  }
+ }
+ throw Error('E_PROLOGUE:56e5fb8');
+}
 function withStickerAddHistoryCapture(input, typed, invoke) {
  const query = stickerAddQuery;
  if (!query || !input.stickersOnly || input.to !== query.contactId) return invoke();
@@ -26,20 +48,18 @@ function stickerAddQueryStart(contactId, { serverId: messageId, sender = contact
  if (stickerAddQuery) throw Error('E_STICKER_CAPTURE_PENDING');
  const query = { contactId, sender, messageId, captured: 0, records: 0, parsed: 0, errors: 0 };
  if (!stickerAddCaptureListener) {
-  // Both history query branches join at 0x56e5f62. The call at 0x56e5fb3
-  // preserves rdi (typed input), r14 (record), r13 (DTO) and rbx (account).
-  const continuation = moduleVerified().base.add(0x56e5fb8);
-  const prefix = [0x90, 0x48, 0x8b, 0x95, 0x80, 0x02, 0, 0, 0x48, 0x3b, 0x95, 0x88, 0x02, 0, 0, 0x0f, 0x84, 0x63, 0x01, 0, 0];
-  if (!Process.findRangeByAddress(continuation)?.protection.includes('x') ||
-      !new Uint8Array(continuation.readByteArray(prefix.length)).every((byte, index) => byte === prefix[index])) throw Error('E_PROLOGUE:56e5fb8');
-  stickerAddCaptureListener = Interceptor.attach(continuation, function () {
+  const { address, output } = stickerHistoryCaptureSite();
+  stickerAddCaptureListener = Interceptor.attach(address, function () {
    const invocation = stickerAddHistoryInvocation, query = stickerAddQuery;
    if (!invocation || invocation.query !== query || invocation.threadId !== this.threadId) return;
-   const { rdi: typed, r14: record, r13: output, rbx: account } = this.context;
+   const { rdi: typed, r14: record, rbx: account } = this.context;
    try {
     if (!typed.equals(invocation.typed) || record.add(12).readU32() !== 47) return;
     const serverId = record.add(0x148).readU64().toString();
-    if ((query.messageId && serverId !== query.messageId) || text(account) !== binding.self || text(output.add(0x50)) !== query.sender) return;
+    if ((query.messageId && serverId !== query.messageId) || text(account) !== binding.self) return;
+    const dto = output(this.context);
+    if (!dto || dto.readU64().toString() !== serverId || dto.add(8).readU64().toString() !== '47' ||
+        dto.add(0x20).readU64().toString() !== String(record.add(0x164).readU32()) || text(dto.add(0x50)) !== query.sender) return;
     query.records++;
     const key = stickerAddSourceKey(query.contactId, serverId);
     if (stickerAddSources.has(key)) return;
@@ -62,6 +82,11 @@ function stickerAddQueryStart(contactId, { serverId: messageId, sender = contact
 function stickerAddQueryEnd() {
  const { sender, messageId, ...capture } = stickerAddQuery;
  stickerAddQuery = null;
+ // The converter callback has returned and no longer borrows a history record.
+ // Restore just this instruction site while retaining the agent and model owners.
+ stickerAddCaptureListener.detach();
+ stickerAddCaptureListener = null;
+ Interceptor.flush();
  return capture;
 }
 function stickerAddHasSource(contactId, serverId) { return stickerAddSources.has(stickerAddSourceKey(contactId, serverId)); }

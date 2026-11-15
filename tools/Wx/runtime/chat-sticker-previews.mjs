@@ -1,5 +1,5 @@
 import { createHash } from 'node:crypto';
-import { readDefaultStickerCatalog } from '../stickers/default-catalog.mjs';
+import { readDefaultStickerCatalog, readDefaultStickerGame } from '../stickers/default-catalog.mjs';
 import { loadDefaultStickerProfile } from '../stickers/default-profile.mjs';
 import { readChatStickerCachePaths } from './chat-sticker-cache.mjs';
 import { readStickerPreview } from './sticker-preview.mjs';
@@ -21,7 +21,12 @@ export function createChatStickerPreviews({ binding, generation, decode, acquire
   const unavailable = (code = 'STICKER_PREVIEW_UNAVAILABLE') =>
     Object.assign(new Error(failureMessages[code] ?? '表情包暂不可用。'), { code, statusCode: 404 });
 
-  async function readMedia({ md5, paths, cacheRoot, acquiredPath }) {
+  async function readMedia({ md5, game, paths, cacheRoot, acquiredPath }) {
+    if (game) {
+      const preview = await readDefaultStickerGame(binding, game);
+      if (preview) return preview;
+      throw unavailable();
+    }
     const originals = paths.filter(path => !path.endsWith('.thumb'));
     const original = await readImages(acquiredPath ? [acquiredPath, ...originals] : originals).catch(() => null);
     if (original) return original;
@@ -95,12 +100,13 @@ export function createChatStickerPreviews({ binding, generation, decode, acquire
   }
 
   return {
-    register({ md5, paths = [], cacheRoot, source }) {
-      const key = source ? [generation, source.contactId, source.serverId, source.createTime] : [generation, md5];
+    register({ md5, game, paths = [], cacheRoot, source }) {
+      const gameKey = game && `game:${game.id}:${game.result}`;
+      const key = source ? [generation, source.contactId, source.serverId, source.createTime] : [generation, gameKey || md5];
       const id = `chat-sticker:${createHash('sha256').update(JSON.stringify(key)).digest('hex')}`;
-      const assetKey = md5 || id;
+      const assetKey = gameKey || md5 || id;
       const asset = assets.get(assetKey) || { key: assetKey };
-      Object.assign(asset, { md5, paths, cacheRoot });
+      Object.assign(asset, { md5, game, paths, cacheRoot });
       assets.delete(assetKey);
       assets.set(assetKey, asset);
       if (assets.size > 512) assets.delete(assets.keys().next().value);

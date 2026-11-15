@@ -68,6 +68,23 @@ test('chat history prefers the full sticker and decodes its account thumbnail wh
   } finally { await unlink(full); }
   assert.deepEqual(await readStickerPreview(paths, decode, { animated: true }), { mimeType: 'image/png', base64: png.toString('base64') });
 });
+test('game results are read from gameext and get separate previews without native acquisition', async () => {
+  const source = await readFile(new URL('../tools/Wx/versions/4.2.0.13/agents/chat-sticker.js', import.meta.url), 'utf8');
+  const parse = (type, content) => runInNewContext(`${source}\nchatStickerGame(xml);`, {
+    xml: `<msg><emoji md5="${'0'.repeat(32)}" /><gameext type="${type}" content="${content}" /></msg>`,
+  });
+  const dice = Array.from({ length: 6 }, (_, index) => parse(2, index + 4));
+  const hands = Array.from({ length: 3 }, (_, index) => parse(1, index + 1));
+  assert.deepEqual(dice.map(game => game.result), [4, 5, 6, 7, 8, 9]);
+  assert.deepEqual(hands.map(game => game.result), [1, 2, 3]);
+  assert.equal(parse(2, 3).result, null);
+  assert.equal(parse(1, 4).result, null);
+  assert.equal(parse(3, 1), undefined);
+  const previews = createChatStickerPreviews({ binding: { version: '4.2.0.13' }, generation: 'fixture-game' });
+  const entries = [...dice, ...hands].map(game => previews.register({ game, md5: '0'.repeat(32) }));
+  assert.ok(entries.every(entry => !entry.stickerLoadId));
+  assert.equal(new Set(entries.map(entry => entry.stickerPreviewUrl)).size, 9);
+});
 test('chat sticker recovery uses the exact registered message only after local cache misses', async t => {
   const directory = await mkdtemp(join(tmpdir(), 'somen-sticker-recover-'));
   const md5 = '0123456789abcdef0123456789abcdef';
@@ -126,16 +143,15 @@ test('automatic sticker recovery does not retry a failed asset or continue after
   await assert.rejects(previews.load(later), { code: 'STICKER_RESOURCE_NOT_READY' });
   assert.deepEqual(acquired, ['1', '3', '4']);
 });
-test('the browser bounds waiting automatic work and the server admits only one concurrent automatic load', async () => {
+test('the browser does not skip queued messages and the server admits only one concurrent automatic load', async () => {
   const browser = Promise.withResolvers();
   const calls = [];
   const jobs = [queueAutomaticChatSticker(async () => { await browser.promise; calls.push(1); })];
-  for (const item of [2, 3, 4]) jobs.push(queueAutomaticChatSticker(() => calls.push(item)));
-  assert.equal(await queueAutomaticChatSticker(() => calls.push(5)), false);
+  for (const item of [2, 3, 4, 5]) jobs.push(queueAutomaticChatSticker(() => calls.push(item)));
   assert.deepEqual(calls, []);
   browser.resolve();
   await Promise.all(jobs);
-  assert.deepEqual(calls, [1, 2, 3, 4]);
+  assert.deepEqual(calls, [1, 2, 3, 4, 5]);
 
   const worker = Promise.withResolvers();
   const loads = [];

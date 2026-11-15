@@ -190,13 +190,18 @@ export async function openNativeSession({ binding: requested, onEvent = () => {}
         throw Object.assign(new Error('聊天记录归属校验失败。'), { code: 'CHAT_SCOPE_MISMATCH' });
       }
       const canAcquire = allowed('chatStickerAcquire') && contactsSnapshot?.some(row => row.id === contactId && row.isFriend === true);
-      return result.messages.map(({ stickerMd5, stickerPaths, imageMd5, imageThumbMd5, imageSize, imageThumbSize, ...row }) => {
+      return result.messages.map(({ stickerMd5, stickerPaths, stickerGame, imageMd5, imageThumbMd5, imageSize, imageThumbSize, ...row }) => {
         if (definition.capabilities?.chatImageCache && String(row.type) === '3' && (imageMd5 || imageThumbMd5)) {
           const imagePreviewUrl = chatImagePreviews.register({ contactId, serverId: row.serverId, createTime: Number(row.createTime),
             imageMd5, imageThumbMd5, imageSize, imageThumbSize });
           return { ...row, imagePreviewUrl };
         }
         if (String(row.type) !== '47') return row;
+        if (stickerGame) {
+          const content = stickerGame.id === 'dice' ? '骰子' : '剪刀石头布';
+          if (stickerGame.result === null) return { ...row, content };
+          return { ...row, content, ...chatStickerPreviews.register({ game: stickerGame }) };
+        }
         const isSelf = row.senderUsername === binding.accountId;
         const source = canAcquire && row.serverId !== '0' && (isSelf || row.senderUsername === contactId)
           ? { contactId, serverId: row.serverId, createTime: Number(row.createTime), isSelf } : undefined;

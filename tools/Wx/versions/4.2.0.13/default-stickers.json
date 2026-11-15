@@ -1,5 +1,5 @@
 {
-  "boundary": "Data-only metadata independently verified in this exact installed DLL; only two public preview images are referenced, with no copied images or callable sending ABI.",
+  "boundary": "Data-only preview and final result resources verified in this exact installed DLL. No copied images or callable sending ABI.",
   "schemaVersion": 1,
   "version": "4.2.0.13",
   "dllSha256": "afe3d02c58bada3c35009c0cd58ee1f57b2a00fe53237d0dce649107fddb9a20",
@@ -21,7 +21,15 @@
       "kind": "game-sticker",
       "nativeKey": "dice_emoticon_md5",
       "md5": "08f223fa83f1ca34e143d1e580252c7c",
-      "previewResource": "gui/imgs/emoji/dice.png"
+      "previewResource": "gui/imgs/emoji/dice.png",
+      "results": {
+        "4": "gui/imgs/emoji/dice_1.png",
+        "5": "gui/imgs/emoji/dice_2.png",
+        "6": "gui/imgs/emoji/dice_3.png",
+        "7": "gui/imgs/emoji/dice_4.png",
+        "8": "gui/imgs/emoji/dice_5.png",
+        "9": "gui/imgs/emoji/dice_6.png"
+      }
     },
     {
       "id": "rock-paper-scissors",
@@ -29,10 +37,123 @@
       "kind": "game-sticker",
       "nativeKey": "jsb_emoticon_md5",
       "md5": "9bd1281af3a31710a45b84d736363691",
-      "previewResource": "gui/imgs/emoji/JSB.png"
+      "previewResource": "gui/imgs/emoji/JSB.png",
+      "results": {
+        "1": "gui/imgs/emoji/JSB_J.png",
+        "2": "gui/imgs/emoji/JSB_S.png",
+        "3": "gui/imgs/emoji/JSB_B.png"
+      }
     }
   ],
   "assets": [
+    {
+      "resource": "gui/imgs/emoji/JSB_B.png",
+      "nodeIndex": 2097,
+      "flags": 0,
+      "nameOffset": 105250,
+      "dataOffset": 6707564,
+      "bytes": 13315,
+      "mime": "image/png",
+      "sha256": "1d9cf1f68506600090b2ca4defcd2707274f0aae14a22d07bc62a5e83853b528",
+      "width": 88,
+      "height": 88
+    },
+    {
+      "resource": "gui/imgs/emoji/JSB_J.png",
+      "nodeIndex": 2098,
+      "flags": 0,
+      "nameOffset": 105364,
+      "dataOffset": 6746283,
+      "bytes": 15018,
+      "mime": "image/png",
+      "sha256": "80efc224cd6f0b6804e5c01267b4c0f390100c17518bb6cfc8c367958100bfdd",
+      "width": 88,
+      "height": 88
+    },
+    {
+      "resource": "gui/imgs/emoji/JSB_S.png",
+      "nodeIndex": 2099,
+      "flags": 0,
+      "nameOffset": 105274,
+      "dataOffset": 6720883,
+      "bytes": 10191,
+      "mime": "image/png",
+      "sha256": "779367d33da56e50d512371e08fc1cc1190b467ba0b8accfe459969f964cfb86",
+      "width": 88,
+      "height": 88
+    },
+    {
+      "resource": "gui/imgs/emoji/dice_6.png",
+      "nodeIndex": 2100,
+      "flags": 0,
+      "nameOffset": 105388,
+      "dataOffset": 6761305,
+      "bytes": 12985,
+      "mime": "image/png",
+      "sha256": "7970bd531cbc25a377ba745116927f7a1b41c16e1db80e3f9b4e68002a3b0c44",
+      "width": 100,
+      "height": 100
+    },
+    {
+      "resource": "gui/imgs/emoji/dice_2.png",
+      "nodeIndex": 2101,
+      "flags": 0,
+      "nameOffset": 105338,
+      "dataOffset": 6734017,
+      "bytes": 12262,
+      "mime": "image/png",
+      "sha256": "327cbea7a73ffeba60838e2c17b547b390be6c3801580cfcce4ee1c8ee221bce",
+      "width": 100,
+      "height": 100
+    },
+    {
+      "resource": "gui/imgs/emoji/dice_4.png",
+      "nodeIndex": 2102,
+      "flags": 0,
+      "nameOffset": 105590,
+      "dataOffset": 7718046,
+      "bytes": 12374,
+      "mime": "image/png",
+      "sha256": "aa7327b51c33884b7e4bb2b786b5f33360bad8443cfacf48eebbd6660213abf7",
+      "width": 100,
+      "height": 100
+    },
+    {
+      "resource": "gui/imgs/emoji/dice_3.png",
+      "nodeIndex": 2103,
+      "flags": 0,
+      "nameOffset": 105656,
+      "dataOffset": 7734172,
+      "bytes": 12620,
+      "mime": "image/png",
+      "sha256": "864f41ef47b7f79383de3574860bb30a76c4bd00172db001c2efb587eb715a79",
+      "width": 100,
+      "height": 100
+    },
+    {
+      "resource": "gui/imgs/emoji/dice_5.png",
+      "nodeIndex": 2104,
+      "flags": 0,
+      "nameOffset": 105524,
+      "dataOffset": 7701238,
+      "bytes": 13162,
+      "mime": "image/png",
+      "sha256": "0e4b27e429313f5b0e432249327a22d694cb02e8e7dd1a9fe7ec8e1d1af410a5",
+      "width": 100,
+      "height": 100
+    },
+    {
+      "resource": "gui/imgs/emoji/dice_1.png",
+      "nodeIndex": 2105,
+      "flags": 0,
+      "nameOffset": 105498,
+      "dataOffset": 7689321,
+      "bytes": 11913,
+      "mime": "image/png",
+      "sha256": "c438ffd9f1981a2b3dbc05e8eb806b1eb012e376858b048de90b9d252f59217e",
+      "width": 100,
+      "height": 100
+    },
     {
       "resource": "gui/imgs/emoji/JSB.png",
       "nodeIndex": 2106,
@@ -70,8 +191,19 @@
       "prefix": "41 56 56 57 53 48 83 ec 28 48 89 ce 48 8b 7a 10 48 83 7a 18 10 72 03 48",
       "diceValueRva": "0x927bc38",
       "jsbValueRva": "0x927bc60"
+    },
+    "historyResult": {
+      "xmlParserRva": "0x240dc20",
+      "gameAttributesRvas": [
+        "0x24104a1",
+        "0x24104f3"
+      ],
+      "validateResultRva": "0xf1bbf0",
+      "uiFinalResultRva": "0x602c5f0",
+      "uiResourceSelectorRva": "0x602bd10",
+      "uiResourceTableRva": "0x9c5fc08"
     }
   },
   "nativeSendValidated": true,
-  "notes": "The RCC initializer independently supplies all three array addresses. PNG bytes are read only for the two previews. Key-to-MD5 branches at 0xf1df11 and 0xf1e024 return the JSB and dice constants respectively. Native validation is recorded separately in sticker-validation.md; preview availability alone does not grant sending capability."
+  "notes": "The RCC initializer supplies all three array addresses. Key-to-MD5 branches at 0xf1df11 and 0xf1e024 return the JSB and dice constants. The history XML parser reads gameext.type and gameext.content into +0x41c/+0x420. Native validation accepts type 1 results 1–3 and type 2 results 4–9. The UI selector receives result minus one and chooses the verified final-result resources. Preview availability alone does not grant sending capability."
 }

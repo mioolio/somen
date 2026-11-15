@@ -34,6 +34,8 @@ export async function loadDefaultStickerProfile(version) {
         || typeof item.label !== 'string' || !item.label.trim() || item.label.length > 64
         || !/^[a-f0-9]{32}$/.test(item.md5) || !/^[a-z][a-z0-9_]{0,63}$/.test(item.nativeKey)
         || !names.has(item.previewResource)) throw unsupported();
+      if (item.results && Object.entries(item.results).some(([result, resource]) =>
+        !/^[1-9]\d*$/.test(result) || !names.has(resource))) throw unsupported();
       ids.add(item.id);
     }
     return profile;

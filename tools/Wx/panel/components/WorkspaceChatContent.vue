@@ -61,5 +61,5 @@ async function loadSticker(automatic = false) {
     </button>
     <p v-if="error" class="wx-work-error" role="alert">{{ error }}</p>
   </div>
-  <p v-else class="wx-work-chat-content">{{ types[message.type] || message.content || '消息' }}</p>
+  <p v-else class="wx-work-chat-content">{{ (String(message.type) === '47' && message.content) || types[message.type] || message.content || '消息' }}</p>
 </template>

@@ -7,7 +7,7 @@ export function createStickerService({ workspace }) {
       return await workspace.readNative(({ runtime }) => runtime.acquireChatSticker(automatic ? { id, automatic } : { id }), { attach: false });
     } catch (error) {
       if (!/^E_PROLOGUE:(6b087c0|56e5fb8)$/.test(error.message)) throw error;
-      throw Object.assign(new Error('微信表情读取入口已变化。请在微信正常退出并重新打开后重试。'), {
+      throw Object.assign(new Error('微信表情读取入口已变化，当前未能下载。'), {
         code: 'STICKER_CAPTURE_ENTRY_CHANGED', statusCode: 409,
       });
     }
