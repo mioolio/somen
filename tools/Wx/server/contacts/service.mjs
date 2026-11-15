@@ -1,5 +1,7 @@
 /** Boundary: current-work-account contact list and profile collection; no message sending or Moments operations. */
-const publicProfile = profile => profile.alias === profile.username ? { ...profile, alias: '' } : profile;
+import { publicWechatAlias } from '../../runtime/contact-alias.mjs';
+
+const publicProfile = profile => ({ ...profile, alias: publicWechatAlias(profile.alias) });
 
 export function createContactService({ workspace, store }) {
   return {

@@ -5,6 +5,7 @@ import { tmpdir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
 import { createWorkspaceService } from '../tools/Wx/server/workspace-service.mjs';
 import { createContactService } from '../tools/Wx/server/contacts/service.mjs';
+import { createFeatureStore } from '../tools/Wx/server/feature-store.mjs';
 
 /** Boundary: workspace authorization and lifecycle tests use only synthetic scans and native doubles, never Weixin. */
 const identity = { pid: 32100, startedAt: '2026-10-30T01:00:00.1234567Z' };
@@ -54,19 +55,23 @@ test('one pinned friend is the only send target even when other contacts are lis
   assert.equal(calls.sent.length, 0);
 });
 test('contact browsing does not prepare a sender and can open any listed profile', async t => {
-  const { service, calls, rows, runtime, failingTargets } = await fixture(t);
-  runtime.contactProfile = async ({ contactId }) => ({ username: contactId });
-  const contacts = createContactService({ workspace: service, store: { write: async (_binding, _feature, _id, value) => value } });
+  const { service, directory, calls, rows, runtime, failingTargets } = await fixture(t);
+  const aliases = { fixture_alice: 'fixture_alice', fixture_bob: 'wxid_fixtureopaque' };
+  runtime.contactProfile = async ({ contactId }) => ({ username: contactId, alias: aliases[contactId] });
+  const contacts = createContactService({ workspace: service, store: createFeatureStore({ directory }) });
   await service.select(identity);
 
   failingTargets.add('fixture_alice');
   assert.deepEqual((await contacts.list()).items, [contact('fixture_alice')]);
   assert.equal(service.getState().target, null);
 
-  rows([contact('fixture_alice'), contact('fixture_bob')]);
+  rows([contact('fixture_alice'), contact('fixture_bob'), contact('fixture_no_alias')]);
   await contacts.list({ refresh: true });
-  for (const contactId of ['fixture_alice', 'fixture_bob']) {
-    assert.equal((await contacts.profile(contactId, { refresh: true })).username, contactId);
+  for (const [contactId, alias] of [['fixture_alice', 'fixture_alice'], ['fixture_bob', ''], ['fixture_no_alias', '']]) {
+    const profile = await contacts.profile(contactId, { refresh: true });
+    assert.equal(profile.username, contactId);
+    assert.equal(profile.alias, alias);
+    assert.deepEqual(await contacts.profile(contactId), profile);
   }
   await assert.rejects(service.bindTarget({ contactId: 'fixture_bob' }), { code: 'CONTACT_SCOPE' });
   assert.equal(calls.sent.length, 0);
@@ -106,6 +111,32 @@ test('a repeated request id cannot submit native text twice or change its conten
   assert.equal((await service.sendText(request)).status, 'sent');
   await assert.rejects(service.sendText({ ...request, content: 'different' }), { code: 'REQUEST_ID_CONFLICT' });
   assert.equal(calls.sent.length, 1);
+});
+
+test('a known native preflight rejection keeps sending available and reserves the failed request', async t => {
+  const { service, runtime, calls } = await fixture(t);
+  const bind = runtime.bindTarget;
+  runtime.bindTarget = async contact => {
+    const result = await bind(contact);
+    return { ...result, capabilities: { ...result.capabilities, sticker: true } };
+  };
+  runtime.sendSticker = async () => {
+    throw Object.assign(new Error('fixture native busy'), { code: 'NATIVE_BUSY', outcome: 'not-sent' });
+  };
+  await service.select(identity);
+  await service.readContacts();
+  const sticker = { requestId: 'fixture-busy-sticker', emoticonId: 'sticker:fixture' };
+  await assert.rejects(service.sendSticker(sticker), { code: 'NATIVE_BUSY', outcome: 'not-sent' });
+  assert.equal(service.getState().lastReceipt.status, 'failed');
+  assert.equal(service.getState().capabilities.sticker, true);
+  assert.equal((await service.sendSticker(sticker)).status, 'failed');
+  runtime.sendSticker = async input => {
+    calls.sent.push(input);
+    return { status: 'submitted' };
+  };
+  assert.equal((await service.sendSticker({ ...sticker, requestId: 'fixture-later-sticker' })).status, 'submitted');
+  assert.equal((await service.sendText({ requestId: 'fixture-later-text', content: 'fixture' })).status, 'sent');
+  assert.equal(calls.sent.length, 2);
 });
 
 test('a repeated native feature action reserves once and never repeats the operation', async t => {

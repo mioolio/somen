@@ -5,23 +5,19 @@
 .sidebar-footer { margin: auto -19px 0; border-top: 1px solid var(--color-border); padding: 20px 27px; font-size: 12px; color: var(--color-muted); }
 .sidebar-footer:hover, .sidebar-footer.router-link-active { color: var(--color-primary); }
 .workspace-body { width: calc(100% - 236px); margin-left: 236px; display: flex; flex-direction: column; min-height: 100vh; }
-.topbar { min-height: 77px; flex-shrink: 0; padding: 0 42px; background: var(--color-topbar); border-bottom: 1px solid var(--color-border); display: flex; align-items: center; }
-.breadcrumbs { display: flex; align-items: center; flex-wrap: wrap; min-width: 0; gap: 8px; color: var(--color-muted); font-size: 12px; overflow-wrap: anywhere; }
-.breadcrumbs strong { font-weight: 500; color: var(--color-secondary); }
 .main-content { width: 100%; max-width: 1480px; margin: 0 auto; padding: 38px 42px 45px; flex-grow: 1; }
 .host-empty { text-align: center; padding: 86px 24px; margin-top: 30px; }
 .host-empty h1 { font-size: 22px; font-weight: 600; }
 .host-empty p { color: var(--color-muted); font-size: 13px; line-height: 1.8; margin: 14px 0 25px; }
 .host-failures { display: inline-block; text-align: left; color: var(--color-muted); font-size: 12px; line-height: 1.8; padding: 0 20px; margin-bottom: 22px; }
 @media (min-width: 1600px) { .main-content { padding-top: 48px; } }
-@media (max-width: 1050px) { .sidebar { width: 205px; padding-left: 14px; padding-right: 14px; } .workspace-body { width: calc(100% - 205px); margin-left: 205px; } .sidebar-footer { margin-left: -14px; margin-right: -14px; padding-left: 22px; padding-right: 22px; } .topbar { padding: 0 26px; } .main-content { padding: 30px 26px; } }
+@media (max-width: 1050px) { .sidebar { width: 205px; padding-left: 14px; padding-right: 14px; } .workspace-body { width: calc(100% - 205px); margin-left: 205px; } .sidebar-footer { margin-left: -14px; margin-right: -14px; padding-left: 22px; padding-right: 22px; } .main-content { padding: 30px 26px; } }
 @media (max-width: 760px) {
   .sidebar { position: static; width: 100%; padding: 18px 20px 12px; border-right: 0; border-bottom: 1px solid var(--color-border); }
   .workspace { flex-direction: column; }
   .brand { min-height: 35px; padding: 0; font-size: 18px; }
   .sidebar-footer { margin: 10px 0 0; padding: 8px 0 2px; align-self: flex-start; border-top: 0; }
-  .workspace-body { width: 100%; margin-left: 0; }
-  .topbar { min-height: 55px; padding: 12px 22px; }
+  .workspace-body { width: 100%; margin-left: 0; min-height: 0; flex: 1; }
   .main-content { padding: 25px 20px 34px; }
   .host-empty { margin-top: 10px; padding: 55px 20px; }
 }

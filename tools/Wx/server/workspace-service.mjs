@@ -136,10 +136,10 @@ export function createWorkspaceService({ scan = async () => normalizeSnapshot(aw
       await monitor.recordEvent('send.completed', { operation: kind, code: status.toUpperCase() });
       return lastReceipt;
     } catch (error) {
-      // A failed preflight is known not to have entered native code. Only a
-      // submission attempt can produce an unknown outcome and pause this binding.
-      if (nativeAttempted) blocked = true;
-      lastReceipt = { requestId: input.requestId, status: nativeAttempted ? 'unknown' : 'failed', deliveryConfirmed: false };
+      // The worker also performs checks before entering the native send RPC.
+      const unknown = nativeAttempted && error?.outcome !== 'not-sent';
+      if (unknown) blocked = true;
+      lastReceipt = { requestId: input.requestId, status: unknown ? 'unknown' : 'failed', deliveryConfirmed: false };
       await journal.finish(input.requestId, lastReceipt).catch(() => {});
       await monitor.recordEvent('send.failed', { operation: kind, error });
       throw error;

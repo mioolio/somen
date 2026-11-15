@@ -22,12 +22,14 @@ const catalogLoaded = ref(false);
 const sendRevision = ref(0);
 const { workspace, loading, busy, error, connected, canSend, bindingKey, refresh, selectTarget } = useWorkspace();
 const { chats, selected, current, loading: chatsLoading, error: chatsError, load } = useWorkChats(bindingKey);
+const testConversation = computed(() => chats.value.find(contact => contact.isSendTarget));
 const ownConversation = computed(() => Boolean(current.value?.isSendTarget && workspace.value.target?.id === current.value.id));
 const active = computed(() => connected.value && workspace.value.status === 'active');
+const showTestConversation = computed(() => active.value && testConversation.value && !current.value?.isSendTarget);
 const readyForCurrent = computed(() => ownConversation.value && canSend.value);
 const canBind = computed(() => active.value && current.value?.isSendTarget && !ownConversation.value);
 const { sending, receipt, error: sendError, enabled, sendText, sendImage, sendEmoticon } = useWorkspaceSend({ workspace, canSend: readyForCurrent, bindingKey, refresh });
-const needsSelection = computed(() => !loading.value && !bindingKey.value);
+const needsSelection = computed(() => !loading.value && (!bindingKey.value || workspace.value.status === 'lost'));
 const instanceStatus = computed(() => {
   if (loading.value) return '加载中';
   if (!connected.value) return '未连接';
@@ -37,6 +39,11 @@ const instanceStatus = computed(() => {
 function showCatalog() {
   catalogLoaded.value = true;
   catalog.value.showModal();
+}
+function openTestConversation() {
+  catalog.value.close();
+  selected.value = testConversation.value.id;
+  pane.value = 'chat';
 }
 async function submit(send, data) {
   const id = selected.value;
@@ -57,23 +64,22 @@ watch([() => route.path, bindingKey], ([path, key]) => {
 
 <template>
   <WechatPage title="工作">
-    <template #actions>
-      <RouterLink v-if="bindingKey" to="/wechat" class="wx-text-button">平台选择器</RouterLink>
-    </template>
     <div v-if="error || workspace.reason?.message" class="wx-work-alert" role="alert">
       <span>{{ error || workspace.reason.message }}</span>
-      <button type="button" class="wx-text-button" :disabled="busy" @click="refresh({ clearErrors: true })">重试</button>
+      <button v-if="error" type="button" class="wx-text-button" :disabled="busy" @click="refresh({ clearErrors: true })">重试</button>
     </div>
     <section class="wx-work-status-card surface" aria-label="当前工作实例">
       <div class="wx-work-section-title">
         <h2>当前实例</h2>
         <span class="wx-work-status" :class="{ active }">{{ instanceStatus }}</span>
       </div>
-      <div v-if="workspace.binding" class="wx-work-current">
-        <span>PID {{ workspace.binding.pid }}</span>
-        <span v-if="workspace.binding.version">{{ workspace.binding.version }}</span>
+      <div class="wx-work-current">
+        <template v-if="workspace.binding">
+          <span>PID {{ workspace.binding.pid }}</span>
+          <span>{{ workspace.binding.version }}</span>
+        </template>
+        <RouterLink v-if="needsSelection" to="/wechat" class="wx-text-button">选择工作微信</RouterLink>
       </div>
-      <RouterLink v-else-if="needsSelection" to="/wechat" class="wx-text-button">选择工作微信</RouterLink>
     </section>
     <div v-if="bindingKey" class="wx-work-grid" :class="{ 'has-conversation': current, 'contacts-collapsed': contactsCollapsed }">
       <WorkspaceContacts :key="bindingKey" v-model:collapsed="contactsCollapsed" :chats="chats" :selected="selected" :loading="chatsLoading" :error="chatsError" :catalog-available="Boolean(bindingKey)"
@@ -92,18 +98,26 @@ watch([() => route.path, bindingKey], ([path, key]) => {
           <WorkspaceProfile v-else :key="`profile:${bindingKey}:${current.id}`" :chat="current" />
           <WorkspaceComposer v-if="ownConversation" v-show="pane === 'chat'" :key="`${bindingKey}:${current.id}`" :enabled="enabled" :busy="sending || busy"
             :capabilities="workspace.capabilities" :receipt="receipt" :error="sendError" @text="submit(sendText, $event)" @image="submit(sendImage, $event)" @emoticons="showCatalog" />
-          <div v-else-if="pane === 'chat'" class="wx-work-compose-availability">
-            <button v-if="canBind" type="button" class="button button-secondary" :disabled="busy || sending || chatsLoading" @click="selectTarget(current)">启用发送</button>
-            <p v-else>当前会话不可发送</p>
+          <div v-else-if="pane === 'chat' && active && !chatsLoading && !chatsError" class="wx-work-compose-availability">
+            <button v-if="canBind" type="button" class="button button-primary" :disabled="busy || sending" @click="selectTarget(current)">{{ busy ? '正在启用' : '启用发送' }}</button>
+            <button v-else-if="showTestConversation" type="button" class="wx-text-button" @click="openTestConversation">打开测试会话</button>
+            <p v-else>未找到指定测试联系人</p>
           </div>
         </template>
-        <p v-else class="wx-work-placeholder">选择联系人</p>
+        <div v-else class="wx-work-placeholder">
+          <p>选择联系人</p>
+          <button v-if="showTestConversation" type="button" class="wx-text-button" @click="openTestConversation">打开测试会话</button>
+        </div>
       </section>
     </div>
     <dialog ref="catalog" class="wx-work-catalog" aria-label="表情包">
       <WorkspaceEmoticons v-if="catalogLoaded" title="表情包" :binding-key="bindingKey" :browse-only="!ownConversation" :enabled="enabled"
-        :busy="sending || busy" :capabilities="workspace.capabilities" @send="submitEmoticon" />
-      <footer class="wx-work-catalog-footer"><button class="wx-text-button" type="button" @click="catalog.close()">关闭</button></footer>
+        :busy="sending || busy" :capabilities="workspace.capabilities" @send="submitEmoticon" @loaded="refresh()" />
+      <footer class="wx-work-catalog-footer">
+        <button v-if="showTestConversation" class="wx-text-button" type="button" @click="openTestConversation">打开测试会话</button>
+        <button v-else-if="canBind" class="wx-text-button" type="button" :disabled="busy || sending || chatsLoading" @click="selectTarget(current)">{{ busy ? '正在启用' : '启用发送' }}</button>
+        <button class="wx-text-button" type="button" @click="catalog.close()">关闭</button>
+      </footer>
     </dialog>
   </WechatPage>
 </template>

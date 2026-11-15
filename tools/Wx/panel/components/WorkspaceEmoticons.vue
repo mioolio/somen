@@ -1,11 +1,14 @@
 <script setup>
 /** 边界：服务端真实表情目录、只读预览与独立发送操作；媒体只允许同源或图片 data URL。 */
-import { computed, ref, toRef } from 'vue';
+import { computed, ref, toRef, watch } from 'vue';
 import { useEmoticons } from '../composables/use-emoticons.js';
 import { emoticonCapability } from '../utils/emoticon-catalog.js';
 const props = defineProps({ title: { type: String, default: '表情' }, enabled: Boolean, busy: Boolean, browseOnly: Boolean, capabilities: { type: Object, default: () => ({}) }, bindingKey: { type: String, default: '' } });
-defineEmits(['send']);
+const emit = defineEmits(['send', 'loaded']);
 const { query, groupId, groups, items, supported, loading, error, message, load } = useEmoticons(toRef(props, 'bindingKey'));
+watch(() => groups.value.some(group => group.id === 'builtin-emoji'), available => {
+  if (available) emit('loaded');
+});
 const available = item => {
   const capability = emoticonCapability(item);
   return Boolean(item.sendable !== false && capability && props.capabilities?.[capability] === true);
@@ -40,6 +43,7 @@ const tiles = computed(() => items.value.map(item => ({ ...item, previewUrl: saf
       </div>
     </div>
     <p v-else class="wx-work-empty" :role="loading ? 'status' : undefined">{{ loading ? '加载中' : error || message || (supported ? '暂无表情' : bindingKey ? '表情暂不可用' : '请先选择工作微信') }}</p>
+    <p v-if="tiles.length && message" class="wx-work-error" role="status">{{ message }}</p>
     <dialog ref="previewDialog" class="wx-work-emoticon-dialog"><img v-if="preview" :src="preview.previewUrl" :alt="preview.title || '表情'" /><button class="wx-text-button" type="button" @click="previewDialog.close()">关闭</button></dialog>
   </section>
 </template>

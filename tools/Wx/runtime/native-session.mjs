@@ -7,6 +7,7 @@ import { retainNativeOwner } from './resident-owner.mjs';
 import { createTargetLifetime } from './target-lifetime.mjs';
 import { readStickerPreview } from './sticker-preview.mjs';
 import { readMomentsImage, createMomentsPreview } from './moments-image.mjs';
+import { publicWechatAlias } from './contact-alias.mjs';
 
 const residentOwners = new Set();
 
@@ -100,10 +101,10 @@ export async function openNativeSession({ binding: requested, onEvent = () => {}
   onEvent({ type: 'native.ready', version: binding.version });
   async function send(method, input, { idleChecked = false } = {}) {
     const kind = { sendText: 'text', sendImage: 'image', sendSticker: 'sticker' }[method];
-    if (!allowed(kind)) throw Object.assign(new Error('当前版本此发送能力尚未验证。'), { code: 'NATIVE_SEND_UNVERIFIED' });
+    if (!allowed(kind)) throw Object.assign(new Error('当前版本此发送能力尚未验证。'), { code: 'NATIVE_SEND_UNVERIFIED', statusCode: 409, outcome: 'not-sent' });
     await requireLive();
-    if (!recipient) throw Object.assign(new Error('尚未绑定测试联系人。'), { code: 'TEST_TARGET_REQUIRED' });
-    if (!idleChecked && !await waitIdle()) throw Object.assign(new Error('微信仍在处理上一项操作。'), { code: 'NATIVE_BUSY' });
+    if (!recipient) throw Object.assign(new Error('尚未绑定测试联系人。'), { code: 'TEST_TARGET_REQUIRED', statusCode: 409, outcome: 'not-sent' });
+    if (!idleChecked && !await waitIdle()) throw Object.assign(new Error('微信仍在处理上一项操作。'), { code: 'NATIVE_BUSY', statusCode: 409, outcome: 'not-sent' });
     onEvent({ type: 'native.send-start', kind, requestId: input.requestId });
     const result = await scripts.get('send').exports[method]({ ...input, to: recipient.id });
     if (result.status === 'unknown') blocked = true;
@@ -156,7 +157,7 @@ export async function openNativeSession({ binding: requested, onEvent = () => {}
         throw Object.assign(new Error('联系人快照未通过校验。'), { code: 'CONTACT_SNAPSHOT_INVALID' });
       }
       contactsSnapshot = result.contacts.map(row => ({ id: row.username, displayName: row.displayName, nickname: row.nickname, remark: row.remark,
-        alias: row.alias === row.username ? '' : row.alias, avatarUrl: row.avatarUrl || '', isFriend: row.isFriend, type: row.type }));
+        alias: publicWechatAlias(row.alias), avatarUrl: row.avatarUrl || '', isFriend: row.isFriend, type: row.type }));
       onEvent({ type: 'native.contacts-read', count: contactsSnapshot.length });
       return { contacts: contactsSnapshot, complete: false, source: 'loaded-contact-cache', scannedAt: new Date().toISOString(), capabilities: sendingCapabilities() };
     },

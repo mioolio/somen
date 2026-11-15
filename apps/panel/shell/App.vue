@@ -28,16 +28,6 @@ const settingsPath = computed(() => activePlatform.value?.settings ?? host.value
     </aside>
 
     <div class="workspace-body">
-      <header class="topbar">
-        <div class="breadcrumbs">
-          <strong v-if="route.path === settingsPath">设置</strong>
-          <template v-else-if="activePlatform">
-            <span>{{ activePlatform.label }}</span>
-            <template v-if="activeModule"><span aria-hidden="true">›</span><strong>{{ activeModule.label }}</strong></template>
-          </template>
-          <strong v-else>工作台</strong>
-        </div>
-      </header>
       <main class="main-content" id="main-content"><RouterView /></main>
     </div>
   </div>
