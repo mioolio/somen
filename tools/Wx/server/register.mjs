@@ -7,21 +7,23 @@ import { registerContactRoutes } from './contacts/register.mjs';
 import { registerStickerRoutes } from './stickers/register.mjs';
 import { registerMomentsRoutes } from './moments/register.mjs';
 import { registerChatRoutes } from './chats/register.mjs';
+import { openSettings, registerSettingsRoutes } from './settings.mjs';
 
 /** Boundary: this platform owns /api/wechat only; no central route table is modified. */
-export function register({ router, onDispose }) {
+export async function register({ router, onDispose }) {
   const service = createScanService();
   router.get('/instances', () => service.scan());
   onDispose(() => service.dispose());
   const directory = fileURLToPath(new URL('../../../.local/wechat/', import.meta.url));
-  const workspace = createWorkspaceService({ directory });
-  registerWorkspaceRoutes(router, workspace);
-  const context = { workspace, store: createFeatureStore({ directory }) };
+  const settings = await openSettings(directory);
+  const workspace = createWorkspaceService({ directory, scan: () => service.scan({ fresh: true }) });
+  // Restore starts alongside panel discovery. The first state read shares this attempt.
+  registerWorkspaceRoutes(router, workspace, workspace.restore());
+  registerSettingsRoutes(router, settings);
+  const context = { workspace, settings, store: createFeatureStore({ directory }) };
   registerContactRoutes(router, context);
   registerStickerRoutes(router, context);
   registerMomentsRoutes(router, context);
-  onDispose(registerChatRoutes(router, workspace, directory));
+  onDispose(registerChatRoutes(router, workspace, directory, settings));
   onDispose(() => workspace.dispose());
-  // Restore in the background so slow OS metadata cannot stall plugin registration.
-  void workspace.restore();
 }

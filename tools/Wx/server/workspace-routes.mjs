@@ -1,7 +1,10 @@
 /** Boundary: work-account and action HTTP registration belongs solely to this platform. */
-export function registerWorkspaceRoutes(router, workspace) {
+export function registerWorkspaceRoutes(router, workspace, ready) {
   router.get('/diagnostics', () => workspace.getDiagnostics());
-  router.get('/workspace', () => workspace.getState());
+  router.get('/workspace', async () => {
+    await ready;
+    return workspace.getState();
+  });
   router.post('/workspace/select', async ({ readJson }) => workspace.select(await readJson()));
   router.post('/workspace/contacts', () => workspace.readContacts());
   router.post('/workspace/target', async ({ readJson }) => workspace.bindTarget(await readJson()));

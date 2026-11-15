@@ -22,6 +22,7 @@ export function createWorkspaceService({ scan = async () => normalizeSnapshot(aw
   directory = fileURLToPath(new URL('../../../.local/wechat/', import.meta.url)),
 } = {}) {
   let binding = null, runtime = null, contacts = [], target = null, blocked = false, lastReceipt = null;
+  let conversationList;
   let runtimeCapabilities = {};
   const runtimeScopes = new WeakMap();
   const pauses = createWorkspacePauses();
@@ -45,13 +46,7 @@ export function createWorkspaceService({ scan = async () => normalizeSnapshot(aw
   }
   async function active() { requireActive(await monitor.checkNow()); }
   async function ensureRuntime() {
-    await active();
-    if (binding && !binding.version) {
-      const snapshot = await scan();
-      const instance = snapshot.instances.find(row => row.pid === binding.pid && row.startedAt === binding.startedAt && row.account?.id === binding.accountId);
-      if (!instance) throw noSend('工作微信已变化。');
-      binding = { ...binding, version: instance.version, executablePath: instance.executablePath };
-    }
+    requireActive();
     if (!runtime) {
       const revision = runtimeRevision;
       const eventScope = monitor.captureEventScope();
@@ -69,6 +64,21 @@ export function createWorkspaceService({ scan = async () => normalizeSnapshot(aw
       runtime = created;
     }
     return runtime;
+  }
+  async function collectContacts() {
+    const result = await (await ensureRuntime()).contacts();
+    requireActive();
+    contacts = individualContacts(result.contacts, binding.accountId);
+    const friends = new Set(contacts.map(row => row.id));
+    conversationList = { items: result.contacts.map(row => ({ ...row, isFriend: friends.has(row.id) })), complete: result.complete === true };
+    if (contacts.length === 1 && target?.id === contacts[0].id && target.displayName === contacts[0].displayName) {
+      runtimeCapabilities = { ...runtimeCapabilities, ...result.capabilities };
+      target = contacts[0];
+    } else {
+      runtimeCapabilities = result.capabilities || {};
+      target = null;
+    }
+    return conversationList;
   }
   function getState() {
     const state = monitor.getState();
@@ -141,8 +151,12 @@ export function createWorkspaceService({ scan = async () => normalizeSnapshot(aw
     readNative: operation => exclusive(async () => {
       const current = await ensureRuntime();
       const result = await operation({ runtime: current, binding: { ...binding }, contacts: [...contacts], target });
-      await active();
+      requireActive();
       return result;
+    }),
+    readConversations: ({ refresh = false } = {}) => exclusive(() => {
+      requireActive();
+      return !refresh && conversationList ? conversationList : collectContacts();
     }),
     nativeAction: (input, operation) => exclusive(async () => {
       const current = await ensureRuntime();
@@ -187,40 +201,32 @@ export function createWorkspaceService({ scan = async () => normalizeSnapshot(aw
       if (disposed) throw noSend('工作会话已停止。', 'WORKSPACE_DISPOSED');
       const instance = snapshot.instances.find(row => row.pid === input.pid && row.startedAt === input.startedAt && row.account?.verified === true && row.role === 'main');
       if (!instance) throw noSend('微信身份已变化，请刷新列表。');
+      const next = { pid: instance.pid, startedAt: instance.startedAt, accountId: instance.account.id, version: instance.version, executablePath: instance.executablePath };
       if (binding?.pid === instance.pid && binding.startedAt === instance.startedAt && binding.accountId === instance.account.id) {
         // Selecting an existing binding is navigation, not native teardown or a send-error reset.
-        if (monitor.getState().status !== 'active') await monitor.select(binding);
+        if (monitor.getState().status !== 'active') await monitor.select(binding, snapshot);
+        binding = next;
         return getState();
       }
       // Fence the previous runtime locally; its independent native owner may outlive this selection.
       const previous = runtime;
       pauses.remember(binding, { blocked, lastReceipt });
       runtimeRevision++;
-      runtime = null; runtimeCapabilities = {}; contacts = []; target = null;
+      runtime = null; runtimeCapabilities = {}; contacts = []; target = null; conversationList = undefined;
       retiredRuntimes.retire(previous, previous ? runtimeScopes.get(previous) : undefined);
-      binding = { pid: instance.pid, startedAt: instance.startedAt, accountId: instance.account.id, version: instance.version, executablePath: instance.executablePath };
+      binding = next;
       ({ blocked, lastReceipt } = pauses.restore(binding));
-      await monitor.select(binding);
+      await monitor.select(binding, snapshot);
       return getState();
     }),
     readContacts: ({ prepareTarget = true } = {}) => exclusive(async () => {
-      const previousTarget = target, previousCapabilities = runtimeCapabilities;
-      target = null;
-      const current = await ensureRuntime();
-      const result = await current.contacts();
-      await active();
-      contacts = individualContacts(result.contacts || [], binding.accountId);
-      runtimeCapabilities = result.capabilities || {};
-      if (contacts.length === 1) {
-        const contact = contacts[0];
-        if (prepareTarget) {
-          const prepared = await current.bindTarget(contact);
-          runtimeCapabilities = prepared.capabilities || {};
-          await active(); target = contact;
-        } else if (contact.id === previousTarget?.id && contact.displayName === previousTarget.displayName) {
-          runtimeCapabilities = { ...previousCapabilities, ...runtimeCapabilities };
-          target = contact;
-        }
+      const result = await collectContacts();
+      if (prepareTarget && contacts.length === 1) {
+        target = null;
+        const prepared = await runtime.bindTarget(contacts[0]);
+        runtimeCapabilities = prepared.capabilities || {};
+        await active();
+        target = contacts[0];
       }
       await monitor.recordEvent('contacts.loaded', { count: contacts.length });
       return { ...getState(), contactsComplete: result.complete === true };
@@ -243,10 +249,7 @@ export function createWorkspaceService({ scan = async () => normalizeSnapshot(aw
     restore: () => exclusive(async () => {
       const state = await monitor.restore();
       if (state.selected) {
-        const snapshot = await scan();
-        const instance = snapshot.instances.find(row => row.pid === state.selected.pid && row.startedAt === state.selected.startedAt
-          && row.account?.verified === true && row.account.id === state.selected.accountId);
-        binding = { ...state.selected, ...(instance ? { version: instance.version, executablePath: instance.executablePath } : {}) };
+        binding = { ...state.selected, ...monitor.getProcessDetails() };
       }
       // Restored monitoring never restores a sending target or attaches automatically.
       return getState();

@@ -1,13 +1,10 @@
 import { createChatArchive } from './archive.mjs';
 
 /** Boundary: read local chat history for the selected account, independent of the sending recipient. */
-export function registerChatRoutes(router, workspace, directory) {
+export function registerChatRoutes(router, workspace, directory, settings) {
   const archive = createChatArchive(directory);
   const pageSize = 50;
-  router.get('/chats', () => workspace.readNative(async ({ runtime }) => {
-    const { contacts } = await runtime.contacts();
-    return { items: contacts.map(({ id, displayName }) => ({ id, displayName })) };
-  }));
+  router.get('/chats', ({ url }) => workspace.readConversations({ refresh: url.searchParams.get('refresh') === '1' }));
   router.get('/chats/history', async ({ url }) => {
     const contactId = url.searchParams.get('contactId');
     const end = url.searchParams.get('before');
@@ -23,9 +20,9 @@ export function registerChatRoutes(router, workspace, directory) {
         limit = 200;
         messages = await read();
       }
-      return { accountId: binding.accountId, messages, limit };
+      return { accountId: binding.accountId, messages: messages.map(row => ({ ...row, isSelf: row.senderUsername === binding.accountId })), limit };
     });
-    const items = archive.remember(page.accountId, contactId, page.messages);
+    const items = archive.remember(page.accountId, contactId, page.messages, settings.get().traceEnabled);
     if (items.length < page.limit) return { items, nextCursor: null };
     // end_time is inclusive. Pass the complete boundary second to the next page.
     const oldest = Math.min(...items.map(row => Number(row.createTime)));

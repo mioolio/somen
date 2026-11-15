@@ -1,0 +1,18 @@
+/* 边界：工作页聊天记录布局与消息气泡。 */
+.wx-work-history { display: flex; flex-direction: column; flex: 1; min-height: 0; }
+.wx-work-history-controls { display: flex; align-items: center; gap: 10px; padding: 4px 14px; }
+.wx-work-history-refresh { margin-left: auto; }
+.wx-work-history-viewport { flex: 1; min-height: 0; overflow: auto; padding: 0 16px 16px; }
+.wx-work-history-viewport:focus-visible { outline: 2px solid #83cfa8; outline-offset: -2px; }
+.wx-work-chat-messages { display: grid; gap: 18px; margin: 0; padding: 8px 0; list-style: none; }
+.wx-work-chat-messages li { display: flex; align-items: flex-end; gap: 9px; min-width: 0; }
+.wx-work-chat-messages li.own { justify-content: flex-end; }
+.wx-work-chat-messages li.recalled { justify-content: center; }
+.wx-work-chat-messages .wx-contact-avatar { width: 32px; height: 32px; }
+.wx-work-chat-item { display: flex; flex-direction: column; align-items: flex-start; gap: 5px; min-width: 0; max-width: min(84%, 680px); }
+.wx-work-chat-meta { display: flex; flex-wrap: wrap; gap: 2px 8px; min-width: 0; color: #6a756d; font-size: 11px; overflow-wrap: anywhere; }
+.wx-work-chat-content { padding: 9px 12px; border-radius: 6px; background: #e9ece9; color: #202821; font-size: 14px; line-height: 1.55; white-space: pre-wrap; overflow-wrap: anywhere; }
+.wx-work-chat-messages .own .wx-work-chat-item { align-items: flex-end; }
+.wx-work-chat-messages .own .wx-work-chat-content { background: #9ee67f; }
+.wx-work-chat-messages .recalled .wx-work-chat-item { align-items: center; }
+.wx-work-chat-recall { color: #6a756d; font-size: 12px; }

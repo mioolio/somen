@@ -1,0 +1,54 @@
+<script setup>
+/** 边界：编辑本机留痕设置并提供错误日志入口。 */
+import { onMounted, ref } from 'vue';
+import { ChevronRight } from 'lucide-vue-next';
+import { workspaceRequest, updateWorkspace } from '../../api/workspace.js';
+
+const settings = ref(null);
+const busy = ref(false);
+const error = ref('');
+async function load() {
+  busy.value = true;
+  error.value = '';
+  try { settings.value = await workspaceRequest('/settings'); }
+  catch (cause) { error.value = cause.message; }
+  finally { busy.value = false; }
+}
+async function toggle(event) {
+  const traceEnabled = event.target.checked;
+  event.target.checked = settings.value.traceEnabled;
+  busy.value = true;
+  error.value = '';
+  try { settings.value = await updateWorkspace('/settings', { traceEnabled }); }
+  catch (cause) { error.value = cause.message; }
+  finally { busy.value = false; }
+}
+onMounted(load);
+</script>
+
+<template>
+  <div class="wx-settings">
+    <h1>设置</h1>
+    <div class="surface wx-settings-panel">
+      <label v-if="settings" class="wx-settings-row">
+        <span><strong>留痕记录</strong><small>在本机保存已读取的消息和朋友圈，用于查看撤回或删除前的内容。</small></span>
+        <input type="checkbox" role="switch" :checked="settings.traceEnabled" :disabled="busy" @change="toggle" />
+      </label>
+      <p v-else-if="busy" class="wx-settings-row" role="status">读取中</p>
+      <button v-else class="button button-secondary" type="button" @click="load">重试</button>
+      <RouterLink to="/wechat/diagnostics" class="wx-settings-row"><span>错误日志</span><ChevronRight :size="16" /></RouterLink>
+      <p v-if="error" class="wx-settings-error" role="alert">{{ error }}</p>
+    </div>
+  </div>
+</template>
+
+<style scoped>
+.wx-settings { max-width: 640px; }
+.wx-settings h1 { margin: 0 0 18px; font-size: 23px; }
+.wx-settings-panel { padding: 0 18px; }
+.wx-settings-row { display: flex; min-height: 63px; align-items: center; justify-content: space-between; margin: 0; padding-block: 12px; gap: 14px; }
+.wx-settings-row + .wx-settings-row { border-top: 1px solid var(--color-border); }
+.wx-settings-row small { display: block; margin-top: 4px; color: var(--color-muted); font-size: 12px; }
+.wx-settings-row input { flex-shrink: 0; width: 20px; height: 20px; accent-color: #07a96d; }
+.wx-settings-error { color: #ab2430; }
+</style>

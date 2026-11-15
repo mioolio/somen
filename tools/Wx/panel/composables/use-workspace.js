@@ -6,14 +6,20 @@ import { ref, computed, onMounted, onBeforeUnmount } from 'vue';
 import { readWorkspace, updateWorkspace } from '../api/workspace.js';
 
 const emptyWorkspace = () => ({ binding: null, status: 'idle', contacts: [], target: null, capabilities: {} });
+let pendingSelection;
+// 实例选择的响应可直接用于本次工作页导航，避免往返再取同一快照。
+export function primeWorkspace(value) { pendingSelection = value; }
+
 export function useWorkspace() {
-  const workspace = ref(emptyWorkspace());
-  const loading = ref(true);
+  const initial = pendingSelection;
+  pendingSelection = undefined;
+  const workspace = ref(initial ? { ...emptyWorkspace(), ...initial } : emptyWorkspace());
+  const loading = ref(!initial);
   const busy = ref(false);
   const readError = ref('');
   const actionError = ref('');
   const error = computed(() => actionError.value || readError.value);
-  const connected = ref(false);
+  const connected = ref(Boolean(initial));
   let controller;
   let requestVersion = 0;
   let disposed = false;
@@ -82,7 +88,7 @@ export function useWorkspace() {
     return binding ? `${binding.pid}:${binding.startedAt}:${binding.accountId}` : '';
   });
   onMounted(() => {
-    void refresh();
+    if (!initial) void refresh();
     timer = setInterval(() => {
       if (document.visibilityState === 'visible') void refresh();
     }, 5000);
@@ -90,7 +96,6 @@ export function useWorkspace() {
   onBeforeUnmount(() => { disposed = true; controller?.abort(); requestVersion++; clearInterval(timer); });
   return {
     workspace, loading, busy, error, connected, canSend, bindingKey, refresh,
-    loadContacts: () => change('/workspace/contacts', {}),
     selectTarget: contact => change('/workspace/target', { contactId: contact.id }),
   };
 }

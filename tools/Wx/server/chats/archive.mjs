@@ -22,19 +22,21 @@ export function createChatArchive(directory) {
   }
 
   return {
-    remember(accountId, chatId, messages) {
-      if (!messages.length) return messages;
+    remember(accountId, chatId, messages, record) {
+      if (!messages.length || (!record && !messages.some(message => message.recalled))) return messages;
       if (!database) open();
       const account = createHash('sha256').update(accountId).digest('hex');
-      database.exec('BEGIN IMMEDIATE');
-      try {
-        for (const message of messages) {
-          if (message.serverId !== '0' && !message.recalled) save.run(account, chatId, message.serverId, JSON.stringify(message));
+      if (record) {
+        database.exec('BEGIN IMMEDIATE');
+        try {
+          for (const message of messages) {
+            if (message.serverId !== '0' && !message.recalled) save.run(account, chatId, message.serverId, JSON.stringify(message));
+          }
+          database.exec('COMMIT');
+        } catch (error) {
+          database.exec('ROLLBACK');
+          throw error;
         }
-        database.exec('COMMIT');
-      } catch (error) {
-        database.exec('ROLLBACK');
-        throw error;
       }
       return messages.map(message => {
         if (!message.recalled) return message;

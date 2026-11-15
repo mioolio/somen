@@ -44,6 +44,7 @@
     "sticker": true
   },
   "capabilities": {
+    "verifyBinding": true,
     "contacts": true,
     "chatHistory": true,
     "contactProfile": true,

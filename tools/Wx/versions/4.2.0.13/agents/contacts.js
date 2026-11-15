@@ -138,27 +138,24 @@ function cachedContacts() {
   const n = number64(p.add(16), max, 'E_CONTACTS_STRING_SIZE');
   const capacity = number64(p.add(24), 1048576, 'E_CONTACTS_STRING_CAPACITY');
   if (capacity < n || (capacity < 16 && capacity !== 15)) throw Error('E_CONTACTS_STRING_LAYOUT');
-  const data = capacity < 16 ? p : p.readPointer();
-  readable(data, n + 1);
+  const data = capacity < 16 ? p : readable(p.readPointer(), n + 1);
   if (data.add(n).readU8() !== 0) throw Error('E_CONTACTS_STRING_TERMINATOR');
+  if (n === 0) return '';
   const value = data.readUtf8String(n);
   if (typeof value !== 'string' || value.includes('\0'))
    throw Error('E_CONTACTS_STRING_ENCODING');
   return value;
  }
- const task = pair(), account = pair(), registry = pair(), storePair = pair(), afterAccount = pair();
+ const getAccount = fn(0x47220, 'pointer', ['pointer']);
+ const task = currentTask(), account = pair(), registry = pair(), storePair = pair(), afterAccount = pair();
  let mutex = null, locked = false, result = null;
  try {
-  lastContactPhase='current-task';
-  fn(0x4a5ad0, 'pointer', ['pointer'])(task);
-  if (task.readPointer().isNull()) throw Error('E_NATIVE_TASK_SCOPE');
   lastContactPhase='account';
-  fn(0x47220, 'pointer', ['pointer'])(account);
-  const accountPointer = account.readPointer();
-  if (accountPointer.isNull() || accountPointer.toString() !== capturedBinding.account)
+  getAccount(account);
+  const proof = identityFromOwner(account);
+  if (proof.account !== capturedBinding.account || proof.self !== capturedBinding.self)
    throw Error('E_ACCOUNT_OR_TARGET_CHANGED');
-  readable(accountPointer, 0x470);
-  if (!accountPointer.readPointer().equals(base.add(0x90d7fe8))) throw Error('E_CONTACTS_ACCOUNT_TYPE');
+  const accountPointer = readable(account.readPointer(), 0x470);
   const center = readable(accountPointer.add(0x460).readPointer(), 0xc8);
   const centerControl = readable(accountPointer.add(0x468).readPointer(), 0x10);
   if (!center.readPointer().equals(base.add(0x927fd08)) || centerControl.add(8).readS32() <= 0)
@@ -204,7 +201,8 @@ function cachedContacts() {
    if (!node.add(8).readPointer().equals(previous) || !next.add(8).readPointer().equals(node))
     throw Error('E_CONTACTS_CHAIN_LINK');
    nodes.add(node.toString());
-   const value = readable(node.add(0x30).readPointer(), 0xf8);
+   // Contact reflection registers alias at +0x28 and avatar URLs at +0x138/+0x158.
+   const value = readable(node.add(0x30).readPointer(), 0x178);
    const control = readable(node.add(0x38).readPointer(), 0x10);
    // Borrow node-owned contact references while holding the store mutex. No contact refcount is changed.
    if (control.add(8).readS32() <= 0 || control.add(12).readS32() <= 0)
@@ -215,7 +213,8 @@ function cachedContacts() {
    ids.add(username);
    const type = value.add(4).readU32(), alias = string(value.add(0x28), maxNameBytes);
    const remark = string(value.add(0x78), maxNameBytes), nickname = string(value.add(0xd8), maxNameBytes);
-   rows.push({username, type, nickname, remark, alias, displayName: remark || nickname || '（未命名）'});
+   const avatarUrl = string(value.add(0x158), maxNameBytes) || string(value.add(0x138), maxNameBytes);
+   rows.push({username, type, nickname, remark, alias, avatarUrl, displayName: remark || nickname || '（未命名）'});
    previous = node;
    node = next;
   }
@@ -236,9 +235,10 @@ function cachedContacts() {
   // Validate again after unlock while retaining the original account owner, avoiding a pointer reuse window.
   if (result !== null && cleanupError === null) {
    try {
-    fn(0x47220, 'pointer', ['pointer'])(afterAccount);
-    if (binding !== capturedBinding || binding.generation !== generation ||
-        afterAccount.readPointer().toString() !== capturedBinding.account) throw Error('E_ACCOUNT_OR_TARGET_CHANGED');
+    getAccount(afterAccount);
+    const current = identityFromOwner(afterAccount);
+    if (binding !== capturedBinding || current.account !== capturedBinding.account || current.self !== capturedBinding.self)
+     throw Error('E_ACCOUNT_OR_TARGET_CHANGED');
    } catch (error) {cleanupError = error;}
   }
   // Reverse acquisition order. Pairs stay alive until all borrowed fields have been copied and the lock released.
@@ -251,7 +251,7 @@ function cachedContacts() {
 }
 
 let knownContacts=new Set();
-async function contactsSnapshot() { if(!binding||runtimeBlocked) throw Error('E_READ_NOT_READY'); const result=await queue(() => {verifyAccount();return cachedContacts();}); knownContacts=new Set(result.contacts.map(row=>row.username));contactSnapshotValidated=true; return {pid:Process.id,self:binding.self,bindingRevision,...result,automaticMessagesSent:0}; }
+async function contactsSnapshot() { if(!binding||runtimeBlocked) throw Error('E_READ_NOT_READY'); const result=await queue(cachedContacts); knownContacts=new Set(result.contacts.map(row=>row.username));contactSnapshotValidated=true; return {pid:Process.id,self:binding.self,bindingRevision,...result,automaticMessagesSent:0}; }
 
 async function accountLayout(){if(!binding)throw Error('E_BINDING');return await queue(()=>{const task=currentTask(),account=pair();try{fn(0x47220,'pointer',['pointer'])(account);const p=account.readPointer();if(p.isNull()||p.toString()!==binding.account)throw Error('E_ACCOUNT');const m=moduleVerified(),v=p.readPointer(),f=v.add(0x38).readPointer();if(v.compare(m.base)<0||v.compare(m.base.add(m.size))>=0||f.compare(m.base)<0||f.compare(m.base.add(m.size))>=0)throw Error('E_ACCOUNT_TYPE');return {accountVtableRva:v.sub(m.base).toString(),getterSlot38Rva:f.sub(m.base).toString(),nativeSendCalled:false};}finally{release(account);release(task);}});}
 
@@ -325,4 +325,10 @@ async function rebind(config){return establishBinding(config,true);}
 async function account(){if(!binding||runtimeBlocked)throw Error('E_READ_NOT_READY');const proof=await queue(()=>accountData());return {pid:Process.id,generation:binding.generation,bindingRevision,source:'reverse-native',scope:'current-account',self:proof.self,displayName:proof.displayName,nameAvailable:proof.nameAvailable,accountVerified:true,automaticMessagesSent:0};}
 
 
-rpc.exports={inspect,prepare,account:()=>readRequest(account),contacts:()=>readRequest(contactsSnapshot)};
+async function verifyBinding(){
+ if(!binding||runtimeBlocked)throw Error('E_READ_NOT_READY');
+ const proof=await queue(verifyAccount);
+ return {pid:Process.id,generation:binding.generation,bindingRevision,self:proof.self,accountVerified:true};
+}
+
+rpc.exports={inspect,prepare,account:()=>readRequest(account),verifyBinding:()=>readRequest(verifyBinding),contacts:()=>readRequest(contactsSnapshot)};

@@ -13,10 +13,10 @@ export function createScanService({ probe = scanWindowsProcesses, now = () => Da
   let disposed = false;
   const controller = new AbortController();
   return {
-    async scan() {
+    async scan({ fresh = false } = {}) {
       if (disposed) throw Object.assign(new Error('微信插件已停止。'), { code: 'PLUGIN_STOPPED' });
-      if (last && now() - completedAt < ttl) return { ...last, cached: true };
       if (inFlight) return inFlight;
+      if (!fresh && last && now() - completedAt < ttl) return { ...last, cached: true };
       const started = now();
       inFlight = Promise.resolve().then(() => probe({ signal: controller.signal })).then(raw => {
         const result = normalizeSnapshot(raw, {

@@ -57,6 +57,5 @@ export function useWorkspaceSend({ workspace, canSend, bindingKey, refresh }) {
       if (typeof emoticonId !== 'string' || !emoticonId.trim() || (kind !== undefined && !['emoji', 'sticker'].includes(kind))) return Promise.resolve(false);
       return send(kind === 'sticker' ? '/send/sticker' : '/send/emoticon', { emoticonId });
     },
-    clearUncertain: () => { uncertain.value = false; },
   };
 }

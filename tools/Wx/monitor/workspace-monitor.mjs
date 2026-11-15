@@ -25,7 +25,7 @@ export function createWorkspaceMonitor({
   if (typeof scan !== 'function') throw new TypeError('A fresh workspace scan function is required.');
   let state = { status: 'idle', selected: null, canSend: false, selectedAt: null, lastCheckedAt: null, reason: null };
   let reference = null, timer, inFlight, inFlightGeneration, selectionInFlight, disposed = false, generation = 0;
-  let processName = 'Weixin.exe', processVersion = null, lastOperation = null;
+  let processName = 'Weixin.exe', processVersion = null, executablePath = null, lastOperation = null;
   const seenCrashEvents = new Set();
   const childDisposers = new Set();
   const getState = () => structuredClone({ ...state, logStatus: logger.getStatus() });
@@ -117,7 +117,7 @@ export function createWorkspaceMonitor({
     inFlight = operation;
     return operation;
   }
-  async function performSelection(value) {
+  async function performSelection(value, freshSnapshot) {
     if (disposed) throw Object.assign(new Error('微信跟踪已停止。'), { code: 'MONITOR_DISPOSED' });
     const selected = requireWorkspaceIdentity(value);
     const currentGeneration = ++generation;
@@ -125,10 +125,11 @@ export function createWorkspaceMonitor({
     state = { ...state, status: 'idle', selected, canSend: false, reason: null };
     reference = sessionReference(selected);
     processVersion = null;
+    executablePath = null;
     lastOperation = null;
     seenCrashEvents.clear();
     let snapshot;
-    try { snapshot = await scan(); }
+    try { snapshot = freshSnapshot ?? await scan(); }
     catch (error) {
       if (!disposed && currentGeneration === generation) {
         state = { ...state, status: 'interrupted', reason: { code: 'WORKSPACE_SCAN_FAILED', message: '工作微信状态查询失败，请重新选择。' } };
@@ -145,8 +146,10 @@ export function createWorkspaceMonitor({
       emit();
       throw Object.assign(new Error(reason.message), { code: reason.code });
     }
-    processName = snapshot.instances.find(row => row.pid === selected.pid)?.processName || 'Weixin.exe';
-    processVersion = snapshot.instances.find(row => row.pid === selected.pid)?.version || null;
+    const instance = snapshot.instances.find(row => row.pid === selected.pid);
+    processName = instance.processName || 'Weixin.exe';
+    processVersion = instance.version || null;
+    executablePath = instance.executablePath || null;
     try {
       await store.write(selected, true);
       if (disposed || currentGeneration !== generation) return getState();
@@ -162,9 +165,9 @@ export function createWorkspaceMonitor({
       throw error;
     }
   }
-  async function select(value) {
+  async function select(value, freshSnapshot) {
     if (selectionInFlight) throw Object.assign(new Error('正在切换工作微信，请稍后。'), { code: 'WORKSPACE_SELECTION_BUSY' });
-    const operation = performSelection(value);
+    const operation = performSelection(value, freshSnapshot);
     selectionInFlight = operation;
     try { return await operation; }
     finally { if (selectionInFlight === operation) selectionInFlight = undefined; }
@@ -187,6 +190,7 @@ export function createWorkspaceMonitor({
     context: () => ({ ...captureEventScope(), ...lastOperation }) });
   return {
     select, restore, checkNow, getState, captureEventScope,
+    getProcessDetails: () => ({ version: processVersion, executablePath }),
     async getDiagnostics() {
       return { logStatus: logger.getStatus(), events: await logger.readRecent(), crashEvents: structuredClone(state.crashEvents || []) };
     },

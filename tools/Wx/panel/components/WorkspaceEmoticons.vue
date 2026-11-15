@@ -24,9 +24,9 @@ const tiles = computed(() => items.value.map(item => ({ ...item, previewUrl: saf
 </script>
 
 <template>
-  <section class="wx-work-emoticons surface" :class="{ 'wx-work-emoticons-browse': browseOnly }">
+  <section class="wx-work-emoticons">
     <div class="wx-work-section-title">
-      <component :is="browseOnly ? 'h1' : 'h2'">{{ title }}</component>
+      <h2>{{ title }}</h2>
       <button class="wx-work-icon-button" aria-label="刷新表情" title="刷新表情" :disabled="loading || !bindingKey" @click="load({ refresh: true })"><RefreshCw :size="16" :class="{ spinning: loading }" /></button>
     </div>
     <div class="wx-work-emoticon-controls"><label class="wx-work-search"><Search :size="16" /><input v-model="query" type="search" placeholder="搜索表情" aria-label="搜索表情" :disabled="!supported && !items.length" /></label><div v-if="groups.length" class="wx-work-tabs" role="tablist" aria-label="表情分组"><button role="tab" :aria-selected="!groupId" :class="{ selected: !groupId }" @click="groupId = ''">全部</button><button v-for="group in groups" :key="group.id" role="tab" :aria-selected="groupId === group.id" :class="{ selected: groupId === group.id }" @click="groupId = group.id">{{ group.label }}</button></div></div>
@@ -36,7 +36,7 @@ const tiles = computed(() => items.value.map(item => ({ ...item, previewUrl: saf
           <img v-if="item.previewUrl" :src="item.previewUrl" :alt="item.title || '表情'" loading="lazy" decoding="async" />
           <span v-else-if="item.text" class="wx-work-emoji-text">{{ item.text }}</span><Smile v-else :size="28" />
         </button>
-        <small>{{ item.title || item.id }}</small>
+        <small>{{ item.title || '表情' }}</small>
         <button v-if="!browseOnly" class="wx-work-emoticon-send" :aria-label="`发送${item.title || '表情'}`" :disabled="!canSend(item)" @click="$emit('send', { emoticonId: item.id, kind: item.kind })">发送</button>
       </div>
     </div>

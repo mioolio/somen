@@ -71,6 +71,25 @@ test('contact browsing does not prepare a sender and can open any listed profile
   assert.equal(service.getState().target.id, 'fixture_alice');
   assert.equal(service.getState().capabilities.text, true);
 });
+test('initial chat list shares one read and refresh or instance switch reloads it', async t => {
+  const { service, calls, instance, rows } = await fixture(t);
+  await service.select(identity);
+  assert.equal(calls.scans, 1);
+  rows([contact('fixture_alice'), contact('fixture@chatroom')]);
+  const [first, second] = await Promise.all([service.readConversations(), service.readConversations()]);
+  assert.equal(first, second);
+  assert.equal(calls.contacts, 1);
+  assert.deepEqual(first.items.map(item => item.isFriend), [true, false]);
+  assert.equal(service.getState().contacts.length, 1);
+  assert.equal(service.getState().target, null);
+  await service.readConversations({ refresh: true });
+  assert.equal(calls.contacts, 2);
+  instance({ ...current, pid: current.pid + 1 });
+  await service.select({ ...identity, pid: identity.pid + 1 });
+  rows([contact('fixture_bob')]);
+  assert.equal((await service.readConversations()).items[0].id, 'fixture_bob');
+  assert.equal(calls.contacts, 3);
+});
 test('a repeated request id cannot submit native text twice or change its content', async t => {
   const { service, calls } = await fixture(t);
   await service.select(identity); await service.readContacts();

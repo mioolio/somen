@@ -18,10 +18,16 @@ test('chat pages preserve same-second rows and recover only matching archived re
     contacts: async () => ({ contacts: [{ id: chatId, displayName: '测试群' }] }),
     chatHistory: async ({ limit, endTime }) => records.filter(row => endTime === undefined || Number(row.createTime) <= endTime).slice(0, limit),
   };
-  const close = registerChatRoutes(router, { readNative: operation => operation({ binding, runtime }) }, directory);
+  let traceEnabled = true;
+  const settings = { get: () => ({ traceEnabled }) };
+  const workspace = {
+    readConversations: async () => ({ items: (await runtime.contacts()).contacts }),
+    readNative: operation => operation({ binding, runtime }),
+  };
+  const close = registerChatRoutes(router, workspace, directory, settings);
   const history = (before = null) => routes.get('/chats/history')({ url: new URL(`http://localhost/?contactId=${chatId}${before === null ? '' : `&before=${before}`}`) });
   try {
-    assert.deepEqual(await routes.get('/chats')(), { items: [{ id: chatId, displayName: '测试群' }] });
+    assert.deepEqual(await routes.get('/chats')({ url: new URL('http://localhost/') }), { items: [{ id: chatId, displayName: '测试群' }] });
     const first = await history();
     assert.equal(first.items.length, 48);
     assert.equal(first.nextCursor, 100);
@@ -29,13 +35,18 @@ test('chat pages preserve same-second rows and recover only matching archived re
     assert.equal(older.items.length, 6);
     assert.equal(older.nextCursor, null);
 
+    traceEnabled = false;
+    records = [{ serverId: '88', type: '1', createTime: '201', content: 'trace disabled' }];
+    await history();
     records = [{ serverId: '90', type: '10002', createTime: '201', recalled: true, recalledServerId: '1' },
       { serverId: '51', type: '10002', createTime: '100', recalled: true },
-      { serverId: '52', type: '10002', createTime: '100' }];
+      { serverId: '52', type: '10002', createTime: '100' },
+      { serverId: '88', type: '10002', createTime: '202', recalled: true }];
     const recalled = await history();
     assert.equal(recalled.items[0].recalledMessage.content, 'fixture 1');
     assert.equal(recalled.items[1].recalledMessage.content, 'fixture 51');
     assert.equal(recalled.items[2].recalledMessage, undefined);
+    assert.equal(recalled.items[3].recalledMessage, undefined);
 
     binding.accountId = 'account-b';
     assert.ok((await history()).items.every(row => !row.recalledMessage));

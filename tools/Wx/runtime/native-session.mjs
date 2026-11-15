@@ -71,7 +71,8 @@ export async function openNativeSession({ binding: requested, onEvent = () => {}
   }
   async function requireLive() {
     if (detached || blocked) throw Object.assign(new Error('原生运行已停止，需重新选择工作微信。'), { code: 'NATIVE_RUNTIME_BLOCKED' });
-    const current = await (await load('contacts')).exports.account();
+    const api = (await load('contacts')).exports;
+    const current = await (definition.capabilities?.verifyBinding ? api.verifyBinding() : api.account());
     if (current.pid !== binding.pid || current.self !== binding.accountId || current.generation !== generation || !current.accountVerified) {
       blocked = true;
       throw Object.assign(new Error('工作微信账号已变化。'), { code: 'WORK_ACCOUNT_CHANGED' });
@@ -146,14 +147,16 @@ export async function openNativeSession({ binding: requested, onEvent = () => {}
   }
   return {
     async contacts() {
-      await requireLive();
+      if (detached || blocked || quiesced) throw Object.assign(new Error('原生运行已停止，需重新选择工作微信。'), { code: 'NATIVE_RUNTIME_BLOCKED' });
+      if (!definition.capabilities?.verifyBinding) await requireLive();
       const result = await read.exports.contacts();
       if (result.pid !== binding.pid || result.self !== binding.accountId || result.generation !== generation
         || !result.cacheSnapshotComplete || !Array.isArray(result.contacts) || result.contacts.length !== result.count || result.count > 4096) {
         blocked = true;
         throw Object.assign(new Error('联系人快照未通过校验。'), { code: 'CONTACT_SNAPSHOT_INVALID' });
       }
-      contactsSnapshot = result.contacts.map(row => ({ id: row.username, displayName: row.displayName, nickname: row.nickname, remark: row.remark, alias: row.alias, type: row.type }));
+      contactsSnapshot = result.contacts.map(row => ({ id: row.username, displayName: row.displayName, nickname: row.nickname, remark: row.remark,
+        alias: row.alias === row.username ? '' : row.alias, avatarUrl: row.avatarUrl || '', type: row.type }));
       onEvent({ type: 'native.contacts-read', count: contactsSnapshot.length });
       return { contacts: contactsSnapshot, complete: false, source: 'loaded-contact-cache', scannedAt: new Date().toISOString(), capabilities: sendingCapabilities() };
     },

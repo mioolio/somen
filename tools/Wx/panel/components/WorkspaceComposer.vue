@@ -1,9 +1,9 @@
 <script setup>
 /** 边界：文字和本地图片草稿；文件只在本页内存中，按一次点击发出一次发送事件。 */
 import { ref, computed, watch, onBeforeUnmount } from 'vue';
-import { Send, ImagePlus, X } from 'lucide-vue-next';
-const props = defineProps({ enabled: Boolean, busy: Boolean, capabilities: { type: Object, default: () => ({}) }, target: { type: Object, default: null }, bindingKey: { type: String, default: '' }, receipt: { type: Object, default: null }, uncertain: Boolean, error: { type: String, default: '' } });
-const emit = defineEmits(['text', 'image', 'checked']);
+import { Send, ImagePlus, Smile, X } from 'lucide-vue-next';
+const props = defineProps({ enabled: Boolean, busy: Boolean, capabilities: { type: Object, required: true }, receipt: Object, error: String });
+const emit = defineEmits(['text', 'image', 'emoticons']);
 const mode = ref('text');
 const text = ref('');
 const file = ref(null);
@@ -48,7 +48,6 @@ async function submit() {
   } catch (failure) { fileError.value = failure.message; }
   finally { reading.value = false; }
 }
-watch(() => props.bindingKey, () => { text.value = ''; clearImage(); });
 watch(() => props.receipt, value => {
   if (value?.status === 'sent' || value?.status === 'submitted') { text.value = ''; clearImage(); }
 });
@@ -56,9 +55,12 @@ onBeforeUnmount(clearImage);
 </script>
 
 <template>
-  <section class="wx-work-composer surface">
-    <div class="wx-work-section-title"><h2>发送</h2><span v-if="target" class="wx-work-recipient">{{ target.displayName || target.id }}</span></div>
-    <div class="wx-work-tabs" role="tablist" aria-label="消息类型"><button type="button" role="tab" :aria-selected="mode === 'text'" :class="{ selected: mode === 'text' }" @click="mode = 'text'">文字</button><button type="button" role="tab" :aria-selected="mode === 'image'" :class="{ selected: mode === 'image' }" @click="mode = 'image'">图片</button></div>
+  <section class="wx-work-composer" aria-label="编写消息">
+    <div class="wx-work-tabs" aria-label="消息类型">
+      <button type="button" :aria-pressed="mode === 'text'" :class="{ selected: mode === 'text' }" @click="mode = 'text'">文字</button>
+      <button type="button" :aria-pressed="mode === 'image'" :class="{ selected: mode === 'image' }" @click="mode = 'image'">图片</button>
+      <button type="button" title="表情包" aria-label="表情包" @click="$emit('emoticons')"><Smile :size="17" /></button>
+    </div>
     <template v-if="capability">
       <textarea v-if="mode === 'text'" v-model="text" class="wx-work-message" aria-label="消息" placeholder="消息" :disabled="busy" maxlength="1024"></textarea>
       <div v-else class="wx-work-image-draft"><input ref="fileInput" type="file" accept="image/png,image/jpeg,image/gif,image/webp,image/bmp" class="sr-only" aria-label="选择图片" :disabled="busy" @change="pickImage" /><div v-if="file" class="wx-work-image-preview"><img :src="preview" :alt="file.name" /><span>{{ file.name }}</span><button type="button" class="wx-work-icon-button" aria-label="移除图片" :disabled="busy" @click="clearImage"><X :size="16" /></button></div><button v-else type="button" class="wx-work-image-pick" :disabled="busy" @click="fileInput?.click()"><ImagePlus :size="25" />选择图片</button></div>
@@ -66,6 +68,6 @@ onBeforeUnmount(clearImage);
     <p v-else class="wx-work-empty">{{ mode === 'text' ? '文字发送暂不可用' : '图片发送暂不可用' }}</p>
     <p v-if="fileError || error" class="wx-work-error" role="alert">{{ fileError || error }}</p>
     <p v-else-if="mode === 'text' && textInvalid" class="wx-work-error" role="alert">文字上限为 1024 UTF-8 字节</p>
-    <div class="wx-work-compose-footer"><span class="wx-work-receipt" aria-live="polite">{{ receiptLabel }}</span><button class="button button-primary" :disabled="!ready" @click="submit"><Send :size="15" />{{ busy ? '发送中' : '发送' }}</button></div>
+    <div class="wx-work-compose-footer"><span class="wx-work-receipt" aria-live="polite">{{ receiptLabel }}</span><button class="button wx-work-send" type="button" :disabled="!ready" @click="submit"><Send :size="15" />{{ busy ? '发送中' : '发送' }}</button></div>
   </section>
 </template>

@@ -4,6 +4,7 @@ import { RefreshCw, Clock3, Activity } from 'lucide-vue-next';
 import { useRouter } from 'vue-router';
 import { useInstances } from '../../composables/use-instances.js';
 import { usePlatformSelection } from '../../composables/use-platform-selection.js';
+import { primeWorkspace } from '../../composables/use-workspace.js';
 import { formatTime, formatDuration } from '../../utils/format.js';
 import ScanStats from '../../components/ScanStats.vue';
 import ScanToolbar from '../../components/ScanToolbar.vue';
@@ -17,7 +18,11 @@ const { snapshot, loading, error, query, autoRefresh, filteredInstances, scan } 
 const router = useRouter();
 const { selecting, selectingKey, error: selectionError, select, instanceKey, isWorking } = usePlatformSelection();
 async function setAsWork(instance) {
-  if (await select(instance)) await router.push({ name: 'wechat.workspace' });
+  const workspace = await select(instance);
+  if (!workspace) return;
+  primeWorkspace(workspace);
+  try { await router.push({ name: 'wechat.workspace' }); }
+  finally { primeWorkspace(undefined); }
 }
 </script>
 

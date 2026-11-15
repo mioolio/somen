@@ -1,40 +1,53 @@
-/* 边界：工作模块布局、当前实例状态和联系人，不覆盖宿主。 */
-.wx-workspace { min-width: 0; }
-.wx-work-heading { display: flex; align-items: center; justify-content: space-between; gap: 20px; margin-bottom: 26px; }
-.wx-work-heading h1 { font-size: 27px; font-weight: 650; letter-spacing: -.6px; margin: 0; }
-.wx-work-back { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; color: var(--color-muted); padding: 7px 0 7px 8px; }
-.wx-work-back:hover { color: var(--color-primary); }
-.wx-work-status-card, .wx-work-contacts, .wx-work-composer, .wx-work-emoticons { min-width: 0; padding: 22px; }
-.wx-work-section-title { display: flex; align-items: center; justify-content: space-between; gap: 14px; margin-bottom: 19px; min-height: 20px; }
-.wx-work-section-title h2 { font-size: 14px; font-weight: 600; margin: 0; }
-.wx-work-count { color: var(--color-muted); font-size: 12px; font-weight: 400; margin-left: 4px; }
-.wx-work-current { display: flex; flex-wrap: wrap; gap: 8px 18px; align-items: baseline; margin-bottom: 16px; min-width: 0; }
-.wx-work-current strong { font-size: 14px; font-weight: 550; overflow-wrap: anywhere; }
-.wx-work-current > span { color: var(--color-muted); font-size: 12px; font-variant-numeric: tabular-nums; }
-.wx-work-current:last-child { margin-bottom: 0; }
-.wx-work-status { display: flex; align-items: center; gap: 5px; font-size: 12px; color: #936e32; white-space: nowrap; }
-.wx-work-status.active { color: #21815e; }
-.wx-work-icon-button { display: inline-flex; flex-shrink: 0; align-items: center; justify-content: center; border: 1px solid var(--color-border); border-radius: 8px; background: white; color: var(--color-muted); min-width: 36px; height: 36px; padding: 7px; }
-.wx-work-icon-button:hover:not(:disabled) { color: var(--color-primary); border-color: #b2c7f6; }
-.wx-work-text-button { display: inline-flex; align-items: center; gap: 6px; border: 0; background: transparent; color: var(--color-primary); padding: 4px 0 4px 6px; font-size: 12px; white-space: nowrap; }
-.wx-work-grid { display: grid; grid-template-columns: minmax(230px, .85fr) minmax(0, 1.65fr); gap: 20px; margin-top: 20px; align-items: start; }
-.wx-work-right { display: flex; flex-direction: column; gap: 20px; min-width: 0; }
-.wx-work-input { width: 100%; min-width: 0; border: 1px solid #dfe6ef; border-radius: 7px; height: 36px; padding: 0 10px; color: var(--color-text); font-size: 12px; }
-.wx-work-input::placeholder { color: var(--color-muted); }
-.wx-work-contact-list { padding: 0; list-style: none; margin: 0; max-height: 420px; overflow-y: auto; }
-.wx-work-input + .wx-work-contact-list { margin-top: 16px; }
-.wx-work-contact-button { display: flex; align-items: center; gap: 10px; width: 100%; padding: 10px 8px; border: 0; border-radius: 8px; background: transparent; color: inherit; text-align: left; }
-.wx-work-contact-button:hover { background: #f4f7fb; }
-.wx-work-contact-button[aria-pressed="true"] { background: #edf3ff; }
-.wx-work-contact-button:focus-visible { outline-offset: -3px; }
-.wx-work-contact-avatar { display: grid; place-items: center; width: 33px; height: 33px; flex-shrink: 0; background: #eef6f2; color: #4b987d; border-radius: 9px; }
-.wx-work-contact-name { min-width: 0; flex: 1; }
-.wx-work-contact-list strong { display: block; font-size: 13px; font-weight: 550; overflow-wrap: anywhere; }
-.wx-work-contact-list small { display: block; font-size: 11px; color: var(--color-muted); margin-top: 5px; overflow-wrap: anywhere; }
-.wx-work-selected { display: flex; align-items: center; gap: 3px; color: #21815e; font-size: 11px; white-space: nowrap; }
-.wx-work-contact-status { margin-top: 10px; color: var(--color-muted); font-size: 12px; }
-.wx-work-empty { font-size: 12px; color: var(--color-muted); line-height: 1.8; padding: 18px 0; }
-.wx-work-alert { display: flex; justify-content: space-between; align-items: center; gap: 10px; padding: 13px 16px; margin-bottom: 18px; border: 1px solid #f1dfd5; border-radius: 9px; background: #fff7f2; color: #8a603f; font-size: 13px; overflow-wrap: anywhere; }
-.wx-work-initial-loading { display: grid; place-items: center; min-height: 160px; color: var(--color-muted); }
-@media (max-width: 900px) { .wx-work-grid { grid-template-columns: minmax(0, 1fr); } }
-@media (max-width: 760px) { .wx-work-heading h1 { font-size: 22px; } .wx-work-heading { margin-bottom: 22px; } .wx-work-grid, .wx-work-right { gap: 16px; } .wx-work-status-card, .wx-work-contacts, .wx-work-composer, .wx-work-emoticons { padding: 18px; } }
+/* 边界：工作页列表、主面板和共享控件，仅作用于微信工作区。 */
+.wx-workspace { --wx-border: #e0e5e0; --wx-green: #087548; display: flex; flex-direction: column; min-width: 0; min-height: 500px; height: 100dvh; }
+.wx-work-grid { display: grid; flex: 1; grid-template-columns: minmax(210px, 28%) minmax(0, 1fr); min-height: 0; overflow: hidden; border-color: var(--wx-border); border-radius: 0; background: #f9faf9; box-shadow: none; }
+.wx-work-contacts { display: flex; flex-direction: column; min-width: 0; min-height: 0; background: #eff1ef; border-right: 1px solid var(--wx-border); }
+.wx-work-contact-toolbar { display: flex; align-items: center; gap: 8px; padding: 13px 10px; }
+.wx-work-contact-toolbar > .wx-work-search { flex: 1; width: auto; }
+.wx-work-contacts > p { padding: 12px; margin-top: 0; }
+.wx-work-contact-list { margin: 0; padding: 0 6px 8px; overflow: auto; list-style: none; }
+.wx-work-contact-button { display: flex; align-items: center; gap: 10px; width: 100%; min-height: 60px; padding: 8px 9px; border: 0; border-radius: 6px; background: transparent; color: inherit; text-align: left; }
+.wx-work-contact-button:hover { background: #e1e7e2; }
+.wx-work-contact-button[aria-pressed='true'] { background: #c4ecd3; color: #13482c; }
+.wx-work-contact-button:focus-visible { outline-color: #68b88b; outline-offset: -2px; }
+.wx-work-contact-name { min-width: 0; }
+.wx-work-contact-name strong, .wx-work-contact-name small { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.wx-work-contact-name strong { font-size: 14px; font-weight: 600; }
+.wx-work-contact-name small { margin-top: 4px; color: #5e6f64; font-size: 12px; }
+.wx-work-right { display: flex; flex-direction: column; min-width: 0; min-height: 0; }
+.wx-work-heading { display: flex; align-items: center; gap: 12px; min-height: 62px; padding: 10px 16px; border-bottom: 1px solid var(--wx-border); }
+.wx-work-heading h1 { flex: 1; min-width: 0; overflow: hidden; font-size: 17px; text-overflow: ellipsis; white-space: nowrap; }
+.wx-work-actions { display: flex; gap: 5px; }
+.wx-work-icon-button { display: inline-grid; place-items: center; flex: 0 0 auto; min-width: 34px; height: 34px; padding: 5px; border: 1px solid transparent; border-radius: 6px; background: transparent; color: #53635a; }
+.wx-work-icon-button:hover:not(:disabled) { background: #e7ede7; }
+.wx-work-icon-button[aria-pressed='true'] { background: #d9efdf; color: var(--wx-green); }
+.wx-work-text-button { display: inline-flex; align-items: center; align-self: center; gap: 4px; border: 0; background: transparent; color: var(--wx-green); font-size: 13px; white-space: nowrap; }
+.wx-work-mobile-back { display: none; }
+.wx-work-placeholder { display: flex; flex: 1; flex-direction: column; align-items: center; justify-content: center; gap: 10px; min-height: 95px; padding: 16px; color: #687970; font-size: 14px; text-align: center; }
+.wx-work-placeholder > svg { color: #8b9e91; }
+.wx-work-empty, .wx-work-compose-availability { color: #5e6f64; font-size: 13px; }
+.wx-work-compose-availability { padding: 12px 16px; border-top: 1px solid var(--wx-border); }
+.wx-work-alert { display: flex; justify-content: space-between; align-items: center; gap: 10px; padding: 10px 14px; border-bottom: 1px solid #f1dfd5; background: #fff7f2; color: #864b31; font-size: 13px; overflow-wrap: anywhere; }
+.wx-work-section-title { display: flex; align-items: center; gap: 10px; margin-bottom: 12px; }
+.wx-work-section-title h2 { font-size: 16px; font-weight: 650; }
+.wx-work-catalog { width: min(calc(100% - 32px), 680px); max-height: 85dvh; border: 1px solid var(--wx-border); border-radius: 10px; padding: 0; color: inherit; }
+.wx-work-catalog::backdrop { background: #26352b65; }
+.wx-work-catalog-close { position: absolute; top: 13px; right: 12px; font-size: 22px; line-height: 1; }
+.wx-work-emoticons { padding: 14px 16px 16px; }
+@media (max-width: 900px) {
+  .wx-work-grid { grid-template-columns: minmax(170px, 30%) minmax(0, 1fr); }
+}
+@media (max-width: 760px) {
+  .wx-workspace { height: calc(100dvh - 116px); min-height: 400px; }
+}
+@media (max-width: 680px) {
+  .wx-work-grid { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto minmax(145px, 1fr); }
+  .wx-work-right { grid-row: 1; }
+  .wx-work-contacts { grid-row: 2; border: 0; border-top: 1px solid var(--wx-border); }
+  .wx-work-grid.has-conversation { grid-template-rows: minmax(0, 1fr); }
+  .wx-work-grid.has-conversation .wx-work-contacts { display: none; }
+  .wx-work-mobile-back { display: inline-grid; }
+  .wx-work-placeholder { display: none; }
+  .wx-work-placeholder:has(a) { display: flex; }
+  .wx-work-heading { min-height: 52px; padding-inline: 10px; }
+}

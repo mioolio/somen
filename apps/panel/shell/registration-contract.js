@@ -36,6 +36,9 @@ export function validatePanelRegistration(registration, manifest) {
     }
   }
   visit(registration.routes);
+  if (registration.settings != null && (!owns(registration.settings) || !routePaths.has(normalized(registration.settings)))) {
+    throw new Error('平台设置未对应已注册路由');
+  }
   if (registration.navigation !== undefined) {
     if (!Array.isArray(registration.navigation) || !registration.navigation.length) throw new Error('平台导航无效');
     const ids = new Set();
