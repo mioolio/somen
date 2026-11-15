@@ -4,12 +4,13 @@ import { computed, onBeforeUnmount, onMounted, ref, shallowRef } from 'vue';
 import { workspaceRequest } from '../../api/workspace.js';
 import { formatTime } from '../../utils/format.js';
 import WechatPage from '../../components/WechatPage.vue';
+import { diagnosticTimeline } from './diagnostic-timeline.js';
 import './diagnostics.css';
 
 const diagnostics = shallowRef({ events: [], logStatus: null, tracking: null });
 const loading = ref(false);
 const error = ref('');
-const events = computed(() => [...diagnostics.value.events].reverse());
+const events = computed(() => diagnosticTimeline(diagnostics.value.events));
 const tracking = computed(() => diagnostics.value.tracking);
 const windowsStatus = {
   pending: '正在查询 Windows 故障记录',
@@ -109,7 +110,7 @@ onBeforeUnmount(() => { clearInterval(timer); lifetime.abort(); });
               <div v-if="event.faultModule"><dt>模块</dt><dd><code>{{ event.faultModule }}</code></dd></div>
               <div v-if="event.code || event.errorCode"><dt>{{ event.type === 'workspace.crash.event' || event.errorCode ? '异常码' : '代码' }}</dt><dd><code>{{ event.code || event.errorCode }}</code></dd></div>
               <div v-if="event.faultOffset"><dt>偏移</dt><dd><code>{{ event.faultOffset }}</code></dd></div>
-              <div v-if="event.eventId"><dt>Windows 事件</dt><dd>{{ event.eventId }}</dd></div>
+              <div v-if="event.windowsEvents || event.eventId"><dt>Windows 事件</dt><dd>{{ event.windowsEvents || event.eventId }}</dd></div>
               <div v-if="event.exitCode != null"><dt>退出码</dt><dd><code>{{ event.exitCode }}</code></dd></div>
               <div v-if="event.agent"><dt>原生脚本</dt><dd><code>{{ event.agent }}<template v-if="event.lineNumber">:{{ event.lineNumber }}<template v-if="event.columnNumber">:{{ event.columnNumber }}</template></template></code></dd></div>
               <div v-if="event.agentSha256" class="wx-diagnostics-wide"><dt>脚本散列</dt><dd><code>{{ event.agentSha256 }}</code></dd></div>

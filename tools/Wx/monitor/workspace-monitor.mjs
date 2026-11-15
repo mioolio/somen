@@ -32,6 +32,8 @@ export function createWorkspaceMonitor({
   let processName = 'Weixin.exe', processVersion = null, executablePath = null, lastOperation = null;
   let recentOperations = [];
   let crashTracking = null;
+  const crashTimers = new Map();
+  const crashQueries = new AbortController();
   const childDisposers = new Set();
   const getState = () => structuredClone({ ...state, logStatus: logger.getStatus() });
   // A runtime captures this once at creation; identity hashes alone cannot distinguish reselections.
@@ -39,6 +41,10 @@ export function createWorkspaceMonitor({
     pid: state.selected?.pid, startedAt: state.selected?.startedAt, version: processVersion });
   const emit = () => { try { onState(getState()); } catch { /* UI observers never own monitoring. */ } };
   const stopTimer = () => { clearTimeout(timer); timer = undefined; };
+  function stopCrashTimers() {
+    for (const timer of crashTimers.values()) clearTimeout(timer);
+    crashTimers.clear();
+  }
   const event = async (type, details = {}, scope) => {
     const source = scope === undefined ? captureEventScope() : scope;
     if (!source || !Number.isSafeInteger(source.generation) || source.generation < 0
@@ -66,10 +72,21 @@ export function createWorkspaceMonitor({
     }
     return logged;
   };
-  async function collectCrashEvents() {
-    const tracking = crashTracking;
+  function scheduleCrashCheck(tracking) {
     const delay = crashQueryDelays[tracking.attempts];
-    if (delay === undefined || now() < tracking.observedAt + delay) return;
+    if (disposed || state.status === 'stopped' || delay === undefined) return;
+    const timer = setTimeout(() => {
+      crashTimers.delete(tracking);
+      void collectCrashEvents(tracking);
+    }, Math.max(0, tracking.observedAt + delay - now()));
+    timer.unref?.();
+    crashTimers.set(tracking, timer);
+  }
+  async function collectCrashEvents(tracking) {
+    const delay = crashQueryDelays[tracking.attempts];
+    if (tracking.status === 'pending' || delay === undefined || now() < tracking.observedAt + delay) return;
+    clearTimeout(crashTimers.get(tracking));
+    crashTimers.delete(tracking);
     const { pid, startedAt, ...context } = tracking.scope;
     const observedUntil = new Date(tracking.observedAt).toISOString();
     const until = new Date(now()).toISOString();
@@ -81,8 +98,8 @@ export function createWorkspaceMonitor({
         const prior = await logger.readRecent(200, row => row.type === 'workspace.crash.event' && row.pid === pid && row.startedAt === startedAt).catch(() => []);
         for (const row of prior) tracking.logged.add(crashEventSignature(row));
       }
-      const records = await readCrashEvents({ pid, startedAt, processName: tracking.processName, observedUntil, until });
-      if (disposed) return;
+      const records = await readCrashEvents({ pid, startedAt, processName: tracking.processName, observedUntil, until }, { signal: crashQueries.signal });
+      if (disposed || state.status === 'stopped') return;
       const faultTime = [...tracking.records.values(), ...records]
         .reduce((earliest, record) => Math.min(earliest, Date.parse(record.time)), Infinity);
       const operation = tracking.operations.findLast(item => Date.parse(item.lastOperationAt) <= faultTime);
@@ -101,6 +118,7 @@ export function createWorkspaceMonitor({
       }
     } finally {
       tracking.checkedAt = new Date(now()).toISOString();
+      scheduleCrashCheck(tracking);
     }
   }
   function interrupt(reason) {
@@ -108,6 +126,7 @@ export function createWorkspaceMonitor({
     if (processLossCodes.has(reason.code) && !crashTracking) {
       crashTracking = { observedAt: now(), scope: captureEventScope(), operations: [...recentOperations], processName,
         attempts: 0, status: 'idle', checkedAt: null, code: null, logged: new Set(), records: new Map() };
+      scheduleCrashCheck(crashTracking);
     }
     if (state.reason?.code === 'WORKSPACE_PROCESS_TERMINATED' && processLossCodes.has(reason.code)) return;
     if (state.status === 'interrupted' && state.reason?.code === reason.code) return;
@@ -135,7 +154,7 @@ export function createWorkspaceMonitor({
         state.lastCheckedAt = new Date(now()).toISOString();
         const reason = inspectWorkspaceIdentity(snapshot, state.selected);
         if (reason) interrupt(reason);
-        if (crashTracking) await collectCrashEvents();
+        if (crashTracking) await collectCrashEvents(crashTracking);
       } catch (error) {
         if (!disposed && currentGeneration === generation) {
           state.lastCheckedAt = new Date(now()).toISOString();
@@ -257,7 +276,7 @@ export function createWorkspaceMonitor({
       return () => { release(); childDisposers.delete(release); };
     },
     async stop() {
-      generation++; stopTimer();
+      generation++; stopTimer(); stopCrashTimers();
       state = { ...state, status: 'stopped', canSend: false, reason: null };
       if (state.selected) await store.write(state.selected, false);
       emit();
@@ -265,7 +284,8 @@ export function createWorkspaceMonitor({
     },
     async dispose() {
       if (disposed) return;
-      disposed = true; generation++; stopTimer();
+      disposed = true; generation++; stopTimer(); stopCrashTimers();
+      crashQueries.abort();
       state = { ...state, status: 'stopped', canSend: false };
       for (const release of childDisposers) release();
       childDisposers.clear(); releaseHost();

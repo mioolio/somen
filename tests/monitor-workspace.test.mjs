@@ -176,6 +176,44 @@ test('observed process termination is tracked immediately and delayed Windows re
   assert.equal(records.filter(row => row.type === 'workspace.crash.event').length, 1);
   assert.equal(JSON.stringify(result.tracking).includes(identity.accountId), false);
 });
+test('delayed Windows evidence remains attached to the exited process after selecting a new instance', async t => {
+  t.mock.timers.enable({ apis: ['setTimeout'] });
+  const crash = { eventId: 1000, time: '2026-10-30T08:10:00.000Z', code: '0xc0000005', faultModule: 'ntdll.dll' };
+  let next = snapshot({ version: '4.2.0.13' }), current = Date.parse(crash.time);
+  const inputs = [];
+  const { monitor, logger } = fixture(async () => next, { now: () => current, readCrashEvents: async input => {
+    inputs.push(input);
+    return inputs.length > 1 ? [crash] : [];
+  } });
+  t.after(() => monitor.dispose());
+  let recorded;
+  const logged = new Promise(resolve => { recorded = resolve; });
+  const record = logger.record;
+  logger.record = async (...args) => {
+    const written = await record(...args);
+    if (args[0] === 'workspace.crash.event') recorded(args[1]);
+    return written;
+  };
+
+  await monitor.select(identity);
+  await monitor.recordEvent('native.detached', { reason: 'process-terminated' });
+  await monitor.checkNow();
+  assert.equal(inputs.length, 1);
+  const newIdentity = { ...identity, pid: 456, startedAt: '2026-10-30T08:10:01.1234567Z' };
+  next = snapshot(newIdentity);
+  await monitor.select(newIdentity);
+  current += 15000;
+  t.mock.timers.tick(15000);
+
+  const evidence = await logged;
+  assert.equal(evidence.pid, identity.pid);
+  assert.equal(evidence.startedAt, identity.startedAt);
+  assert.equal(inputs[1].observedUntil, crash.time);
+  const result = await monitor.getDiagnostics();
+  assert.equal(result.tracking.pid, newIdentity.pid);
+  assert.equal(result.tracking.status, 'active');
+  assert.deepEqual(result.crashEvents, []);
+});
 test('retired runtime events retain their original session and failed logs cannot interrupt a new binding', async t => {
   let current = snapshot();
   const { monitor, records, logger } = fixture(async () => current);

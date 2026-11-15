@@ -2,6 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { correlateCrashRecords } from '../tools/Wx/monitor/crash-records.mjs';
 import { readWindowsCrashEvents } from '../tools/Wx/monitor/crash-events.mjs';
+import { diagnosticTimeline } from '../tools/Wx/panel/pages/diagnostics/diagnostic-timeline.js';
 
 /** Boundary: crash attribution must distinguish two clients and remove raw event fields before diagnostics leave the reader. */
 const binding = { pid: 123, processName: 'Weixin.exe', startedAt: '2026-10-30T08:00:00.1234567Z', until: '2026-10-30T09:00:00.000Z' };
@@ -51,4 +52,14 @@ test('the Windows reader invokes a fixed bounded script and safely handles unava
   assert.equal(invocation[2].windowsHide, true);
   assert.equal(invocation[2].timeout, 8000);
   await assert.rejects(readWindowsCrashEvents(binding, { platform: 'win32', run: async () => { throw new Error('machine path'); } }), { code: 'CRASH_QUERY_FAILED' });
+});
+
+test('the failure timeline combines matching Windows records and orders by actual crash time', () => {
+  const first = { type: 'workspace.crash.event', pid: binding.pid, startedAt: binding.startedAt,
+    eventId: 1000, time: '2026-10-30T08:05:00Z', at: '2026-10-30T10:30:00Z' };
+  const later = { ...first, startedAt: '2026-10-30T08:20:00.1234567Z', time: '2026-10-30T08:21:00Z' };
+  const error = { type: 'native.operation-failed', at: '2026-10-30T08:10:00Z' };
+  const report = { ...first, eventId: 1001, time: '2026-10-30T08:05:05Z' };
+  const timeline = diagnosticTimeline([error, report, later, first, { ...first, at: '2026-10-30T10:40:00Z' }]);
+  assert.deepEqual(timeline, [{ ...later, windowsEvents: '1000' }, error, { ...first, windowsEvents: '1000 / 1001' }]);
 });
