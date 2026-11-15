@@ -1,7 +1,7 @@
-import { createMomentsMedia } from './media.mjs';
+import { momentsMediaUnavailable, readMomentsNetworkMedia } from './media.mjs';
 
 /** Boundary: account-scoped Moments timeline, compatible album reads and explicit post actions. */
-export function createMomentsService({ workspace, store, settings, media = createMomentsMedia() }) {
+export function createMomentsService({ workspace, store, settings }) {
   let currentKey, currentPages = new Map();
   const traceEnabled = () => settings?.get().traceEnabled !== false;
   const pagesFor = binding => {
@@ -14,27 +14,21 @@ export function createMomentsService({ workspace, store, settings, media = creat
     const key = location(contactId);
     return await store.read(binding, ...key, { accountScoped: true }) || store.read(binding, ...key);
   };
-  const readStored = async (binding, contactId) => {
-    const active = pagesFor(binding).get(contactId || null);
-    const archive = await readArchive(binding, contactId);
-    if (!active) return archive;
-    return { ...active, items: mergeMoments(archive, active.items) };
-  };
-  const publicSnapshot = ({ observedIds = [], ...snapshot }) => {
-    const recent = new Set(observedIds);
+  const currentPage = (binding, contactId) => pagesFor(binding).get(contactId || null);
+  const publicSnapshot = (snapshot, archived = false) => {
     return { ...snapshot, traceEnabled: traceEnabled(), items: snapshot.items.map(post => ({
       ...post,
-      archived: !recent.has(post.postId),
-      media: (post.media || []).map(({ _resource, url, ...item }, index) => {
+      archived,
+      media: archived ? [] : (post.media || []).map(({ _resource, url, ...item }, index) => {
         if (!_resource?.mediaId) return { ...item, url };
         const query = new URLSearchParams({ postId: post.postId, index: String(index) });
         if (snapshot.contactId) query.set('contactId', snapshot.contactId);
         const sameOrigin = `/api/wechat/moments/media?${query}`;
         if (item.nativeType === 6) {
-          return { ...item, kind: 'video', posterUrl: `${sameOrigin}&size=preview`, contentUrl: `${sameOrigin}&size=video` };
+          return { ...item, kind: 'video', contentUrl: `${sameOrigin}&size=video` };
         }
         if (item.nativeType != null && item.nativeType !== 2) return { ...item, url };
-        return { ...item, ...(url ? { url } : {}), kind: 'image', previewUrl: `${sameOrigin}&size=preview`, contentUrl: `${sameOrigin}&size=content` };
+        return { ...item, kind: 'image', previewUrl: `${sameOrigin}&size=preview`, contentUrl: `${sameOrigin}&size=content` };
       }),
     })) };
   };
@@ -43,48 +37,55 @@ export function createMomentsService({ workspace, store, settings, media = creat
   };
   const findPost = (snapshot, postId) => snapshot?.items.find(row => row.postId === postId);
   const missingPost = () => Object.assign(new Error('请先采集这条朋友圈。'), { code: 'MOMENT_REQUIRED', outcome: 'not-sent', statusCode: 400 });
-  async function storedPost(binding, contactId, postId) {
-    const post = findPost(await readStored(binding, contactId), postId);
+  function collectedPost(binding, contactId, postId) {
+    const post = findPost(currentPage(binding, contactId), postId);
     if (!post) throw missingPost();
     return post;
   }
   function interact(kind, input) {
     return workspace.nativeAction({ requestId: input.requestId, kind, contactId: input.contactId,
       payload: { postId: input.postId, ...(kind === 'momentsComment' ? { content: input.content } : {}) } }, async ({ runtime, binding }) => {
-      const timelinePost = findPost(await readStored(binding, null), input.postId);
-      const post = timelinePost?.author === input.contactId ? timelinePost : await storedPost(binding, input.contactId, input.postId);
+      const timelinePost = findPost(currentPage(binding, null), input.postId);
+      const post = timelinePost?.author === input.contactId ? timelinePost : collectedPost(binding, input.contactId, input.postId);
       if (post.deleted) throw Object.assign(new Error('这条动态已删除。'), { code: 'MOMENT_DELETED', statusCode: 409, outcome: 'not-sent' });
       return kind === 'momentsLike' ? runtime.likeMoment(input) : runtime.commentMoment(input);
     });
   }
+  function collect({ contactId, cursor = null }) {
+    return workspace.readNative(async ({ runtime, binding, contacts }) => {
+      requireContact(contacts, contactId);
+      const pages = pagesFor(binding);
+      const key = contactId || null;
+      if (!cursor) pages.delete(key);
+      const result = await runtime.moments({ contactId, cursor });
+      if (result?.source !== 'wechat-network' || result.nativeStatus?.type !== 0 || result.nativeStatus.code !== 0 || !Array.isArray(result.items)) {
+        throw Object.assign(new Error('微信未返回本次朋友圈网络采集结果。'), { code: 'MOMENTS_FRESH_REQUIRED', statusCode: 502 });
+      }
+      const collectedAt = new Date().toISOString();
+      const live = { ...result, collectedAt };
+      const previousPage = pages.get(key);
+      pages.set(key, previousPage ? { ...live, items: mergeMoments(previousPage, result.items) } : live);
+      if (traceEnabled()) {
+        try {
+          const retained = await readArchive(binding, contactId);
+          await store.write(binding, ...location(contactId), { items: mergeMoments(retained, result.items), collectedAt }, { accountScoped: true });
+        } catch {
+          return publicSnapshot({ ...live, traceWarning: '本次采集未能保存留痕。' });
+        }
+      }
+      return publicSnapshot(live);
+    });
+  }
   return {
-    read(contactId) {
+    read(contactId, { archive = false } = {}) {
+      if (!archive) return collect({ contactId });
       return workspace.readSnapshot(async ({ binding, contacts }) => {
         requireContact(contacts, contactId);
-        return publicSnapshot(await readStored(binding, contactId) || { ...(contactId ? { contactId } : {}), items: [] });
+        const retained = await readArchive(binding, contactId);
+        return publicSnapshot({ ...(contactId ? { contactId } : {}), source: 'retained-records', items: retained?.items || [] }, true);
       });
     },
-    collect({ contactId, cursor = null }) {
-      return workspace.readNative(async ({ runtime, binding, contacts }) => {
-        requireContact(contacts, contactId);
-        const result = await runtime.moments({ contactId, cursor });
-        const archive = await readArchive(binding, contactId);
-        const pages = pagesFor(binding);
-        const key = contactId || null;
-        const collectedAt = new Date().toISOString();
-        const observedIds = [...new Set([...(cursor ? (pages.get(key) || archive)?.observedIds || [] : []), ...result.items.map(item => item.postId)])];
-        if (traceEnabled()) {
-          const posts = mergeMoments(archive, result.items);
-          const snapshot = { ...result, items: posts, observedIds, collectedAt };
-          const stored = await store.write(binding, ...location(contactId), snapshot, { accountScoped: true });
-          pages.delete(key);
-          return publicSnapshot(stored);
-        }
-        const active = { ...result, items: mergeMoments(cursor ? pages.get(key) : null, result.items), observedIds, collectedAt };
-        pages.set(key, active);
-        return publicSnapshot({ ...active, items: mergeMoments(archive, active.items) });
-      });
-    },
+    collect,
     checkDeletion({ contactId, postId }) {
       return workspace.readNative(async ({ runtime, binding, contacts }) => {
         if (!traceEnabled()) throw Object.assign(new Error('请先开启留痕。'), { code: 'TRACE_DISABLED', statusCode: 409 });
@@ -106,28 +107,31 @@ export function createMomentsService({ workspace, store, settings, media = creat
     checkLike({ contactId, postId }) {
       return workspace.readNative(async ({ runtime, binding, contacts }) => {
         requireContact(contacts, contactId);
-        const post = await storedPost(binding, contactId, postId);
+        const post = collectedPost(binding, contactId, postId);
         const result = await runtime.momentsDetail({ postId, author: post.author });
         if (!result.available) return { status: 'unknown' };
-        const archive = await readArchive(binding, contactId);
-        if (traceEnabled() && findPost(archive, postId)) {
-          const items = archive.items.map(item => item.postId === postId
-            ? { ...item, likedBySelf: result.likedBySelf, likes: result.likes } : item);
-          await store.write(binding, ...location(contactId), { ...archive, items }, { accountScoped: true });
+        const likes = { likedBySelf: result.likedBySelf, likes: result.likes };
+        if (traceEnabled()) {
+          const archive = await readArchive(binding, contactId);
+          if (findPost(archive, postId)) {
+            const items = archive.items.map(item => item.postId === postId ? { ...item, ...likes } : item);
+            await store.write(binding, ...location(contactId), { ...archive, items }, { accountScoped: true });
+          }
         }
+        Object.assign(post, likes);
         return { status: result.likedBySelf ? 'liked' : 'unconfirmed', likes: result.likes };
       });
     },
     media({ contactId, postId, index, size }) {
-      return workspace.readSnapshot(async ({ binding, contacts, runtime }) => {
+      return workspace.readNative(async ({ binding, contacts, runtime }) => {
         requireContact(contacts, contactId);
-        const post = await storedPost(binding, contactId, postId);
+        const post = collectedPost(binding, contactId, postId);
         const item = post.media?.[index];
-        const resource = item?._resource;
         const video = item?.nativeType === 6;
-        return media.read(binding, resource, { runtime, contactId: post.author, postId, mediaIndex: index, persist: traceEnabled,
-          kind: size === 'preview' ? 'preview' : video ? 'video' : 'content', previewOnly: video && size === 'preview' });
-      });
+        if (video && size === 'preview') throw momentsMediaUnavailable();
+        return readMomentsNetworkMedia(runtime, { mediaId: item?._resource?.mediaId, contactId: post.author, postId, mediaIndex: index,
+          kind: size === 'preview' ? 'preview' : video ? 'video' : 'content' });
+      }, { attach: false });
     },
     like: input => interact('momentsLike', input),
     comment(input) {

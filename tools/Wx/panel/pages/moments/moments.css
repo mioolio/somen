@@ -2,7 +2,7 @@
 .wx-moments-page { display: grid; gap: 20px; max-width: 1000px; }
 .wx-moments-page .wx-page-heading { margin-bottom: 0; }
 .wx-moments-page .wx-page-heading h1 { font-size: 24px; letter-spacing: normal; }
-.wx-moments-page .wx-page-heading p { color: var(--color-muted); font-size: 13px; margin-top: 6px; }
+.wx-moments-page-actions { display: flex; align-items: center; gap: 10px; }
 .wx-moments-more { justify-self: center; }
 .wx-moments-list { display: grid; min-width: 0; gap: 18px; }
 .wx-moment-card { display: grid; grid-template-columns: minmax(0, 1fr); min-width: 0; padding: 24px; gap: 16px; }

@@ -8,7 +8,7 @@ import { createTargetLifetime } from './target-lifetime.mjs';
 import { readStickerPreview } from './sticker-preview.mjs';
 import { createChatStickerPreviews } from './chat-sticker-previews.mjs';
 import { createChatImagePreviews, unavailableChatImage } from './chat-image-previews.mjs';
-import { readMomentsImage, createMomentsPreview } from './moments-image.mjs';
+import { acquireMomentsMedia } from './moments-image.mjs';
 import { publicWechatAlias } from './contact-alias.mjs';
 
 const residentOwners = new Set();
@@ -155,15 +155,6 @@ export async function openNativeSession({ binding: requested, onEvent = () => {}
       throw error;
     }
   }
-  const cachedMomentImage = async input => readMomentsImage(await read.exports.momentsImageSource(input), { video: input.kind === 'video' });
-  async function originalMomentImage(input) {
-    const original = { ...input, kind: input.kind === 'video' ? 'video' : 'content' };
-    try { return await cachedMomentImage(original); }
-    catch (error) { if (error.code !== 'MOMENTS_IMAGE_NOT_CACHED' || !allowed('momentsDownload')) throw error; }
-    const result = await read.exports.momentsImageDownload(original);
-    if (!result.downloaded) throw Object.assign(new Error('朋友圈图片暂不可用。'), { code: 'MOMENTS_MEDIA_UNAVAILABLE' });
-    return cachedMomentImage(original);
-  }
   return {
     async contacts() {
       if (detached || blocked || quiesced) throw Object.assign(new Error('原生运行已停止，需重新选择工作微信。'), { code: 'NATIVE_RUNTIME_BLOCKED' });
@@ -250,21 +241,16 @@ export async function openNativeSession({ binding: requested, onEvent = () => {}
     async momentsImageDownload(input) {
       if (!allowValidation || !allowed('momentsDownload')) throw Object.assign(new Error('原生图片获取仅供当前版本验证。'), { code: 'VALIDATION_REQUIRED' });
       if (detached || blocked || quiesced) throw Object.assign(new Error('原生运行已停止。'), { code: 'NATIVE_RUNTIME_BLOCKED' });
-      return read.exports.momentsImageDownload(input);
+      return acquireMomentsMedia(input, read.exports);
     },
     async momentsImage(input) {
-      if (!allowed(input.kind === 'video' ? 'momentsVideo' : 'momentsImage')) throw Object.assign(new Error('当前版本朋友圈媒体读取尚未验证。'), { code: 'NATIVE_READ_UNVERIFIED' });
+      if (!allowed('momentsDownload') || !allowed(input.kind === 'video' ? 'momentsVideo' : 'momentsImage')) throw Object.assign(new Error('当前版本朋友圈媒体读取尚未验证。'), { code: 'NATIVE_READ_UNVERIFIED' });
       if (detached || blocked || quiesced) throw Object.assign(new Error('原生运行已停止。'), { code: 'NATIVE_RUNTIME_BLOCKED' });
-      if (input.kind === 'preview') {
-        try { return await cachedMomentImage(input); }
-        catch (error) { if (input.previewOnly || error.code !== 'MOMENTS_IMAGE_NOT_CACHED') throw error; }
-        return createMomentsPreview(await originalMomentImage(input));
-      }
-      return originalMomentImage(input);
+      return acquireMomentsMedia(input, read.exports);
     },
     async moments({ contactId, cursor = null }) {
       await requireLive();
-      if (!allowed('momentsRead') || (!contactId && definition.capabilities?.momentsTimeline !== true)) throw Object.assign(new Error('当前版本尚未适配此朋友圈读取方式。'), { code: 'NATIVE_READ_UNVERIFIED' });
+      if (!allowed('momentsRead') || (!contactId && !allowed('momentsTimelineNetwork'))) throw Object.assign(new Error('当前版本尚未适配朋友圈实时读取。'), { code: 'NATIVE_READ_UNVERIFIED' });
       if (contactId && !contactsSnapshot?.some(row => row.id === contactId)) throw Object.assign(new Error('请先读取并选择好友。'), { code: 'CONTACT_REQUIRED' });
       const result = await read.exports.moments({ contactId, cursor, networkTimeline: allowed('momentsTimelineNetwork') });
       const authors = new Map((contactsSnapshot || []).map(contact => [contact.id, contact]));

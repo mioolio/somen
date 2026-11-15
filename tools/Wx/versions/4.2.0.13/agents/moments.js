@@ -1,4 +1,4 @@
-/** Boundary: 4.2.0.13 current-account SnsService timeline and album reads, with explicit post actions. */
+/** Boundary: 4.2.0.13 current-account SnsService network timeline and album reads, with explicit post actions. */
 Object.assign(PREFIX, {
  '10b2810':'55 56 57 48 81 ec 90 00 00 00 48 8d ac 24 80 00 00 00',
  '311be30':'55 41 57 41 56 41 55 41 54 56 57 53 48 81 ec e8 09 00 00',
@@ -6,9 +6,6 @@ Object.assign(PREFIX, {
  '310e5a0':'55 41 56 56 57 53 48 81 ec c0 00 00 00 48 8d ac 24 80 00 00 00',
  '3132f60':'55 41 56 56 57 53 48 81 ec 20 02 00 00 48 8d ac 24 80 00 00 00',
  '3134930':'55 41 57 41 56 41 55 41 54 56 57 53 48 81 ec e8 03 00 00',
- '31082f0':'55 41 56 56 57 53 48 83 ec 50 48 8d 6c 24 50 48 c7 45 f8',
- '311b3f0':'55 41 57 41 56 56 57 53 48 83 ec 48 48 8d 6c 24 40',
- '311b890':'41 56 56 57 53 48 83 ec 28 48 89 ce 48 8b 89 f8 01 00 00',
 });
 
 function momentsResultText(header) {
@@ -63,61 +60,94 @@ function momentsReadItems(vector,contactId) {
  return {items,count:pointers.length};
 }
 
+function momentsWithoutFirstPageDigest(service,result,invoke) {
+ // The adapter binding pins the installed DLL. After 31186f0 returns,
+ // rbp+4f0 holds its owned string copy. 3115d7e uses its size to decide
+ // whether to copy the digest into this request. The service field stays intact.
+ const site=moduleVerified().base.add(0x3115055);
+ const prefix=[0x90,0x48,0x83,0xbd,0x08,0x06,0,0,0,0x0f,0x84,0x1a,0x0d,0,0,0x80,0xbd,0x60,0x07,0,0,0];
+ if(!Process.findRangeByAddress(site)?.protection.includes('x'))throw Error('E_PROLOGUE:3115055');
+ const actual=new Uint8Array(site.readByteArray(prefix.length));
+ if(actual.length!==prefix.length||!actual.every((byte,index)=>byte===prefix[index]))throw Error('E_PROLOGUE:3115055');
+ const threadId=Process.getCurrentThreadId();
+ let matches=0,digestCleared=false,failure;
+ const listener=Interceptor.attach(site,function(){
+  if(this.threadId!==threadId)return;
+  const frame=this.context.rbp;
+  try{
+   if(!frame.add(0x6b0).readPointer().equals(result)||!frame.add(0x6a0).readPointer().equals(service)||
+      frame.add(0x608).readU64().compare(0)!==0)return;
+   if(++matches!==1)return;
+   const header=readable(frame.add(0x4f0),32,'moments-request-digest');
+   const length=header.add(16).readU64().toNumber(),capacity=header.add(24).readU64().toNumber();
+   if(!Number.isSafeInteger(length)||length>16384||capacity<length||capacity>1048576||(capacity<16&&capacity!==15))throw Error('E_MOMENTS_DIGEST_LAYOUT');
+   if(!length)return;
+   const data=capacity<16?header:readable(header.readPointer(),length+1,'moments-request-digest-data');
+   if(!Process.findRangeByAddress(header)?.protection.includes('w')||!Process.findRangeByAddress(data)?.protection.includes('w')||
+      data.add(length).readU8()!==0)throw Error('E_MOMENTS_DIGEST_LAYOUT');
+   data.writeU8(0);
+   header.add(16).writeU64(0);
+   digestCleared=true;
+  }catch(error){failure=error;}
+ });
+ try{
+  Interceptor.flush();
+  invoke();
+  if(failure)throw failure;
+  if(matches!==1)throw Error('E_MOMENTS_REQUEST_SCOPE');
+  return digestCleared;
+ }finally{listener.detach();Interceptor.flush();}
+}
+
 function momentsPage({contactId,cursor:requestedCursor,networkTimeline}) {
  const cursor=requestedCursor??'0';
  if(!binding||runtimeBlocked)throw Error('E_READ_NOT_READY');
  if(contactId&&(contactId!==binding.self&&!knownContacts.has(contactId)))throw Error('E_MOMENTS_CONTACT');
+ if(!contactId&&!networkTimeline)throw Error('E_MOMENTS_NETWORK_UNAVAILABLE');
  if(!/^\d{1,20}$/.test(String(cursor))||BigInt(cursor)>18446744073709551615n)throw Error('E_MOMENTS_CURSOR');
  return queue(()=>{
   verifyAccount();
-  const owner=pair(),registry=pair(),service=pair(),username=Memory.alloc(32),result=Memory.alloc(0x38);
-  const localVector=Memory.alloc(24),localPage=Memory.alloc(0x210);
-  let usernameConstructed=false,resultConstructed=false,localConstructed=false,phase='service';
+  const owner=pair(),registry=pair(),service=pair(),result=Memory.alloc(0x38);
+  const username=contactId?Memory.alloc(32):null;
+  let usernameConstructed=false,resultConstructed=false,firstPageDigestCleared=false,phase='service';
   try{
-   fn(0x88ad0,'pointer',['pointer','pointer'])(username,Memory.allocUtf8String(contactId||''));usernameConstructed=true;
    fn(0x47220,'pointer',['pointer'])(owner);
    fn(0x384e40,'pointer',['pointer','pointer'])(owner.readPointer(),registry);
    fn(0x10b2810,'pointer',['pointer','pointer'])(registry.readPointer(),service);
-   let remote={items:[],count:0},nativeStatus=null;
-   if(contactId||networkTimeline){
-    phase=contactId?'album-call':'timeline-call';
-    result.writeByteArray(new Uint8Array(0x38));
-    if(contactId)fn(0x311be30,'pointer',['pointer','pointer','uint64','uint64','pointer'])(service.readPointer(),result,uint64(String(cursor)),uint64(0),username);
-    // 44230be and 441f7bd pass a bool byte (0) after the two timeline range arguments.
-    else fn(0x3114d90,'pointer',['pointer','pointer','uint64','uint64','bool'])(service.readPointer(),result,uint64(String(cursor)),uint64(0),0);
+   phase=contactId?'album-call':'timeline-call';
+   result.writeByteArray(new Uint8Array(0x38));
+   if(contactId){
+    fn(0x88ad0,'pointer',['pointer','pointer'])(username,Memory.allocUtf8String(contactId));usernameConstructed=true;
+    fn(0x311be30,'pointer',['pointer','pointer','uint64','uint64','pointer'])(service.readPointer(),result,uint64(String(cursor)),uint64(0),username);
     resultConstructed=true;
-    phase='result';
-    const errorType=result.readS32(),errorCode=result.add(4).readS32();
-    if(contactId&&errorType!==0)throw Error('E_MOMENTS_CGI:'+errorType+':'+errorCode);
-    nativeStatus={type:errorType,code:errorCode,message:momentsResultText(result.add(8))};
-    if(errorType===0&&(contactId||errorCode===0)&&!result.add(0x28).readPointer().isNull()){
-     phase='posts';remote=momentsReadItems(readable(result.add(0x28).readPointer(),0x50,'moments-page'),contactId);
-    }
+   }else{
+    // 44230be and 441f7bd pass zero for the final bool. 3114d90 issues
+    // the CGI via 3119080 and builds its result from the response objects.
+    const servicePointer=service.readPointer();
+    const timeline=fn(0x3114d90,'pointer',['pointer','pointer','uint64','uint64','bool']);
+    const invoke=()=>{
+     timeline(servicePointer,result,uint64(String(cursor)),uint64(0),0);
+     resultConstructed=true;
+    };
+    if(String(cursor)==='0')firstPageDigestCleared=momentsWithoutFirstPageDigest(servicePointer,result,invoke);
+    else invoke();
    }
-   // UI 441f031 uses an empty username for the home timeline and flag 4.
-   // UI 415818f uses the same cached reader with an explicit author for albums.
-   phase='local-page';localVector.writeByteArray(new Uint8Array(24));
-   const count=contactId||String(cursor)==='0'?10:40;
-   fn(0x31082f0,'pointer',['pointer','pointer','uint32','uint64','pointer','uint32'])(service.readPointer(),localVector,count,uint64(String(cursor)),username,4);
-   // This native constructor consumes the vector and creates an ordinary owned page;
-   // its native destructor releases both the shared items and vector allocation.
-   fn(0x311b3f0,'pointer',['pointer','pointer','bool'])(localPage,localVector,0);localConstructed=true;
-   const local=momentsReadItems(localPage,contactId),byId=new Map(local.items.map(item=>[item.postId,item]));
-   for(const item of remote.items)byId.set(item.postId,item);
-   const items=[...byId.values()].sort((a,b)=>b.createdAt-a.createdAt);
+   phase='result';
+   const type=result.readS32(),code=result.add(4).readS32();
+   if(type!==0||code!==0)throw Error('E_MOMENTS_CGI:'+type+':'+code);
+   const page=result.add(0x28).readPointer();
+   if(page.isNull())throw Error('E_MOMENTS_RESPONSE_MISSING');
+   phase='posts';
+   const {items,count}=momentsReadItems(readable(page,0x50,'moments-page'),contactId);
    phase='identity';verifyAccount();
    const nextCursor=items.at(-1)?.postId;
-   const source=contactId||nativeStatus?.type===0&&nativeStatus.code===0?'reverse-native':'native-timeline-cache';
-   return {contactId,items,nativeItemCount:remote.count,localItemCount:local.count,cursor:String(cursor)==='0'?null:String(cursor),nextCursor:nextCursor&&nextCursor!==String(cursor)?nextCursor:null,hasMore:null,
-    nativeStatus,source,detailsAvailable:true,automaticMessagesSent:0};
+   return {contactId,items,nativeItemCount:count,localItemCount:0,cursor:String(cursor)==='0'?null:String(cursor),nextCursor:nextCursor&&nextCursor!==String(cursor)?nextCursor:null,hasMore:null,
+    nativeStatus:{type,code},source:'wechat-network',firstPageDigestCleared,detailsAvailable:true,automaticMessagesSent:0};
   }catch(error){throw Error('E_MOMENTS_READ:'+phase+':'+String(error.message||error));}
   finally{
    try{
-    if(localConstructed)fn(0x311b890,'void',['pointer'])(localPage);
-   }finally{
-    try{if(resultConstructed){try{release(result.add(0x28));}finally{fn(0x2010,'void',['pointer'])(result.add(8));}}}
-    finally{try{if(usernameConstructed)fn(0x2010,'void',['pointer'])(username);}finally{releaseMany([service,registry,owner]);}}
-   }
+    if(resultConstructed){try{release(result.add(0x28));}finally{fn(0x2010,'void',['pointer'])(result.add(8));}}
+   }finally{try{if(usernameConstructed)fn(0x2010,'void',['pointer'])(username);}finally{releaseMany([service,registry,owner]);}}
   }
  });
 }

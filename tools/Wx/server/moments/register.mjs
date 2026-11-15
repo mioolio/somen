@@ -4,7 +4,7 @@ import { sendMomentsMedia } from './response.mjs';
 /** Boundary: Moments feature routes; no friend-profile or sticker logic. */
 export function registerMomentsRoutes(router, context) {
   const moments = createMomentsService(context);
-  router.get('/moments', ({ url }) => moments.read(url.searchParams.get('contactId')));
+  router.get('/moments', ({ url }) => moments.read(url.searchParams.get('contactId'), { archive: url.searchParams.get('archive') === '1' }));
   router.get('/moments/media', async ({ request, url, response }) => {
     const media = await moments.media({ contactId: url.searchParams.get('contactId'), postId: url.searchParams.get('postId'),
       index: Number(url.searchParams.get('index')), size: url.searchParams.get('size') });

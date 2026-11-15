@@ -1,8 +1,9 @@
 /** Boundary: same-origin raster and MP4 responses, with byte ranges for the browser video player. */
-export function sendMomentsMedia(request, response, { mimeType, bytes }) {
+export function sendMomentsMedia(request, response, { mimeType, bytes, source }) {
   const video = mimeType === 'video/mp4';
   const headers = { 'Content-Type': mimeType, 'Content-Length': bytes.length,
     'Cache-Control': 'no-store', 'X-Content-Type-Options': 'nosniff' };
+  if (source === 'wechat-network') headers['X-Somen-Media-Source'] = source;
   if (!video) {
     response.writeHead(200, headers).end(bytes);
     return;
