@@ -118,11 +118,14 @@ test('an old native child cannot revoke a newly selected workspace', async t => 
 test('interrupted work keeps collecting a later crash and deduplicates repeated system records', async t => {
   let next = snapshot({ version: '4.2.0.13' });
   const crash = { eventId: 1000, code: '0xc0000005', time: '2026-10-30T08:10:26.000Z', faultModule: 'ntdll.dll', faultOffset: '0x1234' };
-  const { monitor, records } = fixture(async () => next, { readCrashEvents: async () => [crash] });
+  let current = Date.parse(crash.time) - 1000;
+  const { monitor, records } = fixture(async () => next, { now: () => current, readCrashEvents: async () => [crash] });
   t.after(() => monitor.dispose());
   await monitor.select(identity);
   await monitor.recordEvent('send.started', { operation: 'image' });
   await monitor.recordEvent('native.agent-error', { agent: 'send', lineNumber: 312, columnNumber: 7 });
+  current += 2000;
+  await monitor.recordEvent('native.operation-start', { operation: 'contacts' });
   const child = Object.assign(new EventEmitter(), { pid: 999 });
   monitor.trackChild(child);
   child.emit('exit', 1, null);

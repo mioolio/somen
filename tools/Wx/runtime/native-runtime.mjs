@@ -19,7 +19,10 @@ export async function createNativeRuntime({ binding, onEvent = () => {}, allowVa
   child.stderr.on('data', () => emit({ type: 'native.worker-stderr' }));
   child.on('message', message => {
     if (message.event) {
-      if (message.event.type === 'native.detached' && message.event.reason === 'process-terminated') targetTerminated = true;
+      if (message.event.type === 'native.detached') {
+        if (message.event.reason === 'process-terminated') targetTerminated = true;
+        failPending(Object.assign(new Error('微信原生连接已断开。'), { code: 'NATIVE_RUNTIME_BLOCKED' }));
+      }
       emit(message.event); return;
     }
     const request = pending.get(message.id);

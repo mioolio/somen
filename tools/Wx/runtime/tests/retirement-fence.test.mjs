@@ -71,3 +71,22 @@ test('a worker exit without target termination is not a native release proof', a
   assert.equal(result.disposed, false);
   assert.equal(fixture.effects.killed, false);
 });
+test('a detached target cancels the active media read and fences queued IPC', async () => {
+  const fixture = workerDouble(() => {});
+  const runtime = await createNativeRuntime({ binding: {}, forkImpl: () => fixture.child });
+  const send = fixture.child.send;
+  fixture.child.send = (message, callback) => {
+    if (message.method !== 'momentsImage') return send(message, callback);
+    fixture.calls.push(message.method);
+    fixture.child.emit('message', { event: { type: 'native.detached', reason: 'process-terminated' } });
+  };
+  const first = runtime.momentsImage({});
+  const queued = runtime.momentsImage({});
+  await Promise.all([
+    assert.rejects(first, { code: 'NATIVE_RUNTIME_BLOCKED' }),
+    assert.rejects(queued, { code: 'NATIVE_RUNTIME_BLOCKED' }),
+  ]);
+  assert.equal(fixture.calls.filter(method => method === 'momentsImage').length, 1);
+  assert.equal((await runtime.status()).transportBlocked, true);
+  assert.equal(fixture.effects.killed, false);
+});
