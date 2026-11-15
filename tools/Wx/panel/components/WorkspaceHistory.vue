@@ -17,6 +17,7 @@ const error = ref('');
 const cursors = shallowRef([null]);
 const next = ref(null);
 const truncatedTimestamp = ref(null);
+const previewRetry = ref(0);
 const date = new Intl.DateTimeFormat('zh-CN', { dateStyle: 'medium', timeStyle: 'short', timeZone: 'Asia/Shanghai' });
 let controller;
 let pending = false;
@@ -50,6 +51,11 @@ async function load(pages, background = false) {
   }
 }
 
+async function refresh() {
+  await load([null]);
+  previewRetry.value++;
+}
+
 watch(() => props.sendRevision, () => { if (cursors.value.length === 1) void load([null], true); });
 onMounted(() => {
   void load([null]);
@@ -65,7 +71,7 @@ onBeforeUnmount(() => { clearInterval(timer); controller?.abort(); });
 <template>
   <section class="wx-work-history" aria-label="聊天记录" :aria-busy="loading">
     <div class="wx-work-history-controls">
-      <button type="button" class="wx-text-button" aria-label="刷新聊天记录" :disabled="loading" @click="load([null])">刷新</button>
+      <button type="button" class="wx-text-button" aria-label="刷新聊天记录" :disabled="loading" @click="refresh">刷新</button>
       <button v-if="cursors.length > 1 || next !== null" type="button" class="wx-text-button" :disabled="loading || next === null" @click="load([...cursors, next])">更早</button>
       <button v-if="cursors.length > 1" type="button" class="wx-text-button" :disabled="loading" @click="load(cursors.slice(0, -1))">上一页</button>
     </div>
@@ -82,7 +88,7 @@ onBeforeUnmount(() => { clearInterval(timer); controller?.abort(); });
               <time>{{ date.format(Number(message.createTime) * 1000) }}</time>
             </div>
             <p v-if="message.recalled" class="wx-work-chat-recall">消息已撤回</p>
-            <WorkspaceChatContent v-if="!message.recalled || message.recalledMessage" :message="message.recalled ? message.recalledMessage : message" />
+            <WorkspaceChatContent v-if="!message.recalled || message.recalledMessage" :message="message.recalled ? message.recalledMessage : message" :preview-retry="previewRetry" />
           </div>
         </li>
       </ol>

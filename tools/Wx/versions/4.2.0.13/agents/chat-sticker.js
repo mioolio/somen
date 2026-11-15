@@ -7,6 +7,8 @@ function chatStickerMd5(xml) {
  }
 }
 
-function chatStickerPaths(md5, directories) {
- return directories.map(directory => `${directory}\\${md5.slice(0, 2)}\\${md5}`);
+function chatStickerPaths(md5, root, directories) {
+ if (!root) return [];
+ const address = `${md5.slice(0, 2)}\\${md5}`;
+ return [...directories.map(directory => `${directory}\\${address}`), `${root}\\Thumb\\${address}.thumb`];
 }

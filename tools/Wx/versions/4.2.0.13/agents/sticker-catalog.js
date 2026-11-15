@@ -5,8 +5,8 @@ Object.assign(PREFIX, {
  'ffe210': '48 89 c8 0f 57 c0 0f 11 01 c7 41 10 00 00 00 00 c3',
  'ffe320': '48 8b 09 48 85 c9 0f 85 24 92 6a 06 c3',
 });
-function stickerPreviewDirectories() {
- const root = currentAccountEmoticonRoot(), base = moduleVerified().base;
+function stickerPreviewDirectories(root = currentAccountEmoticonRoot()) {
+ const base = moduleVerified().base;
  return root ? [0xbd23938, 0xbd23918].map(rva => `${root}\\${text(base.add(rva), 260)}`) : [];
 }
 rpc.exports.stickers = () => readRequest(async () => {

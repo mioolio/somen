@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { mkdtemp, readFile, writeFile, unlink, rmdir } from 'node:fs/promises';
+import { mkdir, mkdtemp, readFile, writeFile, unlink, rmdir } from 'node:fs/promises';
 import { join } from 'node:path';
 import { tmpdir } from 'node:os';
 import { runInNewContext } from 'node:vm';
@@ -38,6 +38,33 @@ test('chat sticker XML registers a scoped preview and keeps only the approved ca
   assert.equal(previews.read(path), undefined);
   assert.equal(previews.register(md5, [path]), url);
   assert.deepEqual(await previews.read(id), { mimeType: 'image/gif', base64: gif.toString('base64') });
+});
+test('chat history prefers the full sticker and decodes its account thumbnail when the original is absent', async t => {
+  const directory = await mkdtemp(join(tmpdir(), 'somen-sticker-thumb-'));
+  const source = await readFile(new URL('../tools/Wx/versions/4.2.0.13/agents/chat-sticker.js', import.meta.url), 'utf8');
+  const md5 = '0123456789abcdef0123456789abcdef';
+  const fullRoot = join(directory, 'Persist');
+  const thumbRoot = join(directory, 'Thumb');
+  const full = join(fullRoot, '01', md5);
+  const thumb = join(thumbRoot, '01', `${md5}.thumb`);
+  const paths = runInNewContext(`${source}\nchatStickerPaths(md5, root, [fullRoot]);`, { md5, root: directory, fullRoot });
+  assert.deepEqual([...paths], [full, thumb]);
+  await mkdir(join(fullRoot, '01'), { recursive: true });
+  await mkdir(join(thumbRoot, '01'), { recursive: true });
+  const encrypted = Buffer.alloc(32, 3);
+  const png = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+yuoIAAAAASUVORK5CYII=', 'base64');
+  await writeFile(full, gif);
+  await writeFile(thumb, encrypted);
+  t.after(async () => {
+    await unlink(thumb);
+    for (const root of [fullRoot, thumbRoot]) { await rmdir(join(root, '01')); await rmdir(root); }
+    await rmdir(directory);
+  });
+  const decode = async bytes => { assert.deepEqual(bytes, encrypted); return png; };
+  try {
+    assert.deepEqual(await readStickerPreview(paths, decode, { animated: true }), { mimeType: 'image/gif', base64: gif.toString('base64') });
+  } finally { await unlink(full); }
+  assert.deepEqual(await readStickerPreview(paths, decode, { animated: true }), { mimeType: 'image/png', base64: png.toString('base64') });
 });
 test('preview HTTP serves raster bytes by opaque id and rejects a file path as an id', async () => {
   const router = createRouter(), calls = [];

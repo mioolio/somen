@@ -111,8 +111,8 @@ async function history(input){
  await queue(()=>{
   verifyAccount();
   if(!result.messages.some(row=>row.stickerMd5))return;
-  const directories=stickerPreviewDirectories();
-  for(const row of result.messages)if(row.stickerMd5)row.stickerPaths=chatStickerPaths(row.stickerMd5,directories);
+  const root=currentAccountEmoticonRoot(), directories=stickerPreviewDirectories(root);
+  for(const row of result.messages)if(row.stickerMd5)row.stickerPaths=chatStickerPaths(row.stickerMd5,root,directories);
  });
  historyValidated=true;return result;
 }
