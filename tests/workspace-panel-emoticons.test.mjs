@@ -152,3 +152,22 @@ test('an unknown sticker outcome locks subsequent sends without an automatic ret
   assert.equal(calls, 1);
   assert.equal(refreshed(), 1);
 });
+
+test('a later submitted receipt unlocks only its matching request after a lost response', async t => {
+  const previousFetch = globalThis.fetch;
+  let calls = 0;
+  globalThis.fetch = async () => { calls++; throw new Error('fixture lost response'); };
+  const { state, workspace, stop } = sendingFixture({ text: true });
+  t.after(() => { stop(); globalThis.fetch = previousFetch; });
+  assert.equal(await state.sendText('fixture'), false);
+  assert.equal(state.enabled.value, false);
+  workspace.value.lastReceipt = { requestId: 'fixture-other-request', status: 'submitted' };
+  await nextTick();
+  assert.equal(state.enabled.value, false);
+  workspace.value.lastReceipt = { requestId: state.receipt.value.requestId, status: 'submitted' };
+  await nextTick();
+  assert.equal(state.receipt.value.status, 'submitted');
+  assert.equal(state.error.value, '');
+  assert.equal(state.enabled.value, true);
+  assert.equal(calls, 1);
+});

@@ -36,7 +36,7 @@
 .wx-work-conversation-heading .wx-work-mobile-back { display: none; }
 .wx-work-empty, .wx-work-placeholder, .wx-work-compose-availability { color: var(--color-muted); font-size: 13px; }
 .wx-work-placeholder { margin: auto; padding: 30px 0; text-align: center; }
-.wx-work-compose-availability { padding-top: 12px; border-top: 1px solid var(--color-border); }
+.wx-work-compose-availability { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding-top: 12px; border-top: 1px solid var(--color-border); }
 .wx-work-alert { display: flex; justify-content: space-between; align-items: center; gap: 10px; padding: 13px 16px; margin-bottom: 18px; border: 1px solid var(--color-border); border-radius: 9px; background: var(--color-alert); color: var(--color-danger); font-size: 13px; overflow-wrap: anywhere; }
 .wx-work-alert-actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 6px; }
 .wx-work-catalog { width: min(calc(100% - 32px), 680px); max-height: 85dvh; border: 1px solid var(--color-border); border-radius: var(--radius); padding: 0; color: inherit; background: var(--color-surface); }

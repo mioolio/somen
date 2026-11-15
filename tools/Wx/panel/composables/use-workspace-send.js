@@ -14,9 +14,10 @@ export function useWorkspaceSend({ workspace, canSend, bindingKey, refresh }) {
   watch(bindingKey, () => { receipt.value = null; error.value = ''; uncertain.value = false; });
   watch(() => workspace.value.lastReceipt, value => {
     if (!value || value.requestId !== receipt.value?.requestId) return;
-    if (value.status === 'sent' || value.status === 'failed') {
+    if (value.status === 'sent' || value.status === 'submitted' || value.status === 'failed') {
       receipt.value = value;
       uncertain.value = false;
+      if (value.status !== 'failed') error.value = '';
     }
   });
   async function send(path, payload) {
