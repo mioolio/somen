@@ -58,7 +58,7 @@ export function createEventLog({ directory, maxBytes = 1024 * 1024, maxFiles = 5
       return true;
     } catch (error) { status = { available: false, code: error.code || 'LOG_WRITE_FAILED' }; return false; }
   }
-  async function readRecent(limit = 200) {
+  async function readRecent(limit = 200, filter = () => true) {
     await queue;
     const records = [];
     for (let index = files - 1; index >= 0; index--) {
@@ -72,7 +72,7 @@ export function createEventLog({ directory, maxBytes = 1024 * 1024, maxFiles = 5
         if (!line.trim()) continue;
         try {
           const record = JSON.parse(line);
-          if (isErrorEvent(record.type, record)) records.push({ ...record, level: 'error' });
+          if (isErrorEvent(record.type, record) && filter(record)) records.push({ ...record, level: 'error' });
         } catch { /* An interrupted final write is not a complete record. */ }
       }
     }

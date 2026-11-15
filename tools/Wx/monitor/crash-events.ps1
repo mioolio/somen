@@ -11,7 +11,7 @@ $start = [DateTime]::Parse($StartedAt, [Globalization.CultureInfo]::InvariantCul
 $end = [DateTime]::Parse($Until, [Globalization.CultureInfo]::InvariantCulture, [Globalization.DateTimeStyles]::RoundtripKind).ToUniversalTime()
 $fromXml = $start.ToString('yyyy-MM-ddTHH:mm:ss.fffffffZ')
 $toXml = $end.ToString('yyyy-MM-ddTHH:mm:ss.fffffffZ')
-$xpath = "*[System[(EventID=1000 or EventID=1001) and TimeCreated[@SystemTime >= '$fromXml' and @SystemTime <= '$toXml']]] and *[EventData[Data[@Name='AppName']='$ApplicationName' or Data[@Name='P1']='$ApplicationName']]"
+$xpath = "*[System[((Provider[@Name='Application Error'] and EventID=1000) or (Provider[@Name='Windows Error Reporting'] and EventID=1001)) and TimeCreated[@SystemTime >= '$fromXml' and @SystemTime <= '$toXml']]] and *[EventData[Data[@Name='AppName']='$ApplicationName' or Data[@Name='P1']='$ApplicationName']]"
 try { $events = @(Get-WinEvent -LogName Application -FilterXPath $xpath -MaxEvents 100 -ErrorAction Stop) }
 catch {
     if ($_.FullyQualifiedErrorId -like 'NoMatchingEventsFound*') { $events = @() }

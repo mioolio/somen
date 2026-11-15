@@ -24,6 +24,17 @@ test('only the selected process lifetime and its correlated WER report are attri
 test('a same-application WER record without PID or linked report does not prove this client crashed', () => {
   assert.deepEqual(correlateCrashRecords([event({ eventId: 1001, pid: '', processStartedAt: null })], binding), []);
 });
+test('late Windows records require the original creation time or a linked WER report to survive PID reuse', () => {
+  const time = '2026-10-30T08:10:01.000Z';
+  const observedUntil = '2026-10-30T08:10:00.000Z';
+  const records = correlateCrashRecords([
+    event({ time, processStartedAt: null, code: 'c0000006' }),
+    event({ time }),
+    event({ eventId: 1001, time, pid: '', processStartedAt: null }),
+  ], { ...binding, observedUntil });
+  assert.deepEqual(records.map(row => row.eventId), [1000, 1001]);
+  assert.equal(records[0].code, '0xc0000005');
+});
 test('untrusted module names and exception values do not escape the diagnostic allowlist', () => {
   const [record] = correlateCrashRecords([event({ faultModule: 'C:\\private\\bad.dll', code: 'private account content' })], binding);
   assert.equal(record.faultModule, null);

@@ -13,6 +13,7 @@ export default {
     { id: 'selector', label: '平台选择器', path: '/wechat' },
     { id: 'workspace', label: '工作', path: '/wechat/workspace' },
     { id: 'moments', label: '朋友圈', path: '/wechat/moments' },
+    { id: 'diagnostics', label: '故障跟踪', path: '/wechat/diagnostics' },
   ],
   routes: Object.values(pages).map(page => page.default),
 };

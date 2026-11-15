@@ -5,6 +5,10 @@ import { inspectWorkspaceIdentity, requireWorkspaceIdentity, sessionReference } 
 import { observeHost } from './host-observer.mjs';
 import { observeChild } from './child-observer.mjs';
 import { readWindowsCrashEvents } from './crash-events.mjs';
+import { crashEventSignature } from './crash-records.mjs';
+
+const crashQueryDelays = [0, 15000, 60000];
+const processLossCodes = new Set(['WORKSPACE_PROCESS_MISSING', 'WORKSPACE_PROCESS_REPLACED', 'WORKSPACE_PROCESS_TERMINATED']);
 
 /**
  * Boundary: exact selected-account tracking, local persistence and revocation only.
@@ -26,7 +30,7 @@ export function createWorkspaceMonitor({
   let state = { status: 'idle', selected: null, canSend: false, selectedAt: null, lastCheckedAt: null, reason: null };
   let reference = null, timer, inFlight, inFlightGeneration, selectionInFlight, disposed = false, generation = 0;
   let processName = 'Weixin.exe', processVersion = null, executablePath = null, lastOperation = null;
-  const seenCrashEvents = new Set();
+  let crashTracking = null;
   const childDisposers = new Set();
   const getState = () => structuredClone({ ...state, logStatus: logger.getStatus() });
   // A runtime captures this once at creation; identity hashes alone cannot distinguish reselections.
@@ -43,6 +47,9 @@ export function createWorkspaceMonitor({
     // Copy before awaiting so even a mutable caller object cannot change event ownership mid-write.
     const { generation: eventGeneration, sessionRef: eventReference, pid, startedAt, version } = source;
     const current = generation === eventGeneration && reference === eventReference;
+    if (current && type === 'native.detached' && details.reason === 'process-terminated') {
+      interrupt({ code: 'WORKSPACE_PROCESS_TERMINATED', message: '工作微信进程已结束。' });
+    }
     if (current && ['send.started', 'send.completed', 'send.failed', 'native.send-start', 'native.send-result', 'native.operation-start', 'native.operation-failed',
       'action.started', 'action.completed', 'action.failed', 'native.action-start', 'native.action-result', 'native.action-error',
       'contacts.loaded', 'native.contacts-read', 'native.target-bound', 'native.ready'].includes(type)) {
@@ -56,24 +63,47 @@ export function createWorkspaceMonitor({
     }
     return logged;
   };
-  async function collectCrashEvents(selected, currentGeneration, sessionRef) {
+  async function collectCrashEvents() {
+    const tracking = crashTracking;
+    const delay = crashQueryDelays[tracking.attempts];
+    if (delay === undefined || now() < tracking.observedAt + delay) return;
+    const { pid, startedAt, ...context } = tracking.scope;
+    const observedUntil = new Date(tracking.observedAt).toISOString();
+    const until = new Date(now()).toISOString();
+    tracking.attempts++;
+    tracking.status = 'pending';
+    tracking.code = null;
     try {
-      const records = await readCrashEvents({ pid: selected.pid, startedAt: selected.startedAt, processName, until: new Date(now()).toISOString() });
-      if (disposed || currentGeneration !== generation) return;
-      state.crashEvents = records;
-      for (const record of records) {
-        const signature = `${record.eventId}:${record.time}:${record.code}:${record.faultModule}:${record.faultOffset}`;
-        if (seenCrashEvents.has(signature)) continue;
-        seenCrashEvents.add(signature);
-        await logger.record('workspace.crash.event', { ...record, pid: selected.pid, startedAt: selected.startedAt,
-          version: processVersion, ...lastOperation, sessionRef });
+      if (tracking.attempts === 1) {
+        const prior = await logger.readRecent(200, row => row.type === 'workspace.crash.event' && row.pid === pid && row.startedAt === startedAt).catch(() => []);
+        for (const row of prior) tracking.logged.add(crashEventSignature(row));
       }
+      const records = await readCrashEvents({ pid, startedAt, processName: tracking.processName, observedUntil, until });
+      if (disposed) return;
+      for (const record of records) {
+        const details = { ...record, ...context, pid, startedAt };
+        const signature = crashEventSignature(details);
+        tracking.records.set(signature, record);
+        if (!tracking.logged.has(signature) && await logger.record('workspace.crash.event', details)) tracking.logged.add(signature);
+      }
+      tracking.status = tracking.records.size ? 'found' : 'missing';
     } catch (error) {
-      if (!disposed && currentGeneration === generation) await logger.record('workspace.crash.query.failed', { error, sessionRef });
+      tracking.status = 'failed';
+      tracking.code = error.code || 'CRASH_QUERY_FAILED';
+      if (!disposed && !tracking.queryErrorLogged) {
+        tracking.queryErrorLogged = await logger.record('workspace.crash.query.failed', { ...context, pid, startedAt, error });
+      }
+    } finally {
+      tracking.checkedAt = new Date(now()).toISOString();
     }
   }
   function interrupt(reason) {
     if (disposed || !['active', 'interrupted'].includes(state.status)) return;
+    if (processLossCodes.has(reason.code) && !crashTracking) {
+      crashTracking = { observedAt: now(), scope: { ...captureEventScope(), ...lastOperation }, processName,
+        attempts: 0, status: 'idle', checkedAt: null, code: null, logged: new Set(), records: new Map() };
+    }
+    if (state.reason?.code === 'WORKSPACE_PROCESS_TERMINATED' && processLossCodes.has(reason.code)) return;
     if (state.status === 'interrupted' && state.reason?.code === reason.code) return;
     stopTimer();
     state = { ...state, status: 'interrupted', canSend: false, reason };
@@ -98,12 +128,8 @@ export function createWorkspaceMonitor({
         if (disposed || currentGeneration !== generation) return getState();
         state.lastCheckedAt = new Date(now()).toISOString();
         const reason = inspectWorkspaceIdentity(snapshot, state.selected);
-        if (reason) {
-          interrupt(reason);
-          if (reason.code === 'WORKSPACE_PROCESS_MISSING' || reason.code === 'WORKSPACE_PROCESS_REPLACED') {
-            await collectCrashEvents(state.selected, currentGeneration, reference);
-          }
-        }
+        if (reason) interrupt(reason);
+        if (crashTracking) await collectCrashEvents();
       } catch (error) {
         if (!disposed && currentGeneration === generation) {
           state.lastCheckedAt = new Date(now()).toISOString();
@@ -124,10 +150,11 @@ export function createWorkspaceMonitor({
     stopTimer();
     state = { ...state, status: 'idle', selected, canSend: false, reason: null };
     reference = sessionReference(selected);
+    processName = 'Weixin.exe';
     processVersion = null;
     executablePath = null;
     lastOperation = null;
-    seenCrashEvents.clear();
+    crashTracking = null;
     let snapshot;
     try { snapshot = freshSnapshot ?? await scan(); }
     catch (error) {
@@ -141,6 +168,7 @@ export function createWorkspaceMonitor({
     const reason = inspectWorkspaceIdentity(snapshot, selected);
     if (reason) {
       state = { ...state, status: 'interrupted', lastCheckedAt: new Date(now()).toISOString(), reason };
+      if (processLossCodes.has(reason.code)) interrupt(reason);
       await event('workspace.select.rejected', { pid: selected.pid, code: reason.code });
       schedule();
       emit();
@@ -192,7 +220,20 @@ export function createWorkspaceMonitor({
     select, restore, checkNow, getState, captureEventScope,
     getProcessDetails: () => ({ version: processVersion, executablePath }),
     async getDiagnostics() {
-      return { logStatus: logger.getStatus(), events: await logger.readRecent(), crashEvents: structuredClone(state.crashEvents || []) };
+      const seen = new Set();
+      const events = await logger.readRecent(200, row => {
+        if (row.type !== 'workspace.crash.event') return true;
+        const signature = crashEventSignature(row);
+        if (seen.has(signature)) return false;
+        seen.add(signature);
+        return true;
+      });
+      const crashQuery = crashTracking ?? { status: 'idle', checkedAt: null, code: null };
+      return { logStatus: logger.getStatus(), events, crashEvents: structuredClone([...(crashTracking?.records.values() ?? [])]),
+        tracking: { status: state.status, pid: state.selected?.pid ?? null, startedAt: state.selected?.startedAt ?? null,
+          version: processVersion, lastCheckedAt: state.lastCheckedAt, reason: state.reason,
+          exitObservedAt: crashTracking ? new Date(crashTracking.observedAt).toISOString() : null,
+          crashQuery: { status: crashQuery.status, checkedAt: crashQuery.checkedAt, code: crashQuery.code } } };
     },
     recordEvent: event,
     trackChild(child, operation = 'native') {

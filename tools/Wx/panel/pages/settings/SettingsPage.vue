@@ -1,5 +1,5 @@
 <script setup>
-/** 边界：编辑本机留痕设置并提供错误日志入口。 */
+/** 边界：编辑本机留痕设置并提供故障跟踪入口。 */
 import { onMounted, ref } from 'vue';
 import { ChevronRight } from 'lucide-vue-next';
 import { workspaceRequest, updateWorkspace } from '../../api/workspace.js';
@@ -36,7 +36,7 @@ onMounted(load);
       </label>
       <p v-else-if="busy" class="wx-settings-row" role="status">读取中</p>
       <button v-else class="button button-secondary" type="button" @click="load">重试</button>
-      <RouterLink to="/wechat/diagnostics" class="wx-settings-row"><span>错误日志</span><ChevronRight :size="16" /></RouterLink>
+      <RouterLink to="/wechat/diagnostics" class="wx-settings-row"><span>故障跟踪</span><ChevronRight :size="16" /></RouterLink>
       <p v-if="error" class="wx-settings-error" role="alert">{{ error }}</p>
     </div>
   </div>

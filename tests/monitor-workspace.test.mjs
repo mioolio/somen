@@ -12,6 +12,7 @@ function fixture(scan = async () => snapshot(), options = {}) {
   let saved = null;
   const logger = { record: async (type, details) => { records.push({ type, details }); return true; },
     recordSync(type, details) { records.push({ type, details }); },
+    readRecent: async (limit = 200, filter = () => true) => records.map(({ type, details }) => ({ ...details, type })).filter(filter).slice(-limit),
     getStatus: () => ({ available: true, code: null }), dispose: async () => {} };
   const store = { read: async () => saved, write: async (selected, enabled) => { saved = { identity: selected, enabled }; } };
   const host = new EventEmitter();
@@ -139,6 +140,38 @@ test('interrupted work keeps collecting a later crash and deduplicates repeated 
   assert.equal(recorded.lastOperation, 'image');
   assert.equal(recorded.lastOperationStatus, 'started');
   assert.equal(monitor.getState().canSend, false);
+});
+test('observed process termination is tracked immediately and delayed Windows reports are checked on a bounded schedule', async t => {
+  let next = snapshot({ version: '4.2.0.13' }), current = Date.parse('2026-10-30T08:10:00Z');
+  const inputs = [];
+  const crash = { eventId: 1000, code: '0xc0000005', time: '2026-10-30T08:10:00.000Z', faultModule: 'Weixin.dll' };
+  const { monitor, logger, records } = fixture(async () => next, { now: () => current,
+    readCrashEvents: async input => { inputs.push(input); return inputs.length > 1 ? [crash] : []; } });
+  t.after(() => monitor.dispose());
+  // Existing log was written by an earlier monitoring run for the same native lifetime.
+  await logger.record('workspace.crash.event', { ...crash, pid: identity.pid, startedAt: identity.startedAt });
+  await monitor.select(identity);
+  await monitor.recordEvent('native.detached', { reason: 'process-terminated' });
+  assert.equal(monitor.getState().reason.code, 'WORKSPACE_PROCESS_TERMINATED');
+  assert.equal(monitor.getState().canSend, false);
+  next = { instances: [] };
+  await monitor.checkNow();
+  await monitor.checkNow();
+  assert.equal((await monitor.getDiagnostics()).tracking.crashQuery.status, 'missing');
+  current += 15000;
+  await monitor.checkNow();
+  current += 45000;
+  await monitor.checkNow();
+  current += 120000;
+  await monitor.checkNow();
+  const result = await monitor.getDiagnostics();
+  assert.deepEqual(inputs.map(row => row.observedUntil), Array(3).fill('2026-10-30T08:10:00.000Z'));
+  assert.equal(result.tracking.exitObservedAt, inputs[0].observedUntil);
+  assert.equal(result.tracking.reason.code, 'WORKSPACE_PROCESS_TERMINATED');
+  assert.equal(result.tracking.crashQuery.status, 'found');
+  assert.deepEqual(result.crashEvents, [crash]);
+  assert.equal(records.filter(row => row.type === 'workspace.crash.event').length, 1);
+  assert.equal(JSON.stringify(result.tracking).includes(identity.accountId), false);
 });
 test('retired runtime events retain their original session and failed logs cannot interrupt a new binding', async t => {
   let current = snapshot();
