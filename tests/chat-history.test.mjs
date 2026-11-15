@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import { mkdtemp, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
+import { DatabaseSync } from 'node:sqlite';
 import { test } from 'node:test';
 import { registerChatRoutes } from '../tools/Wx/server/chats/register.mjs';
 import { registerChatImageRoute } from '../tools/Wx/server/chats/image.mjs';
@@ -55,6 +56,59 @@ test('chat pages preserve same-second rows and recover only matching archived re
 
     binding.accountId = 'account-b';
     assert.ok((await history()).items.every(row => !row.recalledMessage));
+  } finally {
+    close();
+    await rm(directory, { recursive: true, force: true });
+  }
+});
+
+test('cached history opens independently of native work and never returns obsolete runtime media', async () => {
+  const directory = await mkdtemp(join(tmpdir(), 'somen-chat-snapshot-'));
+  const routes = new Map();
+  const router = { get: (path, handler) => routes.set(path, handler) };
+  let binding = { pid: 123, startedAt: 'fixture-lifetime', accountId: 'fixture-self' };
+  const key = () => `${binding.pid}:${binding.startedAt}:${binding.accountId}`;
+  let nativeReads = 0;
+  const runtime = { chatHistory: async () => [
+    { serverId: '1', type: '3', createTime: '10', senderUsername: binding.accountId, imagePreviewUrl: '/fixture-image' },
+    { serverId: '2', type: '47', createTime: '11', senderUsername: 'fixture-peer', stickerPreviewUrl: '/fixture-sticker', stickerLoadId: 'old' },
+  ] };
+  const workspace = {
+    readSnapshot: operation => operation({ binding }),
+    readNative: operation => { nativeReads++; return operation({ binding, runtime }); },
+  };
+  const connect = () => registerChatRoutes(router, workspace, directory, { get: () => ({ traceEnabled: true }) }, {});
+  const request = (path, bindingKey = key()) => routes.get(path)({
+    url: new URL(`http://localhost/?${new URLSearchParams({ contactId: 'fixture-peer', bindingKey })}`),
+  });
+  const cache = '/chats/history/cached', live = '/chats/history';
+  let close = connect();
+  try {
+    assert.deepEqual(request(cache), { items: [] });
+    assert.equal(nativeReads, 0);
+    const active = await request(live);
+    assert.equal(active.items[0].imagePreviewUrl, '/fixture-image');
+    assert.equal(active.items[1].stickerLoadId, 'old');
+    close();
+
+    // Old versions recorded session-specific reference fields in saved rows.
+    const legacy = new DatabaseSync(join(directory, 'chat-archive.sqlite'));
+    try {
+      legacy.exec(`UPDATE messages SET message = json_set(message, '$.imagePreviewUrl', '/legacy-image',
+        '$.stickerPreviewUrl', '/legacy-sticker', '$.stickerLoadId', 'legacy')`);
+    } finally { legacy.close(); }
+    close = connect();
+    const oldKey = key();
+    const first = request(cache);
+    assert.deepEqual(first.items.map(row => [row.serverId, row.isSelf]), [['2', false], ['1', true]]);
+    assert.ok(first.items.every(row => !row.imagePreviewUrl && !row.stickerPreviewUrl && !row.stickerLoadId));
+    binding = { ...binding, pid: binding.pid + 1 };
+    assert.throws(() => request(cache, oldKey), { code: 'CHAT_BINDING_CHANGED' });
+    await assert.rejects(request(live, oldKey), { code: 'CHAT_BINDING_CHANGED' });
+    assert.deepEqual(request(cache), first);
+    binding = { ...binding, accountId: 'fixture-other' };
+    assert.deepEqual(request(cache), { items: [] });
+    assert.equal(nativeReads, 1);
   } finally {
     close();
     await rm(directory, { recursive: true, force: true });

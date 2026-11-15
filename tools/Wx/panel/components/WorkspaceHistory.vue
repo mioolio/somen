@@ -8,6 +8,7 @@ import '../styles/workspace-history.css';
 
 const props = defineProps({
   chat: { type: Object, required: true },
+  bindingKey: { type: String, required: true },
   active: Boolean, sendRevision: Number, selfAvatarUrl: String,
 });
 const messages = shallowRef([]);
@@ -18,32 +19,51 @@ const cursors = shallowRef([null]);
 const next = ref(null);
 const truncatedTimestamp = ref(null);
 const previewRetry = ref(0);
+const showingArchive = ref(false);
 const date = new Intl.DateTimeFormat('zh-CN', { dateStyle: 'medium', timeStyle: 'short', timeZone: 'Asia/Shanghai' });
 let controller;
 let pending = false;
 let timer;
+let hasLivePage = false;
+const chronological = items => items.toSorted((a, b) => Number(a.createTime) - Number(b.createTime));
+const nearBottom = pane => pane.scrollHeight - pane.clientHeight - pane.scrollTop < 32;
 
-async function load(pages, background = false) {
+async function showArchived(parameters, signal) {
+  try {
+    const { items } = await workspaceRequest(`/chats/history/cached?${parameters}`, { signal, timeout: 3000 });
+    if (signal.aborted || hasLivePage || !items.length) return;
+    messages.value = chronological(items);
+    showingArchive.value = true;
+    await nextTick();
+    if (!signal.aborted && showingArchive.value) viewport.value.scrollTop = viewport.value.scrollHeight;
+  } catch { /* Native history remains the source if this conversation has no local archive. */ }
+}
+
+async function load(pages, background = false, withArchive = false) {
   controller?.abort();
   const request = new AbortController();
   controller = request;
   pending = true;
   loading.value = !background;
   error.value = '';
-  const parameters = new URLSearchParams({ contactId: props.chat.id });
+  const parameters = new URLSearchParams({ contactId: props.chat.id, bindingKey: props.bindingKey });
   const cursor = pages.at(-1);
   if (cursor !== null) parameters.set('before', cursor);
   const pane = viewport.value;
-  const atBottom = pane && pane.scrollHeight - pane.clientHeight - pane.scrollTop < 32;
+  const atBottom = pane && nearBottom(pane);
+  if (withArchive) void showArchived(parameters, request.signal);
   try {
     const result = await workspaceRequest(`/chats/history?${parameters}`, { signal: request.signal });
     if (request.signal.aborted) return;
-    messages.value = result.items.toSorted((a, b) => Number(a.createTime) - Number(b.createTime));
+    const keepPosition = showingArchive.value && pane && !nearBottom(pane);
+    hasLivePage = true;
+    showingArchive.value = false;
+    messages.value = chronological(result.items);
     cursors.value = pages;
     next.value = result.nextCursor;
     truncatedTimestamp.value = result.truncatedTimestamp ?? null;
     await nextTick();
-    if (!request.signal.aborted && (!background || atBottom)) viewport.value.scrollTop = viewport.value.scrollHeight;
+    if (!request.signal.aborted && !keepPosition && (!background || atBottom)) viewport.value.scrollTop = viewport.value.scrollHeight;
   } catch (cause) {
     if (!request.signal.aborted) error.value = cause.message;
   } finally {
@@ -58,7 +78,7 @@ async function refresh() {
 
 watch(() => props.sendRevision, () => { if (cursors.value.length === 1) void load([null], true); });
 onMounted(() => {
-  void load([null]);
+  void load([null], false, true);
   timer = setInterval(() => {
     if (props.active && document.visibilityState === 'visible' && !pending && !error.value && cursors.value.length === 1) {
       void load([null], true);
@@ -74,6 +94,7 @@ onBeforeUnmount(() => { clearInterval(timer); controller?.abort(); });
       <button type="button" class="wx-text-button" aria-label="刷新聊天记录" :disabled="loading" @click="refresh">刷新</button>
       <button v-if="cursors.length > 1 || next !== null" type="button" class="wx-text-button" :disabled="loading || next === null" @click="load([...cursors, next])">更早</button>
       <button v-if="cursors.length > 1" type="button" class="wx-text-button" :disabled="loading" @click="load(cursors.slice(0, -1))">上一页</button>
+      <span v-if="showingArchive" class="wx-work-empty">本地留痕</span>
     </div>
     <div ref="viewport" class="wx-work-history-viewport" tabindex="0" aria-label="消息">
       <p v-if="error" class="wx-work-error" role="alert">{{ error }}</p>

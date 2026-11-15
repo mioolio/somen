@@ -9,23 +9,41 @@ export function useWorkChats(bindingKey) {
   const selfAvatarUrl = ref('');
   const selected = ref('');
   const loading = ref(false);
+  const recentLoading = ref(false);
   const error = ref('');
   const recentError = ref('');
   const contactsById = computed(() => new Map([...savedRecent.value, ...chats.value].map(contact => [contact.id, contact])));
   const current = computed(() => contactsById.value.get(selected.value));
   const recent = computed(() => recentIds.value.map(id => contactsById.value.get(id)).filter(Boolean));
   let controller;
+  let recentController;
   let recentRevision = 0;
   let directoryReady = false;
 
-  async function readSavedRecent(signal, revision) {
+  async function readSavedRecent(signal, revision, refresh = false) {
     try {
       const saved = await workspaceRequest('/chats/recent', { signal });
-      if (signal.aborted || directoryReady || saved.bindingKey !== bindingKey.value) return;
+      if (signal.aborted || saved.bindingKey !== bindingKey.value || (!refresh && directoryReady)) return;
       savedRecent.value = saved.items;
-      selfAvatarUrl.value = saved.selfAvatarUrl;
+      if (!directoryReady) selfAvatarUrl.value = saved.selfAvatarUrl;
       if (recentRevision === revision) recentIds.value = saved.recentIds;
-    } catch { /* The live contact read is also able to populate recents. */ }
+    } catch (cause) {
+      if (refresh && !signal.aborted) recentError.value = cause.message;
+    }
+  }
+
+  async function refreshRecent(manual = false) {
+    recentController?.abort();
+    if (!bindingKey.value) { recentLoading.value = false; return; }
+    const request = new AbortController();
+    recentController = request;
+    recentError.value = '';
+    recentLoading.value = true;
+    try {
+      await readSavedRecent(request.signal, recentRevision, manual);
+    } finally {
+      if (!request.signal.aborted) recentLoading.value = false;
+    }
   }
 
   async function load(refresh = false) {
@@ -37,7 +55,6 @@ export function useWorkChats(bindingKey) {
     loading.value = true;
     error.value = '';
     recentError.value = '';
-    if (!refresh) void readSavedRecent(request.signal, revision);
     try {
       const result = await workspaceRequest(`/chats${refresh ? '?refresh=1' : ''}`, { signal: request.signal });
       if (request.signal.aborted) return;
@@ -75,8 +92,10 @@ export function useWorkChats(bindingKey) {
     selected.value = '';
     error.value = '';
     recentError.value = '';
+    void refreshRecent();
     void load();
   }, { immediate: true });
-  onBeforeUnmount(() => { recentRevision++; controller?.abort(); });
-  return { chats, recent, selfAvatarUrl, selected, current, loading, error, recentError, load, touchRecent };
+  onBeforeUnmount(() => { recentRevision++; controller?.abort(); recentController?.abort(); });
+  return { chats, recent, selfAvatarUrl, selected, current, loading, error, recentLoading, recentError,
+    load, refreshRecent: () => refreshRecent(true), touchRecent };
 }
