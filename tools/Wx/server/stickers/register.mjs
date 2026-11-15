@@ -14,7 +14,10 @@ export function registerStickerRoutes(router, context) {
   router.get('/emoticons/received', ({ url }) => stickers.received({
     contactId: url.searchParams.get('contactId'), limit: Number(url.searchParams.get('limit') || 50),
   }));
-  router.post('/emoticons/chat/load', async ({ readJson }) => stickers.loadChat((await readJson()).id));
+  router.post('/emoticons/chat/load', async ({ readJson }) => {
+    const { id, automatic } = await readJson();
+    return stickers.loadChat(id, { automatic: automatic === true });
+  });
   router.post('/emoticons/add', async ({ readJson }) => stickers.add(await readJson()));
   router.post('/send/emoticon', async ({ readJson }) => workspace.sendEmoticon(await readJson()));
   router.post('/send/sticker', async ({ readJson }) => workspace.sendSticker(await readJson()));

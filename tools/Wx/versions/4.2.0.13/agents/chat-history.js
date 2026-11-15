@@ -40,6 +40,11 @@ function decodeHistory(value,input){
    const row={serverId,type,createTime,senderUsername};
    if(!input.stickersOnly){
     row.content=flag(p.add(0x48))?text(p.add(0x28),262144,'content'):'';
+    if(type==='3'){
+     const source=flag(p.add(0xb8))?text(p.add(0x98),262144,'image-source'):'';
+     Object.assign(row,chatImageDigests(source)||chatImageDigests(row.content));
+     row.content='';
+    }
     if(type==='47'){
      const source=flag(p.add(0xb8))?text(p.add(0x98),262144,'sticker-source'):'';
      row.stickerMd5=chatStickerMd5(source)||chatStickerMd5(row.content);

@@ -7,6 +7,7 @@ import { retainNativeOwner } from './resident-owner.mjs';
 import { createTargetLifetime } from './target-lifetime.mjs';
 import { readStickerPreview } from './sticker-preview.mjs';
 import { createChatStickerPreviews } from './chat-sticker-previews.mjs';
+import { createChatImagePreviews, unavailableChatImage } from './chat-image-previews.mjs';
 import { readMomentsImage, createMomentsPreview } from './moments-image.mjs';
 import { publicWechatAlias } from './contact-alias.mjs';
 
@@ -85,7 +86,19 @@ export async function openNativeSession({ binding: requested, onEvent = () => {}
   let read, selfAvatarUrl;
   const decodeSticker = async bytes => Buffer.from(await read.exports.decodeStickerPreview(Array.from(bytes)));
   const chatStickerPreviews = createChatStickerPreviews({ binding, generation, decode: decodeSticker,
-    acquire: source => read.exports.acquireChatSticker(source) });
+    async acquire(source) {
+      await requireLive();
+      return read.exports.acquireChatSticker(source);
+    } });
+  let imageCacheReader;
+  const chatImagePreviews = createChatImagePreviews({ generation, async read(source) {
+    imageCacheReader ||= import(`../versions/${binding.version}/chat-image-cache.mjs`).then(({ createChatImageCacheReader }) =>
+      createChatImageCacheReader(async () => {
+        await requireLive();
+        return read.exports.chatImageCredentials();
+      }));
+    return (await imageCacheReader)(source);
+  } });
   try {
     read = await load('contacts');
     const ready = await read.exports.prepare({ pid: binding.pid, generation, dllSha256: binding.dllSha256 });
@@ -177,7 +190,12 @@ export async function openNativeSession({ binding: requested, onEvent = () => {}
         throw Object.assign(new Error('聊天记录归属校验失败。'), { code: 'CHAT_SCOPE_MISMATCH' });
       }
       const canAcquire = allowed('chatStickerAcquire') && contactsSnapshot?.some(row => row.id === contactId && row.isFriend === true);
-      return result.messages.map(({ stickerMd5, stickerPaths, ...row }) => {
+      return result.messages.map(({ stickerMd5, stickerPaths, imageMd5, imageThumbMd5, imageSize, imageThumbSize, ...row }) => {
+        if (definition.capabilities?.chatImageCache && String(row.type) === '3' && (imageMd5 || imageThumbMd5)) {
+          const imagePreviewUrl = chatImagePreviews.register({ contactId, serverId: row.serverId, createTime: Number(row.createTime),
+            imageMd5, imageThumbMd5, imageSize, imageThumbSize });
+          return { ...row, imagePreviewUrl };
+        }
         if (String(row.type) !== '47') return row;
         const isSelf = row.senderUsername === binding.accountId;
         const source = canAcquire && row.serverId !== '0' && (isSelf || row.senderUsername === contactId)
@@ -185,6 +203,12 @@ export async function openNativeSession({ binding: requested, onEvent = () => {}
         if (!stickerMd5 && !source) return row;
         return { ...row, ...chatStickerPreviews.register({ md5: stickerMd5, paths: stickerPaths, cacheRoot: result.stickerCacheRoot, source }) };
       });
+    },
+    async chatImage({ id }) {
+      if (detached || blocked || quiesced) throw unavailableChatImage();
+      const media = await chatImagePreviews.read(id);
+      if (detached || blocked || quiesced) throw unavailableChatImage();
+      return media;
     },
     async stickers() {
       await requireLive();
@@ -207,10 +231,10 @@ export async function openNativeSession({ binding: requested, onEvent = () => {}
       preview.pending ||= readStickerPreview(preview.paths, decodeSticker);
       return preview.pending;
     },
-    async acquireChatSticker({ id }) {
+    acquireChatSticker({ id, automatic = false }) {
       if (!allowed('chatStickerAcquire')) throw Object.assign(new Error('当前版本暂不支持加载聊天表情包。'), { code: 'NATIVE_READ_UNVERIFIED', statusCode: 409 });
-      await requireLive();
-      return chatStickerPreviews.load(id);
+      if (detached || blocked || quiesced) throw Object.assign(new Error('原生运行已停止，需重新选择工作微信。'), { code: 'NATIVE_RUNTIME_BLOCKED', statusCode: 409 });
+      return chatStickerPreviews.load(id, { automatic });
     },
     async contactProfile({ contactId }) {
       await requireLive();

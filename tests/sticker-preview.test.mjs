@@ -8,6 +8,8 @@ import { readStickerPreview } from '../tools/Wx/runtime/sticker-preview.mjs';
 import { createChatStickerPreviews } from '../tools/Wx/runtime/chat-sticker-previews.mjs';
 import { createRouter } from '../tools/core/kernel/http/router.mjs';
 import { registerStickerRoutes } from '../tools/Wx/server/stickers/register.mjs';
+import { createStickerService } from '../tools/Wx/server/stickers/service.mjs';
+import { queueAutomaticChatSticker } from '../tools/Wx/panel/utils/chat-sticker-queue.js';
 
 /** Boundary: local raster reading and opaque-id HTTP delivery; no native process or account. */
 const gif = Buffer.from('R0lGODlhAQABAIAAAAAAAP///ywAAAAAAQABAAACAUwAOw==', 'base64');
@@ -78,9 +80,14 @@ test('chat sticker recovery uses the exact registered message only after local c
   });
   const original = { contactId: 'fixture-friend', serverId: '123', createTime: 1793800000, isSelf: false };
   const acquired = [];
-  const previews = createChatStickerPreviews({ binding: { version: '4.2.0.13' }, generation: 'fixture-binding', async acquire(source) {
+  let decodes = 0;
+  const previews = createChatStickerPreviews({ binding: { version: '4.2.0.13' }, generation: 'fixture-binding', async decode(bytes) {
+    assert.equal(bytes[0], 3);
+    decodes++;
+    return gif;
+  }, async acquire(source) {
     acquired.push(source);
-    await writeFile(nativePath, gif);
+    await writeFile(nativePath, Buffer.alloc(32, 3));
     return { path: nativePath, prepared: true };
   } });
   const { stickerLoadId: wanted } = previews.register({ md5, cacheRoot: directory, source: original });
@@ -89,11 +96,60 @@ test('chat sticker recovery uses the exact registered message only after local c
   await assert.rejects(previews.read(wanted), { code: 'STICKER_PREVIEW_UNAVAILABLE' });
   await assert.rejects(previews.load(nativePath), { code: 'STICKER_PREVIEW_UNAVAILABLE' });
   assert.deepEqual(acquired, []);
-  assert.deepEqual(await previews.load(wanted), { ready: true });
+  assert.deepEqual(await Promise.all([previews.load(wanted, { automatic: true }), previews.load(other, { automatic: true })]), [
+    { ready: true }, { ready: true },
+  ]);
   assert.deepEqual(acquired, [original]);
   assert.deepEqual(await previews.read(other), { mimeType: 'image/gif', base64: gif.toString('base64') });
   assert.deepEqual(await previews.load(other), { ready: true });
   assert.deepEqual(acquired, [original]);
+  assert.equal(decodes, 1);
+});
+test('automatic sticker recovery does not retry a failed asset or continue after a native error', async () => {
+  const original = { contactId: 'fixture-friend', createTime: 1793800000, isSelf: false };
+  const acquired = [];
+  const previews = createChatStickerPreviews({ binding: { version: '4.2.0.13' }, generation: 'fixture-binding', async acquire(source) {
+    acquired.push(source.serverId);
+    if (source.serverId === '3') throw new Error('E_PROLOGUE:56e5fb8');
+    return { path: '', reason: 'STICKER_RESOURCE_NOT_READY' };
+  } });
+  const register = (md5, serverId) => previews.register({ md5, source: { ...original, serverId } }).stickerLoadId;
+  const automatic = { automatic: true };
+  const unavailable = register('1'.repeat(32), '1');
+  const same = register('1'.repeat(32), '2');
+  const blocked = register('3'.repeat(32), '3');
+  const later = register('4'.repeat(32), '4');
+  await assert.rejects(previews.load(unavailable, automatic), { code: 'STICKER_RESOURCE_NOT_READY' });
+  await assert.rejects(previews.load(same, automatic), { code: 'STICKER_PREVIEW_UNAVAILABLE' });
+  await assert.rejects(previews.load(blocked, automatic), /E_PROLOGUE/);
+  await assert.rejects(previews.load(later, automatic), { code: 'STICKER_PREVIEW_UNAVAILABLE' });
+  await assert.rejects(previews.load(later), { code: 'STICKER_RESOURCE_NOT_READY' });
+  assert.deepEqual(acquired, ['1', '3', '4']);
+});
+test('the browser bounds waiting automatic work and the server admits only one concurrent automatic load', async () => {
+  const browser = Promise.withResolvers();
+  const calls = [];
+  const jobs = [queueAutomaticChatSticker(async () => { await browser.promise; calls.push(1); })];
+  for (const item of [2, 3, 4]) jobs.push(queueAutomaticChatSticker(() => calls.push(item)));
+  assert.equal(await queueAutomaticChatSticker(() => calls.push(5)), false);
+  assert.deepEqual(calls, []);
+  browser.resolve();
+  await Promise.all(jobs);
+  assert.deepEqual(calls, [1, 2, 3, 4]);
+
+  const worker = Promise.withResolvers();
+  const loads = [];
+  const stickers = createStickerService({ workspace: { readNative(operation, options) {
+    assert.deepEqual(options, { attach: false });
+    return operation({ runtime: { acquireChatSticker(input) { loads.push(input); return worker.promise; } } });
+  } } });
+  const automatic = { automatic: true };
+  const first = stickers.loadChat('chat-sticker:one', automatic);
+  const duplicate = stickers.loadChat('chat-sticker:one', automatic);
+  await assert.rejects(stickers.loadChat('chat-sticker:two', automatic), { code: 'STICKER_AUTO_LOAD_BUSY' });
+  worker.resolve({ ready: true });
+  assert.deepEqual(await Promise.all([first, duplicate]), [{ ready: true }, { ready: true }]);
+  assert.deepEqual(loads, [{ id: 'chat-sticker:one', automatic: true }]);
 });
 test('preview HTTP serves raster bytes by opaque id and rejects a file path as an id', async () => {
   const router = createRouter(), calls = [];

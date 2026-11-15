@@ -5,16 +5,28 @@ import { workspaceRequest } from '../api/workspace.js';
 export function useWorkChats(bindingKey) {
   const chats = shallowRef([]);
   const recentIds = shallowRef([]);
+  const savedRecent = shallowRef([]);
   const selfAvatarUrl = ref('');
   const selected = ref('');
   const loading = ref(false);
   const error = ref('');
   const recentError = ref('');
-  const contactsById = computed(() => new Map(chats.value.map(contact => [contact.id, contact])));
+  const contactsById = computed(() => new Map([...savedRecent.value, ...chats.value].map(contact => [contact.id, contact])));
   const current = computed(() => contactsById.value.get(selected.value));
   const recent = computed(() => recentIds.value.map(id => contactsById.value.get(id)).filter(Boolean));
   let controller;
   let recentRevision = 0;
+  let directoryReady = false;
+
+  async function readSavedRecent(signal, revision) {
+    try {
+      const saved = await workspaceRequest('/chats/recent', { signal });
+      if (signal.aborted || directoryReady || saved.bindingKey !== bindingKey.value) return;
+      savedRecent.value = saved.items;
+      selfAvatarUrl.value = saved.selfAvatarUrl;
+      if (recentRevision === revision) recentIds.value = saved.recentIds;
+    } catch { /* The live contact read is also able to populate recents. */ }
+  }
 
   async function load(refresh = false) {
     controller?.abort();
@@ -25,10 +37,13 @@ export function useWorkChats(bindingKey) {
     loading.value = true;
     error.value = '';
     recentError.value = '';
+    if (!refresh) void readSavedRecent(request.signal, revision);
     try {
       const result = await workspaceRequest(`/chats${refresh ? '?refresh=1' : ''}`, { signal: request.signal });
       if (request.signal.aborted) return;
+      directoryReady = true;
       chats.value = result.items;
+      savedRecent.value = result.recentItems ?? [];
       selfAvatarUrl.value = result.selfAvatarUrl;
       if (recentRevision === revision) recentIds.value = result.recentIds ?? [];
       if (!contactsById.value.has(selected.value)) selected.value = '';
@@ -52,8 +67,10 @@ export function useWorkChats(bindingKey) {
 
   watch(bindingKey, () => {
     recentRevision++;
+    directoryReady = false;
     chats.value = [];
     recentIds.value = [];
+    savedRecent.value = [];
     selfAvatarUrl.value = '';
     selected.value = '';
     error.value = '';

@@ -151,7 +151,8 @@ export function createWorkspaceService({ scan = async () => normalizeSnapshot(aw
     // Saved data needs only its selected account scope, not a native attach or OS scan.
     readSnapshot(operation) {
       if (!binding) throw noSend('请先选择工作微信。');
-      return operation({ binding: { ...binding }, contacts: [...contacts], conversations: conversationList?.items ?? [], target, runtime });
+      return operation({ binding: { ...binding }, contacts: [...contacts], conversations: conversationList?.items ?? [],
+        selfAvatarUrl: conversationList?.selfAvatarUrl, target, runtime });
     },
     readNative: (operation, { attach = true } = {}) => exclusive(async () => {
       requireActive();
@@ -161,10 +162,16 @@ export function createWorkspaceService({ scan = async () => normalizeSnapshot(aw
       requireActive();
       return result;
     }),
-    readConversations: ({ refresh = false } = {}) => exclusive(() => {
-      requireActive();
-      return !refresh && conversationList ? conversationList : collectContacts();
-    }),
+    async readConversations({ refresh = false } = {}) {
+      if (!refresh && conversationList) {
+        requireActive();
+        return conversationList;
+      }
+      return exclusive(() => {
+        requireActive();
+        return !refresh && conversationList ? conversationList : collectContacts();
+      });
+    },
     nativeAction: (input, operation) => exclusive(async () => {
       const current = await ensureRuntime();
       if (!contacts.some(row => row.id === input.contactId)) throw noSend('请选择已读取的好友。', 'CONTACT_REQUIRED');

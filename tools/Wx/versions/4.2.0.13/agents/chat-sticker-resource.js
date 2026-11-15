@@ -12,8 +12,9 @@ rpc.exports.acquireChatSticker = input => readRequest(async () => {
  finally { stickerAddQueryEnd(); }
  const matched = result.messages.some(row => row.serverId === input.serverId && Number(row.createTime) === input.createTime && row.senderUsername === sender);
  const source = stickerAddSources.get(stickerAddSourceKey(input.contactId, input.serverId));
- if (!matched || source?.generation !== binding.generation || !stickerType(source.source.readPointer(), moduleVerified().base, 0x954a698)) {
-  return { path: '', prepared: false };
- }
- return prepareStickerResource(source);
+ if (!matched) return { path: '', reason: 'STICKER_RECORD_NOT_FOUND' };
+ if (source?.generation !== binding.generation) return { path: '', reason: 'STICKER_SOURCE_NOT_CAPTURED' };
+ if (!stickerType(source.source.readPointer(), moduleVerified().base, 0x954a698)) return { path: '', reason: 'STICKER_MODEL_UNSUPPORTED' };
+ const prepared = await prepareStickerResource(source);
+ return prepared.path ? prepared : { ...prepared, reason: 'STICKER_RESOURCE_NOT_READY' };
 });

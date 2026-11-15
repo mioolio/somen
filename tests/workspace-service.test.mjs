@@ -104,6 +104,31 @@ test('initial chat list shares one read and refresh or instance switch reloads i
   assert.equal((await service.readConversations()).items[0].id, 'fixture_bob');
   assert.equal(calls.contacts, 3);
 });
+test('cached conversations bypass unrelated native work but remain scoped to the active identity', async t => {
+  const { service, calls, instance } = await fixture(t);
+  await service.select(identity);
+  const snapshot = await service.readConversations();
+  let release, begin;
+  const blocked = new Promise(resolve => { release = resolve; });
+  const started = new Promise(resolve => { begin = resolve; });
+  const native = service.readNative(() => { begin(); return blocked; });
+  try {
+    await started;
+    assert.equal(await Promise.race([
+      service.readConversations(),
+      new Promise(resolve => setImmediate(resolve, null)),
+    ]), snapshot);
+    assert.equal(calls.contacts, 1);
+  } finally {
+    release();
+    await native;
+  }
+
+  instance({ ...current, account: { id: 'wxid_fixture_other', verified: true } });
+  await assert.rejects(service.bindTarget({ contactId: 'fixture_alice' }), { code: 'WORKSPACE_NOT_READY' });
+  await assert.rejects(service.readConversations(), { code: 'WORKSPACE_NOT_READY' });
+  assert.equal(calls.contacts, 1);
+});
 test('existing-only native reads wait for the normal workspace runtime', async t => {
   const { service, calls, runtime } = await fixture(t);
   await service.select(identity);
@@ -117,24 +142,35 @@ test('existing-only native reads wait for the normal workspace runtime', async t
 test('recent chats remember activity order for the selected account across process changes', async t => {
   const { service, directory, instance, calls, rows } = await fixture(t);
   const store = createFeatureStore({ directory });
-  let post;
-  const recent = registerRecentChats({ post: (_path, handler) => { post = handler; } }, { workspace: service, store });
+  let post, get;
+  const recent = registerRecentChats({ post: (_path, handler) => { post = handler; }, get: (_path, handler) => { get = handler; } }, { workspace: service, store });
   const touch = (contactId, key = `${identity.pid}:${identity.startedAt}:${self}`) => post({ readJson: async () => ({ contactId, bindingKey: key }) });
   await service.select(identity);
-  rows([contact('fixture_alice'), contact('fixture_bob')]);
-  await service.readConversations();
+  await store.write({ accountId: self }, 'recent-chats', 'order', ['fixture_bob'], { accountScoped: true });
+  const contacts = [contact('fixture_alice'), contact('fixture_bob')];
+  rows(contacts);
+  await recent.remember({ accountId: self }, { ...await service.readConversations(), selfAvatarUrl: 'fixture-avatar' });
+  assert.equal((await get()).items[0].displayName, contacts[1].displayName);
   await assert.rejects(touch('fixture_unknown'), { code: 'RECENT_CHAT_REQUIRED' });
   await Promise.all([touch('fixture_alice'), touch('fixture_bob')]);
-  assert.deepEqual(await recent.list({ accountId: self }), ['fixture_bob', 'fixture_alice']);
+  assert.deepEqual((await get()).recentIds, ['fixture_bob', 'fixture_alice']);
   assert.deepEqual((await touch('fixture_alice')).recentIds, ['fixture_alice', 'fixture_bob']);
 
   const next = { ...identity, pid: identity.pid + 1 };
   instance({ ...current, ...next });
   await service.select(next);
+  const cached = await get();
+  assert.deepEqual(cached.items.map(row => row.id), ['fixture_alice', 'fixture_bob']);
+  assert.equal(cached.selfAvatarUrl, 'fixture-avatar');
+  assert.ok(cached.items.every(row => !row.isSendTarget));
+  assert.equal(calls.contacts, 1);
   await service.readConversations();
   await assert.rejects(touch('fixture_bob'), { code: 'RECENT_CHAT_REQUIRED' });
-  assert.deepEqual(await recent.list({ accountId: self }), ['fixture_alice', 'fixture_bob']);
-  assert.deepEqual(await recent.list({ accountId: 'wxid_fixture_other' }), []);
+  assert.deepEqual((await get()).recentIds, ['fixture_alice', 'fixture_bob']);
+  const otherIdentity = { ...next, pid: next.pid + 1 };
+  instance({ ...current, ...otherIdentity, account: { id: 'wxid_fixture_other', verified: true } });
+  await service.select(otherIdentity);
+  assert.deepEqual((await get()).items, []);
   assert.equal(calls.sent.length, 0);
 });
 test('a repeated request id cannot submit native text twice or change its content', async t => {

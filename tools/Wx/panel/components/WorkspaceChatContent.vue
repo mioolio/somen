@@ -1,28 +1,50 @@
 <script setup>
-/** 边界：呈现单条消息和预览，仅在用户点击时请求补载表情包。 */
-import { ref, watch } from 'vue';
+/** 边界：呈现单条消息及预览，按需补载当前可见的表情包。 */
+import { onBeforeUnmount, ref, watch } from 'vue';
 import { workspaceRequest } from '../api/workspace.js';
+import { queueAutomaticChatSticker } from '../utils/chat-sticker-queue.js';
+import WorkspaceChatImage from './WorkspaceChatImage.vue';
 
 const props = defineProps({ message: { type: Object, required: true }, previewRetry: Number });
 const failedUrl = ref('');
 const loading = ref(false);
 const error = ref('');
-const types = { 3: '图片', 34: '语音', 43: '视频', 47: '表情包暂不可用', 48: '位置', 49: '分享', 10000: '系统消息' };
+const placeholder = ref(null);
+const controller = new AbortController();
+let automaticId, visible = false;
+const types = { 3: '图片暂不可用', 34: '语音', 43: '视频', 47: '表情包暂不可用', 48: '位置', 49: '分享', 10000: '系统消息' };
 
 watch(() => props.previewRetry, () => {
   failedUrl.value = '';
   error.value = '';
 });
+watch(placeholder, (element, _, onCleanup) => {
+  if (!element) return;
+  const observer = new IntersectionObserver(([entry]) => {
+    visible = entry.isIntersecting;
+    if (visible && failedUrl.value && automaticId !== props.message.stickerLoadId) void loadSticker(true);
+  });
+  observer.observe(element);
+  onCleanup(() => { visible = false; observer.disconnect(); });
+}, { flush: 'post' });
+onBeforeUnmount(() => controller.abort());
 
-async function loadSticker() {
+async function loadSticker(automatic = false) {
   if (loading.value) return;
+  const id = props.message.stickerLoadId;
   loading.value = true;
   error.value = '';
+  async function request() {
+    if (controller.signal.aborted || id !== props.message.stickerLoadId || (automatic && !visible)) return false;
+    if (automatic) automaticId = id;
+    await workspaceRequest('/emoticons/chat/load', { method: 'POST', body: { id, automatic }, signal: controller.signal });
+    return true;
+  }
   try {
-    await workspaceRequest('/emoticons/chat/load', { method: 'POST', body: { id: props.message.stickerLoadId } });
-    failedUrl.value = '';
+    const loaded = automatic ? await queueAutomaticChatSticker(request) : await request();
+    if (loaded && id === props.message.stickerLoadId) failedUrl.value = '';
   } catch (cause) {
-    error.value = cause.message;
+    if (!controller.signal.aborted && id === props.message.stickerLoadId && cause.code !== 'STICKER_AUTO_LOAD_BUSY') error.value = cause.message;
   } finally {
     loading.value = false;
   }
@@ -30,10 +52,11 @@ async function loadSticker() {
 </script>
 
 <template>
-  <img v-if="!loading && message.stickerPreviewUrl && failedUrl !== message.stickerPreviewUrl" class="wx-work-chat-sticker"
+  <WorkspaceChatImage v-if="message.imagePreviewUrl" :url="message.imagePreviewUrl" :preview-retry="previewRetry" />
+  <img v-else-if="!loading && message.stickerPreviewUrl && failedUrl !== message.stickerPreviewUrl" class="wx-work-chat-sticker"
     :src="message.stickerPreviewUrl" alt="表情包" loading="lazy" decoding="async" @error="failedUrl = message.stickerPreviewUrl" />
-  <div v-else-if="message.stickerLoadId">
-    <button type="button" class="wx-text-button" :disabled="loading" @click="loadSticker">
+  <div v-else-if="message.stickerLoadId" ref="placeholder">
+    <button type="button" class="wx-text-button" :disabled="loading" @click="loadSticker()">
       {{ loading ? '加载中…' : '加载表情包' }}
     </button>
     <p v-if="error" class="wx-work-error" role="alert">{{ error }}</p>

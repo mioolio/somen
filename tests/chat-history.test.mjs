@@ -4,6 +4,9 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { test } from 'node:test';
 import { registerChatRoutes } from '../tools/Wx/server/chats/register.mjs';
+import { registerChatImageRoute } from '../tools/Wx/server/chats/image.mjs';
+import { createChatImagePreviews } from '../tools/Wx/runtime/chat-image-previews.mjs';
+import { createRouter } from '../tools/core/kernel/http/router.mjs';
 
 /** Boundary: inclusive native paging and recalled-message archive, using synthetic data. */
 test('chat pages preserve same-second rows and recover only matching archived recall originals', async () => {
@@ -25,11 +28,11 @@ test('chat pages preserve same-second rows and recover only matching archived re
     readNative: operation => operation({ binding, runtime }),
   };
   const close = registerChatRoutes(router, workspace, directory, settings, {
-    list: async ({ accountId }) => accountId === 'account-a' ? [chatId] : [],
+    remember: async ({ accountId }) => ({ recentIds: accountId === 'account-a' ? [chatId] : [], items: [] }),
   });
   const history = (before = null) => routes.get('/chats/history')({ url: new URL(`http://localhost/?contactId=${chatId}${before === null ? '' : `&before=${before}`}`) });
   try {
-    assert.deepEqual(await routes.get('/chats')({ url: new URL('http://localhost/') }), { items: [{ id: chatId, displayName: '测试群' }], recentIds: [chatId] });
+    assert.deepEqual(await routes.get('/chats')({ url: new URL('http://localhost/') }), { items: [{ id: chatId, displayName: '测试群' }], recentIds: [chatId], recentItems: [] });
     const first = await history();
     assert.equal(first.items.length, 48);
     assert.equal(first.nextCursor, 100);
@@ -56,4 +59,27 @@ test('chat pages preserve same-second rows and recover only matching archived re
     close();
     await rm(directory, { recursive: true, force: true });
   }
+});
+
+test('chat image route returns raster bytes while keeping the native source private', async () => {
+  const png = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+yuoIAAAAASUVORK5CYII=', 'base64');
+  const source = { contactId: 'fixture', serverId: '7', createTime: 1793800000, imageMd5: 'a'.repeat(32) };
+  const images = createChatImagePreviews({ generation: 'fixture', async read(value) {
+    assert.deepEqual(value, source);
+    return { mimeType: 'image/png', base64: png.toString('base64') };
+  } });
+  const path = images.register(source), router = createRouter();
+  assert.equal(path.includes(source.imageMd5), false);
+  const runtime = { chatImage: ({ id }) => images.read(id) };
+  registerChatImageRoute(router.namespace('/api/wechat'), { readSnapshot: operation => operation({ runtime }) });
+  async function get(url) {
+    const response = { writeHead(status, headers) { Object.assign(this, { status, headers }); }, end(body) { this.body = body; this.writableEnded = true; } };
+    await router.dispatch({ method: 'GET', url }, response);
+    return response;
+  }
+  const result = await get(path);
+  assert.equal(result.status, 200);
+  assert.equal(result.headers['Content-Type'], 'image/png');
+  assert.deepEqual(result.body, png);
+  assert.equal((await get('/api/wechat/chats/image?id=' + source.imageMd5)).status, 404);
 });
