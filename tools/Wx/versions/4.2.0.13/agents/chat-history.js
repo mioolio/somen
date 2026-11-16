@@ -22,6 +22,45 @@ function historyRecall(source){
  const recalledServerId=/<newmsgid>\s*([1-9]\d{0,19})\s*<\/newmsgid>/.exec(revoke[1])?.[1];
  return recalledServerId?{recalled:true,recalledServerId}:{recalled:true};
 }
+function quoteXmlText(value) {
+ const entities={amp:'&',lt:'<',gt:'>',quot:'"',apos:"'"};
+ return value.replace(/&(amp|lt|gt|quot|apos|#\d+|#x[0-9a-fA-F]+);/g,(entity,key)=>{
+  if(key[0]!=='#')return entities[key];
+  const code=key[1]==='x'?parseInt(key.slice(2),16):Number(key.slice(1));
+  return code>0&&code<=0x10ffff&&(code<0xd800||code>0xdfff)?String.fromCodePoint(code):entity;
+ });
+}
+function historyQuote(source) {
+ const start=source.indexOf('<');
+ if(start<0)return null;
+ const xml=source.slice(start),stack=[];
+ // The .13 app-message decoder at b04090 reads appmsg/title, type and refermsg.
+ // Collect only their direct text fields. Skip tags inside CDATA and never export the XML.
+ const fields={'appmsg/type':'','appmsg/title':'','appmsg/refermsg/type':'','appmsg/refermsg/displayname':'','appmsg/refermsg/content':''};
+ const token=/<!--[\s\S]*?-->|<\?[\s\S]*?\?>|<!\[CDATA\[([\s\S]*?)\]\]>|<\/([\w:.-]+)\s*>|<([\w:.-]+)(?=\s|\/?>)(?:[^<>'"/]|"[^"<>]*"|'[^'<>]*'|\/(?!>))*(\/?)>|([^<]+)/gy;
+ let part,consumed=0,referenced=false,rootSeen=false;
+ while((part=token.exec(xml))){
+  consumed=token.lastIndex;
+  const [,cdata,closing,opening,selfClosing,characters]=part;
+  if(opening&&!stack.length){
+   if(rootSeen||(opening!=='msg'&&opening!=='appmsg'))return null;
+   rootSeen=true;
+  }
+  if(opening&&!selfClosing)stack.push(opening);
+  const path=stack.length<=4?(stack[0]==='msg'?stack.slice(1):stack).join('/'):'';
+  if(opening&&path==='appmsg/refermsg')referenced=true;
+  if(closing&&stack.pop()!==closing)return null;
+  if(Object.hasOwn(fields,path)&&(cdata!==undefined||characters!==undefined))fields[path]+=cdata??quoteXmlText(characters);
+ }
+ if(consumed!==xml.length||stack.length||!referenced||fields['appmsg/type'].trim()!=='57')return null;
+ const content=fields['appmsg/title'];
+ if(!content.trim())return null;
+ const type=fields['appmsg/refermsg/type'].trim(),author=fields['appmsg/refermsg/displayname'].trim();
+ const media={3:'图片',34:'语音',43:'视频',47:'表情包',48:'位置',49:'分享'};
+ // Only type 1 is plain text. Other reference bodies can contain URLs, resources and keys.
+ const reference=(type==='1'&&fields['appmsg/refermsg/content'].trim())||`[${Object.hasOwn(media,type)?media[type]:'消息'}]`;
+ return {content,quote:{author,content:reference}};
+}
 function decodeHistory(value,input){
  readable(value,0x68,'result');
  if(!flag(value))throw Error(flag(value.add(0x28))?'E_HISTORY_NATIVE_FAILED:'+text(value.add(8),4096):'E_HISTORY_NATIVE_FAILED');
@@ -51,6 +90,19 @@ function decodeHistory(value,input){
      row.stickerGame=chatStickerGame(source)||chatStickerGame(row.content);
      row.content='';
     }
+    if(flag(p.add(0x18)))row.subType=p.add(0x10).readU64().toString();
+    if(type==='49'){
+     let reply;
+     if(!row.subType||row.subType==='0'||row.subType==='57'){
+      reply=historyQuote(row.content);
+      if(!reply&&flag(p.add(0xb8))){
+       const xml=p.add(0x98);
+       if(xml.add(16).readU64().toNumber()<=262144)reply=historyQuote(text(xml,262144,'quote-source'));
+      }
+     }
+     row.content=reply?.content??'';
+     if(reply){row.subType='57';row.quote=reply.quote;}
+    }
     if(type==='10002'){
      const sourceRecall=flag(p.add(0xb8))?historyRecall(text(p.add(0x98),262144,'recall-source')):null;
      const contentRecall=historyRecall(row.content);
@@ -58,8 +110,7 @@ function decodeHistory(value,input){
      Object.assign(row,contentRecall,sourceRecall);
     }
     if(flag(p.add(0x90)))row.senderName=text(p.add(0x70),16384,'sender-name');
-    if(flag(p.add(0x18)))row.subType=p.add(0x10).readU64().toString();
-    contentBytes+=(row.content.length+(row.senderName?.length??0))*4;
+    contentBytes+=(row.content.length+(row.senderName?.length??0)+(row.quote?.author.length??0)+(row.quote?.content.length??0))*4;
     if(contentBytes>3*1024*1024)throw Error('E_HISTORY_BYTE_LIMIT');
    }
    messages.push(row);

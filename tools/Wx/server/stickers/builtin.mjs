@@ -6,7 +6,7 @@ function buildAssets(version, items) {
   for (const { id, token, title, english, previewUrl } of items) {
     const src = `/api/wechat/emoticons/builtin/image?${new URLSearchParams({ version, id })}`;
     images.set(id, Buffer.from(previewUrl.slice('data:image/png;base64,'.length), 'base64'));
-    if (token.startsWith('[')) keys.set(token, src);
+    if (token.startsWith('[') || token.startsWith('/:')) keys.set(token, src);
     for (const label of new Set([title, english])) {
       const name = `[${label}]`;
       names.set(name, names.has(name) ? null : src);

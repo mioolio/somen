@@ -10,12 +10,13 @@ const latestRows = `SELECT message FROM messages WHERE account = ? AND chat = ?
 
 function withoutRuntimeMedia(message) {
   const { imagePreviewUrl, stickerPreviewUrl, stickerLoadId, recalledMessage, ...record } = message;
+  if (String(record.type) === '49' && !record.quote) record.content = '';
   return record;
 }
 
 export function createChatArchive(directory) {
   const path = join(directory, 'chat-archive.sqlite');
-  let database, save, find;
+  let database, save, saveQuote, find;
 
   function open() {
     mkdirSync(directory, { recursive: true });
@@ -28,6 +29,9 @@ export function createChatArchive(directory) {
       PRIMARY KEY (account, chat, server_id)
     ) WITHOUT ROWID`);
     save = database.prepare('INSERT OR IGNORE INTO messages VALUES (?, ?, ?, ?)');
+    saveQuote = database.prepare(`INSERT INTO messages VALUES (?, ?, ?, ?)
+      ON CONFLICT(account, chat, server_id) DO UPDATE SET message = excluded.message
+      WHERE json_type(messages.message, '$.quote') IS NULL`);
     find = database.prepare('SELECT message FROM messages WHERE account = ? AND chat = ? AND server_id = ?');
   }
 
@@ -50,7 +54,9 @@ export function createChatArchive(directory) {
         database.exec('BEGIN IMMEDIATE');
         try {
           for (const message of messages) {
-            if (message.serverId !== '0' && !message.recalled) save.run(account, chatId, message.serverId, JSON.stringify(withoutRuntimeMedia(message)));
+            if (message.serverId === '0' || message.recalled) continue;
+            const insert = message.quote ? saveQuote : save;
+            insert.run(account, chatId, message.serverId, JSON.stringify(withoutRuntimeMedia(message)));
           }
           database.exec('COMMIT');
         } catch (error) {

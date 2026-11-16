@@ -15,10 +15,11 @@ const placeholder = ref(null);
 const controller = new AbortController();
 let automaticId, visible = false;
 const types = { 3: '图片暂不可用', 34: '语音', 43: '视频', 47: '表情包暂不可用', 48: '位置', 49: '分享', 10000: '系统消息' };
+const quote = computed(() => String(props.message.type) === '49' ? props.message.quote : null);
 const parts = computed(() => {
   const { type, content } = props.message;
-  const text = (String(type) === '47' && content) || types[type] || content || '消息';
-  return String(type) === '1' ? splitChatEmoji(text, props.emojiIndex) : [{ text }];
+  const text = ((quote.value || String(type) === '47') && content) || types[type] || content || '消息';
+  return String(type) === '1' || quote.value ? splitChatEmoji(text, props.emojiIndex) : [{ text }];
 });
 
 watch(() => props.previewRetry, () => {
@@ -74,4 +75,9 @@ async function loadSticker(automatic = false) {
       width="20" height="20" loading="lazy" decoding="async" @error="failedEmoji.add(part.src)" />
     <template v-else>{{ part.text }}</template>
   </template></p>
+  <blockquote v-if="quote" class="wx-work-chat-quote" aria-label="引用消息">{{ quote.author ? `${quote.author}：` : '' }}{{ quote.content }}</blockquote>
 </template>
+
+<style scoped>
+.wx-work-chat-quote { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; max-width: 100%; margin: 0; padding-inline-start: 8px; border-inline-start: 2px solid var(--color-border); color: var(--color-muted); font-size: 12px; line-height: 1.5; white-space: pre-wrap; overflow-wrap: anywhere; }
+</style>

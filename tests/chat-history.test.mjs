@@ -5,6 +5,7 @@ import { join } from 'node:path';
 import { DatabaseSync } from 'node:sqlite';
 import { test } from 'node:test';
 import { registerChatRoutes } from '../tools/Wx/server/chats/register.mjs';
+import { createChatArchive } from '../tools/Wx/server/chats/archive.mjs';
 import { registerChatImageRoute } from '../tools/Wx/server/chats/image.mjs';
 import { createChatImagePreviews } from '../tools/Wx/runtime/chat-image-previews.mjs';
 import { createRouter } from '../tools/core/kernel/http/router.mjs';
@@ -136,4 +137,23 @@ test('chat image route returns raster bytes while keeping the native source priv
   assert.equal(result.headers['Content-Type'], 'image/png');
   assert.deepEqual(result.body, png);
   assert.equal((await get('/api/wechat/chats/image?id=' + source.imageMd5)).status, 404);
+});
+
+test('archived share rows gain their parsed quote after the next live read', async () => {
+  const directory = await mkdtemp(join(tmpdir(), 'somen-quote-'));
+  const archive = createChatArchive(directory);
+  const account = 'fixture-account', chat = 'fixture-chat';
+  const legacy = { serverId: '24', type: '49', createTime: '21', content: '<appmsg><type>57</type></appmsg>' };
+  const reply = { ...legacy, subType: '57', content: '答复', quote: { author: '测试好友', content: '原消息' } };
+  try {
+    archive.remember(account, chat, [legacy], true);
+    assert.deepEqual(archive.latest(account, chat, 4), [{ ...legacy, content: '' }]);
+    archive.remember(account, chat, [reply], true);
+    archive.remember(account, chat, [legacy], true);
+    assert.deepEqual(archive.latest(account, chat, 4), [reply]);
+    assert.equal(archive.remember(account, chat, [{ serverId: '25', recalled: true, recalledServerId: '24' }], false)[0].recalledMessage.quote.content, '原消息');
+  } finally {
+    archive.close();
+    await rm(directory, { recursive: true, force: true });
+  }
 });

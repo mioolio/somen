@@ -4,7 +4,7 @@ import { registerBuiltinEmojiRoutes } from '../tools/Wx/server/stickers/builtin.
 import { hasChatEmoji, splitChatEmoji } from '../tools/Wx/panel/utils/chat-emoji.js';
 
 /** Boundary: check verified-catalog token presentation and HTTP bytes without opening Weixin or sending. */
-test('built-in chat emoji serve exact bracket keys and localized names as same-origin PNGs', async () => {
+test('built-in chat emoji serve exact keys and localized names as same-origin PNGs', async () => {
   const routes = new Map();
   const version = '4.2.0.13';
   const binding = { version, executablePath: 'C:\\fixture\\Weixin.exe' };
@@ -16,14 +16,17 @@ test('built-in chat emoji serve exact bracket keys and localized names as same-o
     async readCatalog(input) {
       reads++;
       assert.equal(input.binding, binding);
-      return { items: [item(0, '[Lol]', '破涕为笑', 'Laugh'), item(1, '/::)', '微笑', 'Smile')] };
+      return { items: [item(0, '[Lol]', '破涕为笑', 'Laugh'), item(1, '/::)', '微笑', 'Smile'), item(94, '/:bome', '炸弹', 'Bomb')] };
     },
   });
   const url = path => new URL(path, 'http://localhost');
   const { tokens } = await routes.get('/emoticons/builtin')({ url: url(`/?version=${version}`) });
-  assert.deepEqual(Object.keys(tokens).sort(), ['[Laugh]', '[Lol]', '[Smile]', '[微笑]', '[破涕为笑]'].sort());
+  assert.deepEqual(Object.keys(tokens).sort(), ['[Laugh]', '[Lol]', '[Smile]', '[微笑]', '[破涕为笑]', '/::)', '/:bome', '[炸弹]', '[Bomb]'].sort());
   assert.equal(tokens['[破涕为笑]'], tokens['[Lol]']);
   assert.notEqual(tokens['[微笑]'], tokens['[Lol]']);
+  assert.equal(tokens['/::)'], tokens['[微笑]']);
+  assert.equal(tokens['/:bome'], tokens['[炸弹]']);
+  assert.equal(tokens['/:bome'], tokens['[Bomb]']);
   assert.match(tokens['[破涕为笑]'], /^\/api\/wechat\/emoticons\/builtin\/image\?/);
 
   const headers = {}, response = {
@@ -33,6 +36,7 @@ test('built-in chat emoji serve exact bracket keys and localized names as same-o
   const readImage = routes.get('/emoticons/builtin/image');
   await readImage({ url: url(tokens['[破涕为笑]']), response });
   await readImage({ url: url(tokens['[微笑]']), response });
+  await readImage({ url: url(tokens['/:bome']), response });
   assert.equal(reads, 1);
   assert.equal(headers['Content-Type'], 'image/png');
   await assert.rejects(readImage({ url: url('/?version=4.2.0.11&id=builtin:0') }), { code: 'BUILTIN_EMOJI_UNAVAILABLE' });
@@ -52,4 +56,22 @@ test('only exact tokens in type 1 text are replaced while spacing, Unicode, and 
   ]);
   assert.deepEqual(splitChatEmoji(text, new Map()), [{ text }]);
   assert.deepEqual(splitChatEmoji('[普通备注]', index), [{ text: '[普通备注]' }]);
+});
+
+test('legacy slash codes render next to text and each other without matching a longer word prefix', () => {
+  const index = new Map([
+    ['/:bome', '/bomb'], ['/:v', '/victory'], ['/::)', '/smile'], ['/::)X', '/longer'], ['[炸弹]', '/bomb'],
+  ]);
+  const text = '开头/:bome下一句/::)hello/:bome/:v！/:v2 /:bomeastic /:bome_1 /:miss [炸弹]/::)X';
+  assert.equal(hasChatEmoji({ type: 1, content: '群消息/:bome' }), true);
+  assert.equal(hasChatEmoji({ type: 47, content: '/:bome' }), false);
+  assert.equal(hasChatEmoji({ type: 49, content: '/:bome' }), false);
+  assert.equal(hasChatEmoji({ type: 49, content: '/:bome', quote: { content: '原消息' } }), true);
+  assert.equal(hasChatEmoji({ type: 1, content: 'https://example.test/: http://example.test/path' }), false);
+  assert.deepEqual(splitChatEmoji(text, index), [
+    { text: '开头' }, { text: '/:bome', src: '/bomb' }, { text: '下一句' }, { text: '/::)', src: '/smile' },
+    { text: 'hello' }, { text: '/:bome', src: '/bomb' }, { text: '/:v', src: '/victory' },
+    { text: '！/:v2 /:bomeastic /:bome_1 /:miss ' }, { text: '[炸弹]', src: '/bomb' }, { text: '/::)X', src: '/longer' },
+  ]);
+  assert.deepEqual(splitChatEmoji('/::)Xextra', index), [{ text: '/::)Xextra' }]);
 });
