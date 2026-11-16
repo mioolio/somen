@@ -10,7 +10,7 @@ if (process.platform !== 'win32') {
   console.error('SOMEN 当前仅支持 WINDOWS。其他系统适配欢迎通过独立平台适配器贡献。');
   process.exit(1);
 }
-const port = Number(process.env.SOMEN_PORT || 5173);
+const port = Number(process.env.SOMEN_PORT || 8080);
 if (!Number.isInteger(port) || port < 1024 || port > 65535) throw new Error('SOMEN_PORT 需要为 1024–65535');
 const host = await createHost({ bridgesDirectory: fileURLToPath(new URL('../', import.meta.url)) });
 const server = createServer();

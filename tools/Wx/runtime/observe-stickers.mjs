@@ -6,7 +6,7 @@ import { resolve } from 'node:path';
 /** Boundary: local engineering launcher; reads the already-selected work scope, never selects contacts or sends. */
 const requestedPid = Number(process.argv[2]);
 if (!Number.isSafeInteger(requestedPid) || requestedPid < 1) throw new Error('需要明确的目标 PID');
-const port = Number(process.env.SOMEN_PORT || 5173);
+const port = Number(process.env.SOMEN_PORT || 8080);
 const workspace = await (await fetch(`http://127.0.0.1:${port}/api/wechat/workspace`)).json();
 if (workspace.binding?.pid !== requestedPid || !workspace.target?.id || workspace.binding.version !== '4.2.0.11') throw new Error('工作微信或唯一联系人尚未就绪');
 const directory = fileURLToPath(new URL('../../../.local/wechat/', import.meta.url));

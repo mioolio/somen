@@ -1,6 +1,6 @@
 # 微信 API
 
-`npm run dev` 后使用 `http://127.0.0.1:5173/api/wechat`。先从 `/instances` 取得真实实例，再向 `/workspace/select` 提交 `{pid,startedAt}`。所有功能沿用该工作账号，不自动换号。
+`npm run dev` 后使用 `http://127.0.0.1:8080/api/wechat`。先从 `/instances` 取得真实实例，再向 `/workspace/select` 提交 `{pid,startedAt}`。所有功能沿用该工作账号，不自动换号。
 
 | 方法 | 路径 | 参数 |
 | --- | --- | --- |

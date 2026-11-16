@@ -41,7 +41,7 @@ npm install
 npm run dev
 ```
 
-浏览器打开 <http://127.0.0.1:5173>，无需先打包。关闭服务使用 Ctrl+C。若端口占用，在 PowerShell 设置 `$env:SOMEN_PORT=5180` 后启动。
+浏览器打开 <http://127.0.0.1:8080>，无需先打包。关闭服务使用 Ctrl+C。若端口占用，在 PowerShell 设置 `$env:SOMEN_PORT=5180` 后启动。
 
 ```text
 tools/
