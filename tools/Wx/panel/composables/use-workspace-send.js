@@ -16,7 +16,7 @@ export function useWorkspaceSend({ workspace, canSend, bindingKey, sendScope, re
   watch(() => workspace.value.lastReceipt, value => {
     if (!value || value.requestId !== receipt.value?.requestId) return;
     if (value.status === 'sent' || value.status === 'submitted' || value.status === 'failed') {
-      receipt.value = value;
+      receipt.value = { ...value, kind: receipt.value.kind };
       uncertain.value = false;
       if (value.status !== 'failed') error.value = '';
     }
@@ -31,21 +31,21 @@ export function useWorkspaceSend({ workspace, canSend, bindingKey, sendScope, re
     const account = scope.bindingKey;
     sending.value = true;
     error.value = '';
-    receipt.value = { requestId, status: 'pending' };
+    receipt.value = { requestId, status: 'pending', kind: capability };
     receiptScope.value = scope;
     try {
       const result = await updateWorkspace(path, { ...payload, requestId, bindingKey: account, contactId: scope.contactId, targetKey: scope.targetKey });
       if (account !== bindingKey.value) return false;
       const responseReceipt = result.receipt || result;
       const status = ['sent', 'submitted', 'unknown', 'failed'].includes(responseReceipt.status) ? responseReceipt.status : 'unknown';
-      receipt.value = { ...responseReceipt, requestId, status };
+      receipt.value = { ...responseReceipt, requestId, status, kind: capability };
       uncertain.value = status === 'unknown';
       return status === 'sent' || status === 'submitted';
     } catch (failure) {
       if (account !== bindingKey.value) return false;
       const unknown = failure.outcome !== 'not-sent';
       error.value = failure.message || '发送未完成';
-      receipt.value = { requestId, status: unknown ? 'unknown' : 'failed' };
+      receipt.value = { requestId, status: unknown ? 'unknown' : 'failed', kind: capability };
       uncertain.value = unknown;
       return false;
     } finally {

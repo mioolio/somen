@@ -5,7 +5,7 @@ import WorkspaceContactRow from './WorkspaceContactRow.vue';
 import { contactSections } from '../utils/contact-order.js';
 
 const props = defineProps({ chats: { type: Array, required: true }, recent: { type: Array, required: true }, selected: String, loading: Boolean, error: String });
-defineEmits(['refresh', 'select', 'catalog']);
+defineEmits(['refresh', 'select']);
 const collapsed = defineModel('collapsed', { type: Boolean, required: true });
 const mode = defineModel('mode', { type: String, required: true });
 const query = ref('');
@@ -31,7 +31,7 @@ watch(mode, () => { query.value = ''; });
 </script>
 
 <template>
-  <aside class="wx-work-contacts surface" aria-label="聊天与联系人" :aria-busy="loading">
+  <aside class="wx-work-contacts" aria-label="聊天与联系人" :aria-busy="loading">
     <header class="wx-work-section-title wx-work-contact-heading">
       <div v-if="!collapsed" class="wx-work-tabs" role="group" aria-label="工作列表">
         <button type="button" :aria-pressed="mode === 'recent'" :class="{ selected: mode === 'recent' }" @click="mode = 'recent'">最近聊天</button>
@@ -76,6 +76,5 @@ watch(mode, () => { query.value = ''; });
         </template>
       </div>
     </div>
-    <footer class="wx-work-contact-footer"><button type="button" class="wx-text-button" @click="$emit('catalog')">表情包</button></footer>
   </aside>
 </template>

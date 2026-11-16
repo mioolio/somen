@@ -33,6 +33,7 @@ const needsEmoji = computed(() => messages.value.some(message => {
 const showingArchive = ref(false);
 const date = new Intl.DateTimeFormat('zh-CN', { dateStyle: 'medium', timeStyle: 'short', timeZone: 'Asia/Shanghai' });
 let controller;
+let viewportObserver;
 let pending = false;
 let timer;
 let hasLivePage = false;
@@ -98,6 +99,15 @@ watch([() => props.version, needsEmoji, previewRetry], async ([version, needed],
   } catch { /* Keep the original text if verified resources are unavailable. */ }
 });
 onMounted(() => {
+  const pane = viewport.value;
+  let previousHeight = pane.clientHeight;
+  viewportObserver = new ResizeObserver(() => {
+    const height = pane.clientHeight;
+    // The footer can grow when the composer or catalog first becomes available.
+    if (height < previousHeight && pane.scrollHeight - previousHeight - pane.scrollTop < 32) pane.scrollTop = pane.scrollHeight;
+    previousHeight = height;
+  });
+  viewportObserver.observe(pane);
   void load([null], false, true);
   timer = setInterval(() => {
     if (props.active && document.visibilityState === 'visible' && !pending && !error.value && cursors.value.length === 1) {
@@ -105,7 +115,7 @@ onMounted(() => {
     }
   }, 12000);
 });
-onBeforeUnmount(() => { clearInterval(timer); controller?.abort(); });
+onBeforeUnmount(() => { viewportObserver?.disconnect(); clearInterval(timer); controller?.abort(); });
 </script>
 
 <template>

@@ -15,7 +15,7 @@ const settingsPath = computed(() => activePlatform.value?.settings ?? host.value
 </script>
 
 <template>
-  <div class="workspace">
+  <div class="workspace" :class="{ 'workspace-fill': route.meta.fillContent === true }">
     <aside class="sidebar" aria-label="工作台导航">
       <RouterLink class="brand" to="/" aria-label="SOMEN 工作台首页">
         <span>SOMEN</span>
